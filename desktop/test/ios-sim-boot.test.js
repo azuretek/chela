@@ -148,9 +148,6 @@ test('the UI tests run on the self-hosted Mac, and only for this repository\'s o
   const tests = testJobSteps()[stepIndex(testJobSteps(), 'Test on the resolved simulator')];
   assert.ok(tests.block.includes('TRUSTED: $' + '{{ ' + TRUSTED + ' }}'), 'the test legs must skip the UI tests under the same condition, or a fork\'s pull request runs no UI tests at all');
   assert.match(tests.block, /if \[ "\$TRUSTED" = true \]; then\n\s+skip=\(-skip-testing:ChelaUITests\)/, 'the test legs no longer skip the UI tests when the ui-tests job runs them');
-  const boot = testJobSteps()[stepIndex(testJobSteps(), BOOT_STEP)];
-  assert.ok(boot.block.includes('TRUSTED: $' + '{{ ' + TRUSTED + ' }}'), 'the boot step must decide under the same condition whether the UI tests run on this leg');
-  assert.match(boot.block, /else\n\s+scripts\/sim-boot\.sh "\$SIMULATOR_UDID"\n\s+fi/, 'a leg that runs the UI tests (a fork\'s pull request) must still stop the services through sim-boot.sh');
   const release = jobText('release');
   assert.match(release, /needs: \[[^\]]*\bui-tests\b[^\]]*\]/, 'the release no longer waits on the UI tests');
   assert.ok(release.includes("needs['ui-tests'].result == 'success'"), 'the release no longer asserts that the UI tests passed');

@@ -631,25 +631,9 @@ jobs:
       # xcodebuild used to boot the device itself inside the test step. The boot
       # still comes after the compile, not underneath it, for the reason the note
       # above the simulator resolution gives.
-      #
-      # Stopping the services is for the UI tests' launches, and it took 4 to 7
-      # minutes a leg. When the UI tests run on the self-hosted Mac instead
-      # (TRUSTED, the condition the test step and the ui-tests job carry), this
-      # leg only boots the device and waits for the boot to finish.
       - name: Boot the simulator and stop what the tests never use
         timeout-minutes: 10
-        env:
-          TRUSTED: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
-        run: |
-          set -eo pipefail
-          if [ "$TRUSTED" = true ]; then
-            t0=$SECONDS
-            xcrun simctl boot "$SIMULATOR_UDID"
-            xcrun simctl bootstatus "$SIMULATOR_UDID" -b > /dev/null
-            echo "simulator $SIMULATOR_UDID finished booting after $(( SECONDS - t0 )) s; the UI tests run on the self-hosted Mac, so its services are left running"
-          else
-            scripts/sim-boot.sh "$SIMULATOR_UDID"
-          fi
+        run: scripts/sim-boot.sh "$SIMULATOR_UDID"
 
       # Gate 2, the real verification: unit tests plus the parity suites, which
       # are the ones that compare the client's behaviour against core rather
