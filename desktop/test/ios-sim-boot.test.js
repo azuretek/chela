@@ -156,15 +156,16 @@ test('the UI tests run on the self-hosted Mac, and only for this repository\'s o
   assert.ok(release.includes("needs['ui-tests'].result == 'success'"), 'the release no longer asserts that the UI tests passed');
 });
 
-test('the self-hosted job builds, boots, tests the UI target, reports and shuts the simulator down', () => {
+test('the self-hosted job builds, boots, lets the simulator settle, tests the UI target, reports and shuts it down', () => {
   const steps = jobSteps('ui-tests');
   const build = stepIndex(steps, 'Build for the simulator');
-  const boot = stepIndex(steps, 'Boot the simulator and wait for the boot to finish');
+  const boot = stepIndex(steps, 'Boot the simulator and wait for it to settle');
   const tests = stepIndex(steps, 'Test on the resolved simulator');
   const report = stepIndex(steps, 'Report how long the UI tests waited for the app');
   const down = stepIndex(steps, 'Shut the simulator down');
   assert.ok(build < boot && boot < tests && tests < report && report < down, 'the order must be build, boot, test, report, then shut down');
   assert.match(steps[boot].block, /simctl bootstatus "\$SIMULATOR_UDID" -b/, 'the boot is no longer waited for');
+  assert.match(steps[boot].block, /while \[ "\$quiet" -lt 3 \]; do[\s\S]*-ge 300 \][\s\S]*"\$rate" -le 250/, 'the simulator is no longer left to settle after its boot, which is when a first launch was slow on this host');
   assert.match(steps[tests].block, /-only-testing:ChelaUITests/, 'the self-hosted job must run the UI tests and only them');
   assert.match(steps[tests].block, /tee "\$RUNNER_TEMP\/test\.log"/, 'the test step no longer keeps the log the launch report reads');
   assert.match(steps[report].block, /if: always\(\)/, 'the launch report must run when the tests fail too');

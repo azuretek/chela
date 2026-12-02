@@ -816,8 +816,14 @@ jobs:
           echo "SIMULATOR_UDID=$sim" >> "$GITHUB_ENV"
           xcrun simctl list devices available | grep -F "$sim" || true
 
-      # Booted and waited for after the compile, as in the legs above.
-      - name: Boot the simulator and wait for the boot to finish
+      # Booted and waited for after the compile, as in the legs above, and then
+      # left to settle. A booted simulator keeps starting its own services for a
+      # minute or more after bootstatus returns, and a first UI launch inside that
+      # took 28 s and 32 s on this host. Settled means the simulator's processes
+      # (this account's only) used at most a quarter of a core, as a rate over the
+      # real time between samples 10 s apart, three samples in a row. The wait is
+      # bounded at 300 s, after which the tests run anyway with a warning.
+      - name: Boot the simulator and wait for it to settle
         timeout-minutes: 10
         run: |
           set -eo pipefail
@@ -825,6 +831,28 @@ jobs:
           xcrun simctl boot "$SIMULATOR_UDID" 2>/dev/null || true
           xcrun simctl bootstatus "$SIMULATOR_UDID" -b > /dev/null
           echo "simulator $SIMULATOR_UDID finished booting after $(( SECONDS - t0 )) s"
+
+          sim_cpu() {
+            ps -U "$(id -u)" -o cputime=,args= | awk '/RuntimeRoot|SimulatorRuntime|launchd_sim/ && !/awk/ {
+              n = split($1, p, ":"); s = 0
+              for (i = 1; i <= n; i++) s = s * 60 + p[i]
+              t += s
+            } END { printf "%d", t }'
+          }
+          t1=$SECONDS last=$SECONDS quiet=0 prev=$(sim_cpu)
+          while [ "$quiet" -lt 3 ]; do
+            if [ $(( SECONDS - t1 )) -ge 300 ]; then
+              echo "::warning::the simulator was still busy 300 s after its boot; testing anyway"
+              break
+            fi
+            sleep 10
+            now=$(sim_cpu) dt=$(( SECONDS - last )) last=$SECONDS
+            [ "$dt" -gt 0 ] || dt=1
+            rate=$(( (now - prev) * 1000 / dt )) prev=$now
+            if [ "$rate" -le 250 ]; then quiet=$(( quiet + 1 )); else quiet=0; fi
+            echo "settling: $(( rate / 10 ))% of a core ($(( SECONDS - t1 )) s in)"
+          done
+          echo "simulator settled $(( SECONDS - t1 )) s after its boot"
 
       - name: Test on the resolved simulator
         run: |
