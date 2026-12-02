@@ -820,9 +820,11 @@ jobs:
       # left to settle. A booted simulator keeps starting its own services for a
       # minute or more after bootstatus returns, and a first UI launch inside that
       # took 28 s and 32 s on this host. Settled means the simulator's processes
-      # (this account's only) used at most a quarter of a core, as a rate over the
-      # real time between samples 10 s apart, three samples in a row. The wait is
-      # bounded at 300 s, after which the tests run anyway with a warning.
+      # (this account's only) used at most one core, as a rate over the real time
+      # between samples 10 s apart, three samples in a row. Measured here: about
+      # 6.5 cores for the first two minutes after the boot, about 1.5 for the next
+      # two, then under one. The wait is bounded at 420 s, after which the tests
+      # run anyway with a warning.
       - name: Boot the simulator and wait for it to settle
         timeout-minutes: 10
         run: |
@@ -841,15 +843,18 @@ jobs:
           }
           t1=$SECONDS last=$SECONDS quiet=0 prev=$(sim_cpu)
           while [ "$quiet" -lt 3 ]; do
-            if [ $(( SECONDS - t1 )) -ge 300 ]; then
-              echo "::warning::the simulator was still busy 300 s after its boot; testing anyway"
+            if [ $(( SECONDS - t1 )) -ge 420 ]; then
+              echo "::warning::the simulator was still busy 420 s after its boot; testing anyway"
               break
             fi
             sleep 10
             now=$(sim_cpu) dt=$(( SECONDS - last )) last=$SECONDS
             [ "$dt" -gt 0 ] || dt=1
             rate=$(( (now - prev) * 1000 / dt )) prev=$now
-            if [ "$rate" -le 250 ]; then quiet=$(( quiet + 1 )); else quiet=0; fi
+            # A process exiting takes its CPU time out of the sum, so a negative
+            # sample says nothing and is skipped.
+            [ "$rate" -ge 0 ] || continue
+            if [ "$rate" -le 1000 ]; then quiet=$(( quiet + 1 )); else quiet=0; fi
             echo "settling: $(( rate / 10 ))% of a core ($(( SECONDS - t1 )) s in)"
           done
           echo "simulator settled $(( SECONDS - t1 )) s after its boot"

@@ -165,7 +165,7 @@ test('the self-hosted job builds, boots, lets the simulator settle, tests the UI
   const down = stepIndex(steps, 'Shut the simulator down');
   assert.ok(build < boot && boot < tests && tests < report && report < down, 'the order must be build, boot, test, report, then shut down');
   assert.match(steps[boot].block, /simctl bootstatus "\$SIMULATOR_UDID" -b/, 'the boot is no longer waited for');
-  assert.match(steps[boot].block, /while \[ "\$quiet" -lt 3 \]; do[\s\S]*-ge 300 \][\s\S]*"\$rate" -le 250/, 'the simulator is no longer left to settle after its boot, which is when a first launch was slow on this host');
+  assert.match(steps[boot].block, /while \[ "\$quiet" -lt 3 \]; do[\s\S]*-ge 420 \][\s\S]*"\$rate" -le 1000/, 'the simulator is no longer left to settle after its boot, which is when a first launch was slow on this host');
   assert.match(steps[tests].block, /-only-testing:ChelaUITests/, 'the self-hosted job must run the UI tests and only them');
   assert.match(steps[tests].block, /tee "\$RUNNER_TEMP\/test\.log"/, 'the test step no longer keeps the log the launch report reads');
   assert.match(steps[report].block, /if: always\(\)/, 'the launch report must run when the tests fail too');
