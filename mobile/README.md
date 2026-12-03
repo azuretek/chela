@@ -251,6 +251,19 @@ interface:
   nothing is shared across that boundary. Within a leg the compile gate and the
   test run use one `build-for-testing` product; within the release job the
   single archive is verified, exported and uploaded without being rebuilt.
+- A leg boots its simulator itself, waits for the boot to finish, and stops the
+  services the tests never use (`scripts/sim-boot.sh`, listed with the reason in
+  `scripts/sim-disabled-jobs.txt`). A full simulator kept the runner's CPU at 100%
+  and its memory full, which made the first UI launch take minutes and time out
+  (#190). The run summary lists how long every UI test waited for the app to
+  launch (`scripts/ui_launch_times.py`), with a warning on the run when a launch
+  takes over 20 s.
+- The UI tests (`ChelaUITests`) run in their own job on a self-hosted Mac
+  (labels `self-hosted`, `macOS`, `chela-ios`), because the free runners could not
+  carry the simulator (#190). Only a push, a workflow_dispatch or a pull request
+  from this repository reaches that runner; a pull request from a fork runs the
+  UI tests in the iOS 26 and 27 legs on GitHub's runners, and its workflows need
+  a maintainer's approval first.
 - The app record in App Store Connect is the one thing CI cannot create: the
   workflow checks for it before building and stops with Apple's own message when
   it is missing, and the bundle id itself is registered.

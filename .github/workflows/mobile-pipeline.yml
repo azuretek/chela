@@ -515,6 +515,11 @@ jobs:
       - name: Test the release gate (asc)
         run: python3 scripts/asc_test.py
 
+      # The launch report below is Python too, so its parser is tested here the
+      # same way, before anything it reads exists.
+      - name: Test the UI launch report
+        run: python3 scripts/ui_launch_times_test.py
+
       # The derived data path is pinned so the two steps share one product tree
       # instead of each getting a private one, which is what makes the second
       # step a reuse rather than a rebuild.
@@ -605,6 +610,31 @@ jobs:
           echo "resolved simulator for iOS $IOS_MAJOR:"
           xcrun simctl list devices available | grep -F "$sim" || true
 
+      # ★ The tests run on a simulator that has finished booting and has had the
+      # services the tests never use stopped. On these runners that was not enough
+      # for the UI tests (#190), which is why they run in the ui-tests job below
+      # unless the change comes from a fork. A
+      # booted iOS simulator runs about 300 processes, and on these 3-core,
+      # 7.5 GB runners that keeps the CPU at 100% and memory full for the whole
+      # test step (measured: CPU idle 0%, load average 100 to 650, 7.0 GB used,
+      # 70 to 100 MB free, 1.4 GB compressed, code paged back in at 1,000 to
+      # 2,000 pages a second). Launching the app, terminating it and XCTest's
+      # automation all wait on SpringBoard, runningboardd and dyld getting a
+      # turn, so the first UI launch took up to 220 s and the leg failed as
+      # "Timed out while launching application via Xcode" and "Failed to get
+      # background assertion for target app". scripts/sim-boot.sh boots the
+      # device, waits for `simctl bootstatus -b`, and stops the services listed
+      # with their reasons in scripts/sim-disabled-jobs.txt, the widget host and
+      # its dozens of widget extensions first. It prints the simulator's process
+      # count and resident memory before and after.
+      #
+      # xcodebuild used to boot the device itself inside the test step. The boot
+      # still comes after the compile, not underneath it, for the reason the note
+      # above the simulator resolution gives.
+      - name: Boot the simulator and stop what the tests never use
+        timeout-minutes: 10
+        run: scripts/sim-boot.sh "$SIMULATOR_UDID"
+
       # Gate 2, the real verification: unit tests plus the parity suites, which
       # are the ones that compare the client's behaviour against core rather
       # than against itself.
@@ -621,6 +651,198 @@ jobs:
       # code. That is why this gate is build plus tests and stops there. The
       # smoke runs on Linux under a virtual display instead, in ci.yml's desktop
       # job, on every pull request.
+      #
+      # ★ The UI tests run here only for a pull request from a fork. For a push
+      # and for a pull request from this repository they run in the ui-tests job
+      # below, on a self-hosted Mac, and this leg skips them (#190). TRUSTED is
+      # the same condition that job carries.
+      - name: Test on the resolved simulator
+        env:
+          TRUSTED: ${{ github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        run: |
+          set -eo pipefail
+
+          skip=()
+          if [ "$TRUSTED" = true ]; then
+            skip=(-skip-testing:ChelaUITests)
+            echo "the UI tests run in the ui-tests job on the self-hosted Mac, so this leg skips them"
+          fi
+
+          xcodebuild \
+            -project Chela.xcodeproj \
+            -scheme Chela \
+            -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
+            -derivedDataPath "$DERIVED_DATA" \
+            "${skip[@]}" \
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      # How long each UI test waited for the app to launch, in the run summary,
+      # and a warning on the run when one waited over 20 s. This is how a return
+      # of #190 shows itself before it fails a leg: the launch gets slow first.
+      - name: Report how long the UI tests waited for the app
+        if: always()
+        run: python3 scripts/ui_launch_times.py "$RUNNER_TEMP/test.log" --budget 20 --summary "$GITHUB_STEP_SUMMARY"
+
+  # ★ The UI tests, on a self-hosted Mac, and that is the fix for #190.
+  #
+  # The free macOS runners (3 cores, 7.5 GB) cannot carry a booted iOS simulator
+  # and XCTest: through the whole test step the CPU was 0% idle and memory full,
+  # so every app launch waited on SpringBoard, runningboardd and dyld, the first
+  # UI launch of a leg took up to 220 s, and the leg failed as "Timed out while
+  # launching application via Xcode". Booting first, stopping simulator services,
+  # the lightest simulator and splitting the UI tests across legs were each
+  # measured on #192 and none held. A Mac with the cores and memory to spare
+  # does: its simulator has booted before and stays warm between runs.
+  #
+  # ★ Only this repository's own changes reach that Mac. The condition below is a
+  # push, a workflow_dispatch (both need write access) or a pull request whose
+  # head is this repository; a pull request from a fork never gets the
+  # self-hosted labels, and its UI tests run in the test legs above on GitHub's
+  # runners instead. Fork pull requests also need a maintainer's approval before
+  # any workflow runs. The runner's setup lives with the host's own tooling, not
+  # in this repository.
+  #
+  # The host is shared, so the runner waits for it to be quiet before a job
+  # starts and runs niced, and the simulator is shut down at the end.
+  ui-tests:
+    name: iOS UI tests
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: [self-hosted, macOS, chela-ios]
+    defaults:
+      run:
+        working-directory: mobile
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      # The newest Xcode on the host, with the same floor as the legs above.
+      - name: Select Xcode
+        run: |
+          set -eo pipefail
+          chosen_line="$(
+            for bundle in /Applications/Xcode*.app; do
+              [ -d "$bundle" ] || continue
+              version="$(plutil -extract CFBundleShortVersionString raw -o - "$bundle/Contents/version.plist" 2>/dev/null || true)"
+              [ -n "$version" ] || continue
+              printf '%s %s\n' "$version" "$bundle"
+            done | sort -V | tail -1
+          )"
+          if [ -z "$chosen_line" ]; then
+            echo "::error::no usable Xcode found under /Applications"
+            exit 1
+          fi
+          version="${chosen_line%% *}"
+          bundle="${chosen_line#* }"
+          if [ "${version%%.*}" -lt 16 ]; then
+            echo "::error::newest Xcode is $version, and the project needs the Xcode 16 toolchain or newer for Swift 6 language mode"
+            exit 1
+          fi
+          echo "DEVELOPER_DIR=$bundle/Contents/Developer" >> "$GITHUB_ENV"
+          echo "using $bundle (Xcode $version)"
+          "$bundle/Contents/Developer/usr/bin/xcodebuild" -version
+
+      # The host carries xcodegen; the project is generated output, as above.
+      - name: Generate the Xcode project
+        run: |
+          set -eo pipefail
+          if ! command -v xcodegen >/dev/null; then
+            echo "::error::xcodegen is not installed on the self-hosted runner"
+            exit 1
+          fi
+          xcodegen generate
+
+      - name: Test the UI launch report
+        run: python3 scripts/ui_launch_times_test.py
+
+      # The derived data stays on the host between runs, so a run compiles only
+      # what changed.
+      - name: Build for the simulator
+        run: |
+          set -eo pipefail
+          derived="$HOME/ci/chela/DerivedData"
+          mkdir -p "$derived"
+          echo "DERIVED_DATA=$derived" >> "$GITHUB_ENV"
+
+          xcodebuild \
+            -project Chela.xcodeproj \
+            -scheme Chela \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$derived" \
+            build-for-testing
+
+      # The newest iOS runtime on the host and an iPhone on it. The same device
+      # is picked every run, so it is past its first boot after the first run.
+      - name: Resolve an available iPhone simulator
+        run: |
+          set -eo pipefail
+          sim="$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          found = []
+          for identifier, entries in json.load(sys.stdin)["devices"].items():
+              match = re.search(r"SimRuntime\.iOS-([0-9-]+)$", identifier)
+              if not match:
+                  continue
+              version = tuple(int(part) for part in match.group(1).split("-"))
+              for device in entries:
+                  if device.get("isAvailable") and device["name"].startswith("iPhone"):
+                      found.append((version, device["name"], device["udid"]))
+          if not found:
+              sys.exit(1)
+          newest = max(version for version, _, _ in found)
+          print(sorted((name, udid) for version, name, udid in found if version == newest)[0][1])
+          ' || true)"
+          if [ -z "$sim" ]; then
+            echo "::error::no available iPhone simulator on the self-hosted runner"
+            xcrun simctl list runtimes || true
+            exit 1
+          fi
+          echo "SIMULATOR_UDID=$sim" >> "$GITHUB_ENV"
+          xcrun simctl list devices available | grep -F "$sim" || true
+
+      # Booted and waited for after the compile, as in the legs above, and then
+      # left to settle. A booted simulator keeps starting its own services for a
+      # minute or more after bootstatus returns, and a first UI launch inside that
+      # took 28 s and 32 s on this host. Settled means the simulator's processes
+      # (this account's only) used at most one core, as a rate over the real time
+      # between samples 10 s apart, three samples in a row. Measured here: about
+      # 6.5 cores for the first two minutes after the boot, about 1.5 for the next
+      # two, then under one. The wait is bounded at 420 s, after which the tests
+      # run anyway with a warning.
+      - name: Boot the simulator and wait for it to settle
+        timeout-minutes: 10
+        run: |
+          set -eo pipefail
+          t0=$SECONDS
+          xcrun simctl boot "$SIMULATOR_UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$SIMULATOR_UDID" -b > /dev/null
+          echo "simulator $SIMULATOR_UDID finished booting after $(( SECONDS - t0 )) s"
+
+          sim_cpu() {
+            ps -U "$(id -u)" -o cputime=,args= | awk '/RuntimeRoot|SimulatorRuntime|launchd_sim/ && !/awk/ {
+              n = split($1, p, ":"); s = 0
+              for (i = 1; i <= n; i++) s = s * 60 + p[i]
+              t += s
+            } END { printf "%d", t }'
+          }
+          t1=$SECONDS last=$SECONDS quiet=0 prev=$(sim_cpu)
+          while [ "$quiet" -lt 3 ]; do
+            if [ $(( SECONDS - t1 )) -ge 420 ]; then
+              echo "::warning::the simulator was still busy 420 s after its boot; testing anyway"
+              break
+            fi
+            sleep 10
+            now=$(sim_cpu) dt=$(( SECONDS - last )) last=$SECONDS
+            [ "$dt" -gt 0 ] || dt=1
+            rate=$(( (now - prev) * 1000 / dt )) prev=$now
+            # A process exiting takes its CPU time out of the sum, so a negative
+            # sample says nothing and is skipped.
+            [ "$rate" -ge 0 ] || continue
+            if [ "$rate" -le 1000 ]; then quiet=$(( quiet + 1 )); else quiet=0; fi
+            echo "settling: $(( rate / 10 ))% of a core ($(( SECONDS - t1 )) s in)"
+          done
+          echo "simulator settled $(( SECONDS - t1 )) s after its boot"
+
       - name: Test on the resolved simulator
         run: |
           set -eo pipefail
@@ -630,13 +852,27 @@ jobs:
             -scheme Chela \
             -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             -derivedDataPath "$DERIVED_DATA" \
-            test-without-building
+            -only-testing:ChelaUITests \
+            test-without-building 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      # How long each UI test waited for the app to launch, as in the legs above.
+      - name: Report how long the UI tests waited for the app
+        if: always()
+        run: python3 scripts/ui_launch_times.py "$RUNNER_TEMP/test.log" --budget 20 --summary "$GITHUB_STEP_SUMMARY"
+
+      # The host goes back to idle whatever the result.
+      - name: Shut the simulator down
+        if: always()
+        run: |
+          if [ -n "${SIMULATOR_UDID:-}" ]; then
+            xcrun simctl shutdown "$SIMULATOR_UDID" || true
+          fi
 
   # The publish half: the iOS client, built for a real device, signed with the
   # account's distribution certificate, and uploaded to TestFlight.
   #
-  # ★ The gate. `needs: [version, test, platforms]` is what makes a red test leg
-  # unable to produce a TestFlight build, and it is stated twice on purpose: the
+  # ★ The gate. `needs: [version, test, ui-tests, platforms]` is what makes a red
+  # test leg unable to produce a TestFlight build, and it is stated twice on purpose: the
   # dependency orders this job behind the matrix, and the condition asserts the
   # matrix's result itself. A job-level `if` is not ANDed with the implicit
   # success() check, so a job that carries one can run after the jobs it needs
@@ -662,7 +898,7 @@ jobs:
   # upload-artifact; the sharing that is real is inside the job, where the one
   # archive is verified, exported and uploaded without being rebuilt.
   release:
-    needs: [version, changes, lint, test, platforms]
+    needs: [version, changes, lint, test, ui-tests, platforms]
     # ★ `changes` is new here, and it is what makes a commit that ships nothing
     # produce no TestFlight build at all. The rule, 2026-09-18: "we only need a
     # release if something actually changed, so docs and other things like that
@@ -670,7 +906,7 @@ jobs:
     # build and upload a TestFlight build nobody asked for, and the release the
     # desktop published for it was the one the phone offered with nothing behind
     # it.
-    if: github.event_name != 'pull_request' && needs.changes.outputs.release == 'true' && needs.version.outputs.build == 'true' && needs.lint.result == 'success' && needs.test.result == 'success' && needs.platforms.result == 'success'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.release == 'true' && needs.version.outputs.build == 'true' && needs.lint.result == 'success' && needs.test.result == 'success' && needs['ui-tests'].result == 'success' && needs.platforms.result == 'success'
     # Named rather than `macos-latest`, the same discipline the test matrix uses,
     # so the toolchain is a property of this file. macos-26 carries Xcode 26,
     # which is the oldest toolchain that can build the iOS 26 deployment target
