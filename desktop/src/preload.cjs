@@ -168,6 +168,62 @@ if (!isLocalPage) {
     metadataReport = { ok: false, error: (err && err.message) || String(err) };
   }
   try { ipcRenderer.send('prompt-metadata:injected', metadataReport); } catch { /* nothing left to report it to */ }
+
+  /* Attention notifications (#193): the shell hook the Control UI reads, and the
+     Notification shim it is answered by. See src/attention.js for why the page's
+     own Notification is replaced rather than used.
+
+     `openclawShell` is what tells the Control UI it is inside Chela: its
+     `capabilities` carries `notifications.local`, which the page declares to the
+     gateway so that it is sent live attention alerts, and `focusWindow()` is the
+     hook a notification's click calls. It is the third thing a remote gateway page
+     may ask of this app, and as narrow as the other two: it brings the app's own
+     window forward, which is what pressing the tray icon does, and main honours it
+     only from the live gateway page at the active gateway's origin.
+
+     `__chelaNotifications` is the shim's bridge and nothing else's: one call to
+     show, one to close, one listener for what became of each. The listener is
+     handed the narrowed { id, type } and never the IPC event, for the reason the
+     local pages' listeners are wrapped: `event.sender` is a way back into IPC.
+
+     The capability list and the shim's bytes come from main over one synchronous
+     channel, at document start and for the observer's reason: the Control UI reads
+     the capability as it builds its gateway connection, which is its own first
+     script. Reported either way, because a silent non-installation is the failure
+     this file has had. */
+  let attention = { script: '', capabilities: [] };
+  try { attention = ipcRenderer.sendSync('attention:script') || attention; } catch { /* reported below */ }
+  const attentionListeners = [];
+  ipcRenderer.on('attention:event', (_event, value) => {
+    const narrowed = { id: String((value && value.id) || ''), type: String((value && value.type) || '') };
+    for (const fn of attentionListeners) {
+      try { fn(narrowed); } catch { /* one listener cannot stop the next */ }
+    }
+  });
+  contextBridge.exposeInMainWorld('openclawShell', {
+    capabilities: Array.isArray(attention.capabilities) ? attention.capabilities.map(String) : [],
+    focusWindow: () => ipcRenderer.invoke('shell:focus-window'),
+  });
+  contextBridge.exposeInMainWorld('__chelaNotifications', {
+    show: (request) => {
+      const r = request || {};
+      ipcRenderer.send('attention:show', {
+        id: String(r.id || ''), title: String(r.title || ''), body: String(r.body || ''),
+        tag: String(r.tag || ''), silent: r.silent === true,
+      });
+    },
+    close: (id) => { ipcRenderer.send('attention:close', String(id || '')); },
+    onEvent: (fn) => { if (typeof fn === 'function') attentionListeners.push(fn); },
+  });
+  let attentionReport = { ok: false, error: 'no script from main' };
+  try {
+    if (!attention.script) throw new Error('no script from main');
+    webFrame.executeJavaScript(attention.script);
+    attentionReport = { ok: true, error: '' };
+  } catch (err) {
+    attentionReport = { ok: false, error: (err && err.message) || String(err) };
+  }
+  try { ipcRenderer.send('attention:injected', attentionReport); } catch { /* nothing left to report it to */ }
 }
 
 if (isLocalPage) {

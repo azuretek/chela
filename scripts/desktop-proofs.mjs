@@ -55,6 +55,10 @@ export const PROOFS = [
   { group: 'proofs', name: 'settings-backdrop-dark', script: 'test-settings-backdrop.js', args: ['--appearance', 'dark'] },
   { group: 'proofs', name: 'settings-backdrop-light', script: 'test-settings-backdrop.js', args: ['--appearance', 'light'] },
   { group: 'proofs', name: 'outside-click', script: 'test-outside-click.js' },
+  // Reads the session bus ci.yml starts, through its own stand-in notification
+  // server (python3-gi, installed beside the display), so a notification is
+  // measured as the OS receives it rather than as the app says it sent it.
+  { group: 'proofs', name: 'attention-notify', script: 'test-attention-notify.mjs' },
   // Against the throwaway gateway ci.yml starts on 127.0.0.1:19099.
   { group: 'gateway', name: 'gateway-identity', script: 'test-gateway-identity.js' },
   // Also against the throwaway gateway, through the login-gate proxy this harness

@@ -194,6 +194,42 @@ The settings page is **write-only**: it can set or clear a credential and ask
 whether one exists, but no IPC channel returns a value, so a bug there cannot
 become a disclosure.
 
+## Notifications
+
+When an agent needs an approval, asks a question or finishes a reply while the
+window is hidden in the tray, minimised, unfocused or showing another session, the
+OS shows a notification from **Chela**, with Chela's icon. Clicking it brings the
+window back and opens that approval, question or reply. Which categories notify,
+and how much they say, is set in the Control UI under **Settings, Notifications**.
+
+How it is wired, so the next change does not have to rediscover it:
+
+- **The Control UI decides, Chela shows.** The gateway page is told it runs inside
+  Chela through `window.openclawShell`: `capabilities` carries
+  `notifications.local`, which the page declares to the gateway so that it is sent
+  live attention alerts, and `focusWindow()` is the hook a notification's click
+  calls. Whether to raise an alert at all (the category, the session on screen,
+  the window in front) is the page's rule, not this app's.
+- **The page's `Notification` is the app's.** The preload replaces the web API in
+  the gateway page with a shim that hands each notification to the main process,
+  which shows it with Electron's `Notification` under the app's identity. Inside
+  this app the page's own `Notification.permission` reads `denied` (measured on
+  Linux), so it could not raise one at all, and where it could, it would carry the
+  page's icon (Windows draws it as the toast's logo, Linux as its image).
+  [src/attention.js](src/attention.js) owns both halves.
+- **Linux names the sender once.** Electron hands libnotify the app's name at the
+  first notification call, and this app's name is pinned to its keychain identity,
+  a retired product name. `senderNameWrapper` puts the product name in place for
+  every Electron notification call, the support check included, and restores it.
+- **Windows** attributes a toast to the Start menu shortcut whose
+  AppUserModelID matches the app's. The app declares `clients.desktop.bundleId`
+  from `core/spec/naming.json`, electron-builder's `appId` is the same value, and
+  its NSIS installer stamps that id on the shortcut it creates.
+  `test/attention-identity.test.js` asserts all three. A build run from source has
+  no shortcut, so its toasts are attributed to Electron.
+- **Proof**: `scripts/test-attention-notify.mjs` runs the app against a stand-in
+  notification server on a session bus it owns and reads what the OS was sent.
+
 ## Window chrome
 
 Frameless on macOS and Windows: the app's colour runs to the top edge, and the
@@ -327,7 +363,8 @@ reads as `0.0.1-dev`, with `383` and `59f34d85a8` as the `Build` and
 ## Known limits
 
 - **No Web Push.** Electron has no push service, so notifications arrive only
-  while the app runs. Install the PWA alongside if you need waking when closed.
+  while the app runs (see [Notifications](#notifications)). Install the PWA
+  alongside if you need waking when closed.
 - **Unsigned Windows builds.** No Windows signing certificate yet, hence the
   SmartScreen warning. macOS is signed and notarized.
 - **Linux auto-update needs the AppImage.** Unpacked or repackaged any other
@@ -536,6 +573,7 @@ src/defaults.js      suggested gateways and defaults  <- edit for a new machine
 src/preload.js       narrow IPC bridge, exposed to local pages only
 src/connection.js    what each gateway row says: phase, error, certificate
 src/notices.js       the banner's store: conditions that stay until they resolve
+src/attention.js     attention notifications: the page's Notification, shown by the app
 src/progress.js      the loading bar's curve: milestones, eased between
 src/quips.js         the rotating line under the loading bar
 ../core/ui/         the app's own pages: settings (shared with iOS), about, banner, loading

@@ -1,6 +1,7 @@
 import {
   app, BrowserWindow, WebContentsView, Tray, Menu, MenuItem, shell,
   globalShortcut, nativeImage, nativeTheme, ipcMain, screen, session, powerMonitor, net,
+  Notification,
 } from 'electron';
 import http from 'node:http';
 import { createRequire } from 'node:module';
@@ -46,6 +47,7 @@ import { createWake } from './wake.js';
 // core/ui/motion.js and the eighth rule in core/ui/CONVENTIONS.md.
 import { MIN_VISIBLE_MS, remainingVisibleMs } from '../../core/ui/motion.js';
 import * as appIcons from '../../core/app-icons.js';
+import * as attention from './attention.js';
 import { RENDERED_PROBE, createCoverGate } from '../../core/render-ready.js';
 import { CONNECT_DEADLINE_MS, createLoginGateCover } from '../../core/login-gate-connect.js';
 import * as bannerFacts from '../../core/banner.js';
@@ -1094,6 +1096,27 @@ ipcMain.on('pairing:script', (event) => {
 });
 
 /**
+ * Attention notifications (#193): the capability the gateway page declares and the
+ * Notification shim it is answered by, read by the preload at document start.
+ *
+ * Synchronous and registered at import time for the observer's two reasons: the
+ * Control UI reads the capability as its first script builds its connection, and
+ * the first load can begin before registerIpc() runs. See src/attention.js.
+ */
+ipcMain.on('attention:script', (event) => {
+  event.returnValue = { script: attention.shimScript(), capabilities: [...attention.CAPABILITIES] };
+});
+
+/** The preload's word that the shim ran, logged either way for the observer's reason. */
+ipcMain.on('attention:injected', (_event, report) => {
+  if (report && report.ok) {
+    console.log('[chela-desktop] attention notifications installed (document start)');
+    return;
+  }
+  console.warn(`[chela-desktop] attention notifications did not install (${(report && report.error) || 'no reason given'}); an agent waiting will not be announced`);
+});
+
+/**
  * The preload's word that the injection ran, which is the only proof of it.
  *
  * A registration that silently does nothing is exactly how this shipped broken
@@ -1915,6 +1938,56 @@ function showMainWindow() {
   mainWindow.show();
   mainWindow.focus();
   return mainWindow;
+}
+
+/**
+ * True when an IPC message came from the live gateway page, at the active
+ * gateway's origin. The attention bridge is exposed to every remote document the
+ * preload runs in, so this is what narrows it to the one page the reader chose.
+ */
+function fromGatewayPage(event) {
+  const wc = page();
+  if (!wc || event.sender !== wc) return false;
+  const origin = originOf(wc.getURL());
+  return Boolean(origin) && origin === activeOrigin();
+}
+
+/**
+ * Bring the gateway page in front for an attention notification: restored from
+ * the tray or the taskbar, shown and focused, with our own Settings and About
+ * taken down, because the reader clicked to act on the item and a sheet over it
+ * would make that two steps. The pairing screen stays: it is a condition, not a
+ * sheet, and nothing behind it can be acted on.
+ */
+function focusForAttention() {
+  showMainWindow();
+  if (overlayAlive('about')) closeOverlay('about');
+  if (overlayAlive('settings')) closeSettings();
+  page()?.focus();
+}
+
+let attentionNotifications = null;
+function attentionCenter() {
+  if (!attentionNotifications) {
+    attentionNotifications = attention.createAttention({
+      Notification,
+      platform: process.platform,
+      iconPath: () => path.join(ASSETS, appliedIconFile || 'icon-full.png'),
+      focus: focusForAttention,
+      // The sender a Linux notification server is told; see senderNameWrapper.
+      asSender: attention.senderNameWrapper({
+        platform: process.platform,
+        getName: () => app.getName(),
+        setName: (name) => app.setName(name),
+        product,
+      }),
+      send: (event) => {
+        const wc = page();
+        if (wc) wc.send('attention:event', event);
+      },
+    });
+  }
+  return attentionNotifications;
 }
 
 function toggleMainWindow() {
@@ -5518,6 +5591,19 @@ function registerIpc() {
   // from wherever it arrived; see handlePairingReport.
   ipcMain.handle('app:pairing', () => pairingSnapshot());
   ipcMain.on('pairing:report', handlePairingReport);
+  // Attention notifications (#193): only the live gateway page may raise one or
+  // bring the window forward. See src/attention.js and the bridge in preload.cjs.
+  ipcMain.on('attention:show', (event, request) => {
+    if (fromGatewayPage(event)) attentionCenter().show(request);
+  });
+  ipcMain.on('attention:close', (event, id) => {
+    if (fromGatewayPage(event)) attentionCenter().close(String(id));
+  });
+  ipcMain.handle('shell:focus-window', (event) => {
+    if (!fromGatewayPage(event)) return false;
+    focusForAttention();
+    return true;
+  });
   ipcMain.handle('app:check-updates', () => { void checkForUpdates('manual'); });
   ipcMain.handle('app:open-releases', () => shell.openExternal(RELEASES_URL));
   // The banner. It reports the height it needs rather than being given one: the
@@ -5682,7 +5768,12 @@ if (!app.requestSingleInstanceLock()) {
       channel: () => updates.channelOf(app.getVersion()) || 'stable',
     });
 
-    if (process.platform === 'win32') app.setAppUserModelId('com.azuretek.claw-desktop');
+    // The AppUserModelID is the app's identity to Windows: a toast is attributed to
+    // the Start menu shortcut that carries the same id, and takes its sender name
+    // and icon from it. electron-builder's NSIS installer stamps that shortcut with
+    // `appId`, so the id here is read from the one owner both are held to
+    // (core/spec/naming.json); test/attention-identity.test.js asserts the chain.
+    if (process.platform === 'win32') app.setAppUserModelId(desktopClient.bundleId);
 
     // The default session only ever serves our own file:// pages; the gateway
     // itself loads in a per-gateway partition configured by createMainWindow.
