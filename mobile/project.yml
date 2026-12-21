@@ -32,6 +32,14 @@ options:
   groupSortPosition: top
   generateEmptyDirectories: false
 
+# Firebase Cloud Messaging gives the phone the push token the relay sends to (see
+# Push.swift and the README's push section). Only the messaging product is linked;
+# it brings Firebase's core and installations with it.
+packages:
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    majorVersion: 12.0.0
+
 settings:
   base:
     # Swift 6 language mode: the concurrency checking is worth having from the
@@ -45,6 +53,11 @@ targets:
     platform: iOS
     sources:
       - path: Chela
+        excludes:
+          - Chela.entitlements
+      # The sealed-notice opener and the push key, shared with the notification
+      # service extension below so the app and the extension read one copy.
+      - path: ChelaNotify/SealedNotice.swift
       # The client-context spec, bundled rather than mirrored.
       #
       # Nine of the specs this app shares with the desktop are mirrored as Swift
@@ -259,9 +272,19 @@ targets:
       - path: ../core/ui/assets
         type: folder
         buildPhase: resources
+    dependencies:
+      - package: Firebase
+        product: FirebaseMessaging
+      # Opens each sealed attention notice before it is shown.
+      - target: ChelaNotify
+        embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.azuretek.claw-mobile
+        # Push and the Keychain group the extension shares. Apple's push service
+        # a build talks to: production for TestFlight, the sandbox for a debug build.
+        CODE_SIGN_ENTITLEMENTS: Chela/Chela.entitlements
+        CHELA_APS_ENVIRONMENT: production
         # Blank on purpose: Xcode fills this from the Apple ID that signs in, so
         # a team id committed here would be a second place to keep in step with
         # the account, and a wrong one fails in a way nobody reads.
@@ -295,6 +318,32 @@ targets:
         # possible, but nothing in this project has been designed for a tablet
         # and claiming support would mean supporting it.
         TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        Debug:
+          CHELA_APS_ENVIRONMENT: development
+
+  # Opens each sealed attention notice with the phone's key before iOS shows it.
+  ChelaNotify:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ChelaNotify
+        excludes:
+          - Info.plist
+          - ChelaNotify.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.azuretek.claw-mobile.notify
+        CHELA_APP_BUNDLE_ID: com.azuretek.claw-mobile
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: ChelaNotify/ChelaNotify.entitlements
+        INFOPLIST_FILE: ChelaNotify/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "1.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
 
   ChelaTests:
     type: bundle.unit-test

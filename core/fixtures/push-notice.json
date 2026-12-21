@@ -1,0 +1,61 @@
+{
+  "_comment": "Sealed attention notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts): base64url of a 12-byte nonce, the AES-256-GCM ciphertext of the JSON notice, and the 16-byte tag, under the phone key. The notification service extension opens them with SealedNotice.open; core/test/push-notice.test.js and ChelaTests/SealedNoticeParityTests.swift assert the same cases.",
+  "key": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
+  "cases": [
+    {
+      "name": "an approval, with its session",
+      "sealed": "AQEBAQEBAQEBAQEBs-kNxtpRMWq-d-svWiaaFqXcarVaHWdZ0AC2XzRd-aGtxXG17I3x5yXS8wru1MPvCELbz3VJCyy3LYo8POGUeWxOmasvLDTooQ5ydS8BpBg4uGisjczzsDbaY3JCkjw9yLWTabHi7oWnfEPW-Z8wvJ4Euv_9uHw5WuLbYwzEB5sY_XWEZtB6A6--ZAJN55zUfvquVJRcPj1TUAeRzWzb4mm8YS2MjedJP_mX1psoykosJUUyo0DkVoifWI0F09f-5wh4J2w0ozYdi0fAlYCFODpRSL7cnX3qtJg2tqpGPqUF6Y_b5oS2kibOKCDxqxyv5cw",
+      "notice": {
+        "v": 1,
+        "category": "approval-requested",
+        "title": "Zed needs approval · Media cleanup",
+        "body": "Waiting for you to allow or deny a command.",
+        "tag": "openclaw-approval-appr-1",
+        "path": "approve/appr-1",
+        "sessionKey": "agent:zed:media"
+      }
+    },
+    {
+      "name": "a question",
+      "sealed": "AgICAgICAgICAgICH2g0MmQVT9iHv9iLIYjngeKQ9dJPbkHR3KZQaGd-jajBqWseT86VksChbuHmKM1SlDj64f19i0jmdtOtI4Oe-djirKisyeHaKc5qTW_ev9W-eXIP5ackp3CS1kdYpYvINFzFzl6_iyBvCV-js_DEnT4Xq2PcHUt5tDkS2WhmMZMUSnyhkYfdBf-zwQ5mE7YfLhxG-AuAFHDQDLaugoEuq1AFRJyc07G9QzCiT2lDGYeiJYT8PZAgQjXCnxgo3oQce8LFrS-UKd3D5ZvpgIQ",
+      "notice": {
+        "v": 1,
+        "category": "agent-question",
+        "title": "Zed has a question · Taxes 2026",
+        "body": "Waiting for your answer.",
+        "tag": "openclaw-question-q-1",
+        "path": "ask/q-1",
+        "sessionKey": "agent:zed:taxes"
+      }
+    },
+    {
+      "name": "a reply, without a session key",
+      "sealed": "AwMDAwMDAwMDAwMDaxD07nGkWk401tv4PGcy_XvhNZo8Q2ok0fKIt_mrNXk0Fuw0fqkqVMQMwvBljvYqizTsraMiDO5xCb5AOweizIzGma9Ac8hxDSv9Xf2JbJkip7qToMrM-0C39Wzx_qboXpz70kPLjfWomKp7dPW_aI-dWJK2QPMLz5fiuMhYD6lFwIpklgSrodJDTHJvPX83gM2mVsQFiHwwzklagYZyjJ4lTQZbPSgh7HcuASB5Q2yrYp26GO2mOQ",
+      "notice": {
+        "v": 1,
+        "category": "agent-finished",
+        "title": "Zed replied",
+        "body": "Done. Open to read the reply.",
+        "tag": "openclaw-agent-finished-run-7",
+        "path": "chat/zed/notes?run=run-7"
+      }
+    }
+  ],
+  "refused": [
+    {
+      "name": "a wrong key",
+      "sealed": "CQkJCQkJCQkJCQkJL6se6IpGgKFY9erXD2SU-7SKv0SD4gol26ktd8QwmIMlYqgE2Ey9_hd_EzhpDeNCz_sxDhuxEmx5jEZHiqTh91hFlqxBD9poaEU7Bmp5Rozs4yloqZcW1Lu9Tu71izZmIbcxvwYIWYh1Qsl9RmjQBUv4QbxwST9GmO2uqQIGMxXJwz6jQI7P2eze2cAos13SM3c7QwuESBW_UvQCyNbZFVVVVDErBWBZiOc496mpwnMEXxOWS08OB6ne2fO4dTvMC1he6xDknODr4DNZmqzV3Nwu7GXSdXK5-UNL-ZJiYw2HIVofZEWUjqo1kgCta8bUQWs",
+      "key": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE"
+    },
+    {
+      "name": "a tampered tag",
+      "sealed": "CAgICAgICAgICAgIu9nc3ZkBmfOaGZtds9YPLlAEXyuPQevGOnBGYrMVA9hS6SPEJU1BGBLXv9hu8aZKbnsCRYI60i4YITe4Z2NkGHbbSM-JOSU3PJ7g9pY6sAAIBdiHDLMkPbOgSaSggQLs3h1Cb7XvI6igb9Bnks41o_0yV_JM4r3svAQjEBUwSl1teYhRLRgdcdUIlxohQPIWj3CUiknja_mt_tfTJUAcFJcyLm5nrJ1CdfY8OwrQT5AzVXMYuWpcPxRPW09g_8j6rDHMRZ2wv7TOiHnvqSVBJ7MNUYlCarbqN53U93cLP7KmY-yvVA6ObMNhNCf0I6IGPzs",
+      "key": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw"
+    },
+    {
+      "name": "too short to hold a nonce and a tag",
+      "sealed": "AgICAgICAgICAgICAgICAgICAgI",
+      "key": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw"
+    }
+  ]
+}

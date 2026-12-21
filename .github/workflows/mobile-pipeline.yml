@@ -999,6 +999,23 @@ jobs:
           fi
           xcodegen --version
 
+      # The Firebase app config that lets the phone get a push token for attention
+      # notifications (mobile/README.md, Push). Written before the project is
+      # generated, so the generated project bundles it. It carries an API key, so it
+      # lives in a secret and never in the repository; without the secret the build
+      # runs without push, which is a notice rather than a failure.
+      - name: Install the Firebase config
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.CHELA_GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          set -eo pipefail
+          if [ -z "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "::notice::CHELA_GOOGLE_SERVICE_INFO_PLIST is not set, so this build runs without push notifications."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > Chela/GoogleService-Info.plist
+          plutil -lint Chela/GoogleService-Info.plist
+
       - name: Generate the Xcode project
         run: xcodegen generate
 
