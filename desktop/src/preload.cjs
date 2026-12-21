@@ -114,6 +114,24 @@ if (!isLocalPage) {
   }
   try { ipcRenderer.send('frame:injected', frameReport); } catch { /* nothing left to report it to */ }
 
+  /* This client's identity (core/client-identity.js, read from
+     core/spec/client-identity.json), at document start for the same reason as the
+     frame: the Control UI reads it as its own script runs, to name Chela first on
+     every surface that shows a version. A read-only global and nothing else, so
+     the rule at the top of this file still holds: the page gets no API surface.
+     Reported the same way, because a silent non-installation is the failure this
+     file has had. */
+  let identityReport = { ok: false, error: 'no script from main' };
+  try {
+    const identityScript = ipcRenderer.sendSync('client-identity:script') || '';
+    if (!identityScript) throw new Error('no script from main');
+    webFrame.executeJavaScript(identityScript);
+    identityReport = { ok: true, error: '' };
+  } catch (err) {
+    identityReport = { ok: false, error: (err && err.message) || String(err) };
+  }
+  try { ipcRenderer.send('client-identity:injected', identityReport); } catch { /* nothing left to report it to */ }
+
   /* The outbox reconcile (core/outbox-reconcile.js, read from
      core/spec/outbox-reconcile.json), at the same moment and for the observer's
      reason: it wraps the page's WebSocket constructor to see the page's own

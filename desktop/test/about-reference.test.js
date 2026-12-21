@@ -1,24 +1,15 @@
-// The Control UI this app was built against, named in About.
+// The gateway this app is connected to, named in About, read live.
 //
-// Claw wraps OpenClaw's Control UI and depends on it in a pinned way: the
-// classes our pages borrow come out of one revision of it (core/spec/upstream-reference.json,
-// held there by the guard in core/test/upstream-classes.test.js). Which revision
-// that is belongs on About, because it is the first thing anyone debugging a
-// rendering problem needs and the one thing nobody can look up after the fact.
+// About used to name the Control UI from core/spec/upstream-reference.json, the pin
+// our borrowed classes came from. That named a revision of our CSS rather than the
+// gateway in front of the reader, and a gateway update changed nothing on it. The
+// row now comes from the gateway page itself (core/spec/client-identity.json's
+// gatewayRead), evaluated each time About asks for its state.
 //
-// The desktop's half is two lines of wiring, and both halves of it are silent
-// when they break:
-//
-//   a version written into main.js      agrees with the pin on the day it is
-//                                       typed and keeps agreeing after the pin
-//                                       moves, which is the copy that goes stale;
-//   a reference the host stops passing  leaves the row undrawn, and a page with
-//                                       one fewer line still renders perfectly.
-//
-// So this reads the two ends rather than the value: main.js must take the
-// reference out of the pin, and it must write no version of its own. The RENDERED
-// row is checked against the pin in scripts/capture-pages.js, which loads the
-// real page and reads the text off the screen.
+// Both halves of the wiring are silent when they break: a version written into
+// main.js agrees on the day it is typed and never again, and a host that stops
+// passing the gateway leaves the row undrawn while the page renders perfectly. So
+// this reads the two ends rather than a value.
 //
 // `src/main.js` is Electron's entry and cannot be imported here, so this reads it
 // the way the other desktop tests that reach it do (see dialogs.test.js).
@@ -33,9 +24,6 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(HERE, '..', 'src');
-const REPO = path.join(HERE, '..', '..');
-
-const pin = JSON.parse(fs.readFileSync(path.join(REPO, 'core', 'spec', 'upstream-reference.json'), 'utf8'));
 
 /** main.js with its comments removed, so a quoted version is not read as one. */
 function code(file) {
@@ -68,32 +56,28 @@ function code(file) {
 
 const main = code(path.join(SRC, 'main.js'));
 
-test('the About state takes the Control UI reference out of the pin', () => {
-  // The pin is the one owner of which upstream revision our borrowed components
-  // came from, so the host reads it rather than deciding it. The import is
-  // asserted by path because that IS the arrangement: a second copy of the
-  // version, or of the pin, is the thing this file is against.
-  assert.match(main, /core\/spec\/upstream-reference\.json/,
-    'main.js does not read the pin, so About cannot name the Control UI this build targets');
-  assert.match(main, /upstreamReference\.upstream\.version/,
-    'main.js does not take the version from the pin');
-  assert.match(main, /upstreamReference\.upstream\.commit/,
-    'main.js does not take the commit from the pin, so About cannot say which revision it means');
-  assert.match(main, /controlUI:\s*\{/,
-    'the About state carries no controlUI, which is the key the shared page draws the row from');
+test('About reads the gateway live from its page, not from a bundled pin', () => {
+  assert.match(main, /clientIdentity\.gatewayReadSource\(\)/,
+    'main.js does not evaluate the shared gateway read, so About cannot name the running gateway');
+  assert.match(main, /executeJavaScript\(clientIdentity\.gatewayReadSource\(\)/,
+    'the read is not evaluated on the gateway page');
+  assert.match(main, /gateway:\s*liveGatewayIdentity/,
+    'the About state carries no gateway, which is the key the shared page draws the rows from');
+  assert.match(main, /ipcMain\.handle\('app:about',\s*async/,
+    'About answers without re-reading the gateway, so an update would show a stale row');
+  assert.doesNotMatch(main, /upstream-reference\.json/,
+    'main.js still reads the pin, which names our CSS revision rather than the running gateway');
 });
 
-test('main.js writes no Control UI version of its own', () => {
-  // A literal here would pass every other check in this file on the day it was
-  // typed, and go on printing the version the pin used to name.
+test('main.js writes no gateway version of its own', () => {
   assert.doesNotMatch(main, /\b20\d\d\.\d+\.\d+\b/,
-    'main.js holds a version literal, which is a second copy of what the pin owns');
+    'main.js holds a version literal, which is a static copy of what the gateway reports');
 });
 
-test('the pin records an identity, not just a version', () => {
-  // Asserted here as well as in core's guard because this test is the one that
-  // reads the pin for the desktop, and a pin that lost its commit would leave the
-  // row naming a release rather than the revision it came from.
-  assert.match(pin.upstream.version, /^\d+\.\d+\.\d+$/, `no upstream version: ${pin.upstream.version}`);
-  assert.match(pin.upstream.commit, /^[0-9a-f]{40}$/, `no upstream commit: ${pin.upstream.commit}`);
+test('the gateway page receives this client identity at document start', () => {
+  assert.match(main, /ipcMain\.on\('client-identity:script'/,
+    'main.js does not answer the preload for the client identity script');
+  const preload = fs.readFileSync(path.join(SRC, 'preload.cjs'), 'utf8');
+  assert.match(preload, /sendSync\('client-identity:script'\)/,
+    'the preload does not install the client identity');
 });

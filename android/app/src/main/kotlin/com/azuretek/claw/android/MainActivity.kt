@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var cover: LinearLayout
     private lateinit var coverMessage: TextView
+    private var identityScript: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +55,14 @@ class MainActivity : Activity() {
         // which is a build fault rather than a state to design for.
         val product = Naming.product(assets).ifEmpty { "Chela" }
         val bridge = HostBridge(this, SecureStore(this), versionName(), product, HostBridge.commandNames(assets))
+        // The same identity script the desktop and iOS install (core/spec/client-identity.json),
+        // so a Control UI hosted here names this client first, the same way on every client.
+        identityScript = ClientIdentity.installation(
+            assets,
+            product,
+            Naming.client(assets).ifEmpty { "chela-android" },
+            versionName(),
+        )
 
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -98,6 +107,9 @@ class MainActivity : Activity() {
     private fun installHostAtDocumentStart() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(webView, HostBridge.injectedScript, setOf("*"))
+            if (identityScript.isNotEmpty()) {
+                WebViewCompat.addDocumentStartJavaScript(webView, identityScript, setOf("*"))
+            }
         }
     }
 
@@ -132,6 +144,7 @@ class MainActivity : Activity() {
             // script returns early when window.clawSettings is already there.
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 view?.evaluateJavascript(HostBridge.injectedScript, null)
+                if (identityScript.isNotEmpty()) view?.evaluateJavascript(identityScript, null)
             }
         }
 

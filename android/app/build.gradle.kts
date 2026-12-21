@@ -84,6 +84,7 @@ android {
 // A blanket copy would ship specs this client never reads and would leave that
 // assertion with nothing to hold.
 val androidSpecs = listOf(
+    "client-identity.json", // the identity script, installed at document start by ClientIdentity.kt
     "naming.json",     // the product name, read at runtime by Naming.kt
     "settings.json",   // the settings surface split, read by HostBridge for its command vocabulary
     "tokens.json",     // imported by ui/motion.js, so the page cannot paint without it
@@ -116,6 +117,9 @@ dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
 
     testImplementation("junit:junit:4.13.2")
+    // The JVM unit tests run against android.jar's stubs, whose org.json throws;
+    // the parity test reads the shared fixtures, so it needs the real one.
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:rules:1.6.1")

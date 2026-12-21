@@ -47,6 +47,25 @@ final class GatewayPage: ObservableObject {
     /// Every non-answer is empty rather than an error: no page, a page that
     /// throws, or a page that publishes none of these names all mean the surface
     /// keeps ui.css's fallback palette, which is styled, just not matched.
+    /// The gateway's live identity, read off this page each time About asks, so a
+    /// gateway update shows on About with nothing bundled. Nil for every non-answer
+    /// (no page, a page that throws, a page that published nothing), and About then
+    /// draws no gateway row rather than a remembered one.
+    func gatewayIdentity(_ done: @escaping ([String: String]?) -> Void) {
+        guard let webView else {
+            done(nil)
+            return
+        }
+        webView.evaluateJavaScript(ClientIdentity.gatewayRead) { result, error in
+            if let error {
+                NSLog("[claw] could not read the gateway identity: %@", String(describing: error))
+                done(nil)
+                return
+            }
+            done(ClientIdentity.parseGateway(result))
+        }
+    }
+
     func liveTokens(_ done: @escaping ([String: String]) -> Void) {
         guard let webView else {
             NSLog("[claw] no gateway page to read the live theme tokens from")
