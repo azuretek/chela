@@ -175,7 +175,7 @@ const ABOUT_STATE = {
   canInstall: true,
   autoUpdate: true,
   facts: [{ label: 'Version', value: '1.0.0' }],
-  controlUI: { version: 'stub', commit: 'stub' },
+  gateway: null,
 };
 
 const BANNER_STATE = {

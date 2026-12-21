@@ -1,0 +1,61 @@
+{
+  "description": "The client identity as golden pairs: a build version and the identity a client publishes for it. core/test/client-identity.test.js asserts them against core/client-identity.js, and mobile/ChelaTests/ClientIdentityParityTests.swift asserts them against the Swift port, so the two clients describe one build the same way. The script is not repeated here: its one owner is core/spec/client-identity.json.",
+  "cases": [
+    {
+      "name": "a dev build names its count and its commit",
+      "buildVersion": "0.0.1-dev.440.eccfd0ca61",
+      "version": "0.0.1-dev.440",
+      "commit": "eccfd0ca61",
+      "dirty": false
+    },
+    {
+      "name": "an all-digit commit is still a commit when it follows the count",
+      "buildVersion": "1.0.1-dev.195.6387043585",
+      "version": "1.0.1-dev.195",
+      "commit": "6387043585",
+      "dirty": false
+    },
+    {
+      "name": "a dirty build is recorded and the marker dropped",
+      "buildVersion": "1.0.1-dev.5.abc1234567.dirty",
+      "version": "1.0.1-dev.5",
+      "commit": "abc1234567",
+      "dirty": true
+    },
+    {
+      "name": "an uppercase commit is lowered",
+      "buildVersion": "1.0.1-dev.7.ABCDEF1234",
+      "version": "1.0.1-dev.7",
+      "commit": "abcdef1234",
+      "dirty": false
+    },
+    {
+      "name": "a release has no commit to read",
+      "buildVersion": "1.0.1",
+      "version": "1.0.1",
+      "commit": null,
+      "dirty": false
+    },
+    {
+      "name": "a count with no commit keeps the count",
+      "buildVersion": "0.0.1-dev.440",
+      "version": "0.0.1-dev.440",
+      "commit": null,
+      "dirty": false
+    },
+    {
+      "name": "a hex-looking identifier that does not follow a count is not a commit",
+      "buildVersion": "1.0.1-beta.abcdef1",
+      "version": "1.0.1-beta.abcdef1",
+      "commit": null,
+      "dirty": false
+    },
+    {
+      "name": "an unreadable string is returned as it arrived",
+      "buildVersion": "source",
+      "version": "source",
+      "commit": null,
+      "dirty": false
+    }
+  ]
+}

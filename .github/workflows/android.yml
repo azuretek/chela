@@ -49,7 +49,30 @@ jobs:
       run:
         working-directory: android
     steps:
+      # Full history: the build version's count is git rev-list --count HEAD, and a
+      # shallow checkout has none.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The same build version the desktop and the phone carry, from the one script
+      # that decides it, so the identity this client publishes names its build and
+      # commit the way the other two do. Exported as Gradle project properties for
+      # every Gradle call in the job, so the APK that boots is the APK that names it.
+      - name: Decide the version
+        working-directory: desktop
+        run: |
+          set -eo pipefail
+          node scripts/build-version.js
+          version="$(sed -n 's/^version=//p' "$GITHUB_OUTPUT" | tail -1)"
+          count="$(sed -n 's/^count=//p' "$GITHUB_OUTPUT" | tail -1)"
+          if [ -z "$version" ] || [ -z "$count" ]; then
+            echo "::error::no build version or count (is the checkout shallow?)"
+            exit 1
+          fi
+          echo "ORG_GRADLE_PROJECT_versionName=$version" >> "$GITHUB_ENV"
+          echo "ORG_GRADLE_PROJECT_versionCode=$count" >> "$GITHUB_ENV"
+          echo "Android build version: $version ($count)"
 
       - uses: actions/setup-java@v4
         with:
@@ -64,6 +87,11 @@ jobs:
       # reused by the steps below rather than refused.
       - name: Build the debug app
         run: ./gradlew :app:assembleDebug
+
+      # The parity test for the identity rule, against the fixtures the other two
+      # clients assert.
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest
 
       - name: Keep the debug APK
         uses: actions/upload-artifact@v4

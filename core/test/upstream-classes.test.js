@@ -236,33 +236,28 @@ test('the checkout is the version the pin names', () => {
     + 're-run the pin and reconcile any class upstream moved');
 });
 
-/* ------------------------------------------------ the reference, in About */
+/* ------------------------------------------------ the gateway, in About */
 
-// The other consumer of the identity above, and the one a PERSON reads. About is
-// the shared page (core/ui/about.html and about.js), rendered by the desktop and
-// by the iOS app alike, so the sentence about which Control UI this build targets
-// has to be composed once, in the page, from the pin's own fields: two hosts
-// writing that sentence would be two sentences about one revision, and the one
-// nobody looked at would be the one that went stale.
+// About is the shared page (core/ui/about.html and about.js), rendered by every
+// client, and it names the gateway the reader is connected to. The pin above is
+// NOT where that comes from any more: it names the revision our borrowed classes
+// came out of, which is a fact about our CSS rather than about the running
+// gateway, so About reads the gateway live (the read in
+// core/spec/client-identity.json) and composes its rows once, here.
 //
-// What this asserts is the page's half of that arrangement, and the failure it
-// catches is the one that survives every other check here: a version written into
-// the page would agree with the pin on the day it was typed and keep agreeing
-// after the pin moved, because nothing re-reads a sentence. The RENDERED text is
-// checked against the pin in desktop/scripts/capture-pages.js, which loads the
-// real page and reads the row off the screen; this is the source half, and it runs
-// on a machine with no browser on it.
+// This is the source half; desktop/scripts/capture-pages.js loads the real page
+// and reads the rows off the screen.
 
-test('the About page names the Control UI the pin records', () => {
+test('the About page names the connected gateway from what its host read live', () => {
   const page = codeOnly(fs.readFileSync(path.join(REPO, 'core', 'ui', 'about.js'), 'utf8'));
-  assert.match(page, /state\.controlUI/,
-    'about.js draws no Control UI row from its host, so About names no upstream revision at all');
-  assert.match(page, /'Control UI'|\"Control UI\"/,
-    'the reference row carries no label, so which build a reader is looking at is unrecorded');
-  assert.match(page, /version/,
-    'the reference row does not carry the version the host hands it');
+  assert.match(page, /state\.gateway/,
+    'about.js draws no gateway rows from its host, so About names no running gateway');
+  assert.match(page, /'OpenClaw'/,
+    'the OpenClaw row carries no label, so the release under ours is unrecorded');
+  assert.doesNotMatch(page, /state\.controlUI/,
+    'about.js still draws the pinned Control UI row, which names our CSS revision rather than the gateway');
   assert.doesNotMatch(page, /\b20\d\d\.\d+\.\d+\b/,
-    'about.js holds a version of its own, which is the copy that goes stale the next time the pin moves');
+    'about.js holds a version of its own, which is the copy that goes stale the next time the gateway updates');
 });
 
 /* ------------------------------------------------------ the banner's half */
