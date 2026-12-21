@@ -265,12 +265,14 @@ jobs:
       # rightly raises "credentials cannot be stored encrypted" on every launch,
       # and that notice is then what half the harnesses read instead of the one
       # they are asking about. python3-gi is for the stand-in notification server
-      # test-attention-notify.mjs puts on that bus (scripts/lib/notification-server.py).
+      # test-attention-notify.mjs puts on that bus (scripts/lib/notification-server.py),
+      # and libnotify4 is what Electron loads to reach it: without the library
+      # Notification.isSupported() is false and the app sends nothing at all.
       - name: A display and a keyring for Electron
         run: |
           set -eo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb dbus-x11 gnome-keyring libsecret-1-0 fonts-noto-color-emoji python3-gi >/dev/null
+          sudo apt-get install -y -qq xvfb dbus-x11 gnome-keyring libsecret-1-0 fonts-noto-color-emoji python3-gi libnotify4 >/dev/null
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           eval "$(dbus-launch --sh-syntax)"
           echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"

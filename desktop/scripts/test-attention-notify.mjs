@@ -105,8 +105,9 @@ const PAGE = [
   '<script>',
   // What the Control UI does with the capability: raise the alert, and on click
   // bring the window forward through the shell hook and open the item.
-  'window.__probe = { clicks: 0, opened: null, focusAnswer: null, raise(title, body, path) {',
+  'window.__probe = { clicks: 0, errors: 0, opened: null, focusAnswer: null, raise(title, body, path) {',
   '  const n = new Notification(title, { body, tag: "session:media-cleanup", data: { path } });',
+  '  n.onerror = () => { window.__probe.errors += 1; };',
   '  n.onclick = async () => {',
   '    window.__probe.clicks += 1;',
   '    window.__probe.focusAnswer = await window.openclawShell.focusWindow();',
@@ -223,7 +224,11 @@ app.whenReady().then(async () => {
   const sent = await next((v) => 'notify' in v && v.summary === TITLE, 10000);
   await delay(500);
   const count = seen.filter((v) => 'notify' in v).length - before;
-  check('the notification reaches the notification server', Boolean(sent), 'no Notify within 10s');
+  // The shim fires error on the page object when the app cannot show one at all,
+  // which on Linux means Electron found no libnotify, so a host missing it is named
+  // as that rather than as a silent zero.
+  const heard = sent ? null : await ask(wc, 'JSON.stringify(window.__probe)');
+  check('the notification reaches the notification server', Boolean(sent), 'no Notify within 10s; the page heard ' + heard + (heard && JSON.parse(heard).errors ? ' (an error event: this host cannot show notifications, is libnotify4 installed?)' : ''));
   check('exactly once', count === 1, count + ' Notify calls');
   if (sent) {
     check('named as coming from ' + product, sent.app_name === product, 'app_name was ' + JSON.stringify(sent.app_name));
