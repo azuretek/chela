@@ -718,6 +718,17 @@ struct WebView: UIViewRepresentable {
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
+        // Native push, which the web view cannot do itself: the hooks the Control
+        // UI calls to register this phone's push and to open a tapped
+        // notification's item, answered by `PushBridge`. At document START,
+        // before the page reads `window.openclawShell` as it boots.
+        let pushBridge = PushBridge()
+        scripts.addScriptMessageHandler(pushBridge, contentWorld: .page, name: PushBridge.messageName)
+        scripts.addUserScript(WKUserScript(
+            source: PushBridge.script,
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
         // The gateway token, handed to the Control UI the way the page itself
         // expects it: `window.__OPENCLAW_NATIVE_CONTROL_AUTH__`, set at document
         // START, before the page reads it during boot and before it opens its
@@ -781,6 +792,8 @@ struct WebView: UIViewRepresentable {
         // settings sheet can ask for it. Weak on the other side, so this is not a
         // reference the page outlives.
         pageControl.webView = webView
+        pushBridge.webView = webView
+        AttentionPath.shared.bridge = pushBridge
         context.coordinator.recoveryWebView = webView
         context.coordinator.pageControl = pageControl
         pageControl.resumeTerminatedRenderer = { [weak coordinator = context.coordinator] in
@@ -802,6 +815,8 @@ struct WebView: UIViewRepresentable {
             .removeScriptMessageHandler(forName: PairingBridge.messageName)
         webView.configuration.userContentController
             .removeScriptMessageHandler(forName: DeviceIdentityBridge.messageName)
+        webView.configuration.userContentController
+            .removeScriptMessageHandler(forName: PushBridge.messageName, contentWorld: .page)
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {

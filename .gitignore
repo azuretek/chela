@@ -51,3 +51,8 @@ mobile/build-sim-release/
 # large; the default DerivedData is outside the repo, and this keeps an explicit
 # path from ever being committed.
 mobile/build/
+
+# The Firebase app config that lets the iPhone build get a push token. It carries an
+# API key, so it is never committed: the release writes it from the
+# CHELA_GOOGLE_SERVICE_INFO_PLIST secret, and a build without it runs without push.
+mobile/Chela/GoogleService-Info.plist

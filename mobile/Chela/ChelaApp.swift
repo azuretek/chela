@@ -8,6 +8,9 @@ import SwiftUI
 /// scene owns a window and nothing else.
 @main
 struct ChelaApp: App {
+    /// Apple's push token and notification taps reach the app only through a delegate. See `Push`.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     init() {
         #if DEBUG
         // A debug run may be launched pointed at a gateway with a token in the

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Attention notifications while the app is not in front: the sandbox for a debug build, production otherwise. -->
+	<key>aps-environment</key>
+	<string>$(CHELA_APS_ENVIRONMENT)</string>
+	<!-- The app's own Keychain group, named so the notification service extension can share it.
+	     It is the group the app already used by default, so items stored before it was named stay readable. -->
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.azuretek.claw-mobile</string>
+	</array>
+</dict>
+</plist>
