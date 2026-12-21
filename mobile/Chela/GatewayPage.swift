@@ -35,18 +35,6 @@ final class GatewayPage: ObservableObject {
         }
     }
 
-    /// Ask the Control UI for its live design tokens.
-    ///
-    /// The settings and About surfaces are our own pages, and until this existed
-    /// they were the only surfaces in the app not wearing the interface's type and
-    /// palette: the desktop hands the same two pages the tokens it reads from this
-    /// same page (main.js applyThemeCss), and this client had no such leg at all.
-    /// `ThemeTokens` holds the shared list of names and the two scripts; this is
-    /// the read half.
-    ///
-    /// Every non-answer is empty rather than an error: no page, a page that
-    /// throws, or a page that publishes none of these names all mean the surface
-    /// keeps ui.css's fallback palette, which is styled, just not matched.
     /// The gateway's live identity, read off this page each time About asks, so a
     /// gateway update shows on About with nothing bundled. Nil for every non-answer
     /// (no page, a page that throws, a page that published nothing), and About then
@@ -66,6 +54,18 @@ final class GatewayPage: ObservableObject {
         }
     }
 
+    /// Ask the Control UI for its live design tokens.
+    ///
+    /// The settings and About surfaces are our own pages, and until this existed
+    /// they were the only surfaces in the app not wearing the interface's type and
+    /// palette: the desktop hands the same two pages the tokens it reads from this
+    /// same page (main.js applyThemeCss), and this client had no such leg at all.
+    /// `ThemeTokens` holds the shared list of names and the two scripts; this is
+    /// the read half.
+    ///
+    /// Every non-answer is empty rather than an error: no page, a page that
+    /// throws, or a page that publishes none of these names all mean the surface
+    /// keeps ui.css's fallback palette, which is styled, just not matched.
     func liveTokens(_ done: @escaping ([String: String]) -> Void) {
         guard let webView else {
             NSLog("[claw] no gateway page to read the live theme tokens from")

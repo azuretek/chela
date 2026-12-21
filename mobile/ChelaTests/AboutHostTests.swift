@@ -159,10 +159,10 @@ final class AboutHostTests: XCTestCase {
     func testTheStateNamesNoGatewayBeforeOneIsRead() throws {
         // Nothing is bundled: before the gateway page has been read, About has no
         // gateway to name, and the page draws no row rather than a stale one.
-        let gateway: Any? = MainActor.assumeIsolated {
-            AboutHost(notices: NoticeBoard(), onClose: {}).state["gateway"]
+        let named: Bool = MainActor.assumeIsolated {
+            !(AboutHost(notices: NoticeBoard(), onClose: {}).state["gateway"] is NSNull)
         }
-        XCTAssertTrue(gateway is NSNull, "the About state named a gateway nobody read")
+        XCTAssertFalse(named, "the About state named a gateway nobody read")
     }
 
     func testTheBundleCarriesNoPinForAboutToFallBackOn() throws {
