@@ -59,6 +59,7 @@ import { withTokenHandoff } from '../../core/gateway-url.js';
 // the iOS client bundles the same spec. Answering is not identifying: this is
 // what stops a 200 from a stranger's page being put behind our chrome.
 import * as gatewayIdentity from '../../core/gateway-identity.js';
+import * as clientIdentity from '../../core/client-identity.js';
 import * as bootstrapHealth from '../../core/bootstrap-health.js';
 import issueReporter from './issue-reporter.js';
 // The pairing copy and the approve command, read from the shared contract rather
@@ -66,7 +67,7 @@ import issueReporter from './issue-reporter.js';
 // shows say the same thing because they read the same file. The phase names, the
 // close parser and the reducer come through src/pairing.js.
 import { COPY as PAIRING_COPY, ROUTE_SETTINGS_GATEWAYS, ROUTE_SETTINGS_TAB } from '../../core/pairing.js';
-import { product, repo, releasesUrl, desktop as desktopNaming } from '../../core/naming.js';
+import { product, repo, releasesUrl, desktop as desktopClient } from '../../core/naming.js';
 // The shared "App settings" affordance: the ONE injected script that adds a
 // control to the Control UI's sidebar footer and calls a host bridge to open our
 // own settings surface. Installed into the gateway page here, answered by the
@@ -103,7 +104,6 @@ import settingsSpec from '../../core/spec/settings.json' with { type: 'json' };
 // with them on the day it was typed and keep agreeing after they moved. About
 // shows it, so that a rendering problem is reported against a revision rather than
 // against "the Control UI".
-import upstreamReference from '../../core/spec/upstream-reference.json' with { type: 'json' };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Our own pages, which live in the repo's core/ui rather than here, and which the
@@ -1198,6 +1198,28 @@ ipcMain.on('outbox:injected', (_event, report) => {
     return;
   }
   console.warn(`[chela-desktop] outbox reconcile did not install (${(report && report.error) || 'no reason given'}); a stuck queued message will not be settled`);
+});
+
+/**
+ * This client's identity, read by the preload at document start and installed in
+ * the gateway page as a read-only global (core/spec/client-identity.json), so the
+ * Control UI can name Chela first. Synchronous for the observer's reason: the page
+ * reads it as its own script runs.
+ */
+ipcMain.on('client-identity:script', (event) => {
+  event.returnValue = clientIdentity.installation(clientIdentity.identityOf({
+    product,
+    client: desktopClient.shorthand,
+    buildVersion: app.getVersion(),
+  }));
+});
+
+ipcMain.on('client-identity:injected', (_event, report) => {
+  if (report && report.ok) {
+    console.log('[chela-desktop] client identity published (document start)');
+    return;
+  }
+  console.warn(`[chela-desktop] client identity did not install (${(report && report.error) || 'no reason given'}); the Control UI will not name this client`);
 });
 
 ipcMain.on('frame:inset-script', (event) => {
@@ -4675,6 +4697,31 @@ function restartForUpdate() {
 // facts. `process.platform` is a machine token; About is where a human reads it.
 const PLATFORM_NAMES = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' };
 
+// The gateway's live identity as last read from its page, or null. Refreshed every
+// time About asks for its state, so a gateway update shows the next time About
+// opens or is re-read, with nothing bundled.
+let liveGatewayIdentity = null;
+
+const GATEWAY_READ_DEADLINE_MS = 1500;
+
+/** Read the gateway page's live identity, bounded so About never waits on a stuck page. */
+async function readGatewayIdentity() {
+  const wc = page();
+  if (!wc || wc.isDestroyed()) return null;
+  let timer;
+  const deadline = new Promise((resolve) => { timer = setTimeout(() => resolve(undefined), GATEWAY_READ_DEADLINE_MS); });
+  try {
+    const answer = await Promise.race([wc.executeJavaScript(clientIdentity.gatewayReadSource(), true), deadline]);
+    if (answer === undefined) console.warn('[chela-desktop] the gateway page did not answer the identity read in time');
+    return clientIdentity.parseGatewayIdentity(answer);
+  } catch (err) {
+    console.warn(`[chela-desktop] could not read the gateway identity: ${err.message}`);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function aboutState() {
   const plan = updatePolicy();
   // The version a person reads: the build version with its commit count and sha
@@ -4730,16 +4777,10 @@ function aboutState() {
       { label: 'Platform', value: `${PLATFORM_NAMES[process.platform] || process.platform} ${promptMetadata.osRelease()} ${process.arch}` },
       { label: 'Config', value: config.path() },
     ],
-    // The Control UI this build targets, and the two fields the shared page
-    // composes its line from. Passed as the pin's own fields rather than as a
-    // finished string, because the page draws this row for both clients and one
-    // sentence in one place is what keeps the desktop's About and the phone's
-    // About from describing the same revision two ways. See controlUILine in
-    // core/ui/about.js.
-    controlUI: {
-      version: upstreamReference.upstream.version,
-      commit: upstreamReference.upstream.commit,
-    },
+    // The gateway in front of the reader, read live from its page when About
+    // opens (readGatewayIdentity), never a bundled value. The shared page composes
+    // the rows; see gatewayRows in core/ui/about.js.
+    gateway: liveGatewayIdentity,
     releasesUrl: RELEASES_URL,
   };
 }
@@ -5541,7 +5582,10 @@ function registerIpc() {
   // asks for; there is no push, so a page that reloads for any reason comes
   // back showing the same thing rather than an empty card.
   ipcMain.handle('app:close-overlay', (_e, name) => { closeOverlay(String(name)); });
-  ipcMain.handle('app:about', () => aboutState());
+  ipcMain.handle('app:about', async () => {
+    liveGatewayIdentity = await readGatewayIdentity();
+    return aboutState();
+  });
   // The pairing screen's own read, and the report channel the injected observer
   // uses. The report is checked against the live gateway page rather than trusted
   // from wherever it arrived; see handlePairingReport.
@@ -5729,7 +5773,7 @@ if (!app.requestSingleInstanceLock()) {
     // and icon from it. electron-builder's NSIS installer stamps that shortcut with
     // `appId`, so the id here is read from the one owner both are held to
     // (core/spec/naming.json); test/attention-identity.test.js asserts the chain.
-    if (process.platform === 'win32') app.setAppUserModelId(desktopNaming.bundleId);
+    if (process.platform === 'win32') app.setAppUserModelId(desktopClient.bundleId);
 
     // The default session only ever serves our own file:// pages; the gateway
     // itself loads in a per-gateway partition configured by createMainWindow.

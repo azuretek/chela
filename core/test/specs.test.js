@@ -43,6 +43,7 @@ const BUNDLED = {
   'app-icons.json': 'read at runtime for the icon buckets a live accent is matched to, and the samples the Swift mirror is tested against',
   'app-settings-affordance.json': 'holds the one injected script that adds the footer control',
   'app-frame-inset.json': 'holds the one injected script that publishes our chrome as a frame the page overlays are clamped to',
+  'client-identity.json': 'holds the injected script that publishes this client to the gateway page, and the read that brings the live gateway back for About',
   'wake.json': 'read at runtime for the wake and reconnect transition table, so sleep, wake, network and heartbeat handling is one rule walked by both clients',
   'connection.json': 'read at runtime for the two sentences a pending row shows',
   'device-identity.json': 'holds two injected scripts, the device keypair seed and the capture',
@@ -63,7 +64,6 @@ const BUNDLED = {
   'settings.json': 'travels with the shared settings page, which cannot read it at runtime itself',
   'tokens.json': 'read at runtime for the notice palettes, the card geometry, the type scale and the tone map',
   'updates.json': 'read at runtime for the check intervals; its action and outcome names are Swift enum raw values, which are compile-time',
-  'upstream-reference.json': 'read at runtime by the reference page host',
 };
 
 // What the ANDROID app ships, and the authority it is checked against.
@@ -79,6 +79,7 @@ const BUNDLED = {
 // tokens.json is imported by ui/motion.js so the page cannot paint without it.
 const ANDROID_BUNDLED = {
   'naming.json': 'read at runtime for the product and client names',
+  'client-identity.json': 'holds the injected script that publishes this client to every page it hosts',
   'settings.json': 'read at runtime for the command vocabulary this client answers',
   'tokens.json': 'imported by core/ui/motion.js, so the shared pages cannot paint without it',
 };
@@ -86,6 +87,7 @@ const ANDROID_BUNDLED = {
 // Read by nothing in this repo's clients.
 const NOT_READ_HERE = {
   'bootstrap-health.json': 'the crash-loop rollback is a desktop bootstrap concern (iOS cannot self-update); the desktop imports it directly as ESM, so no iOS surface ships it',
+  'upstream-reference.json': 'records the revision our borrowed classes came from; read only by the class guard and the desktop token test, never by a client at runtime, since About names the live gateway instead',
   'issue-report.json': 'the opt-out issue reporter is desktop-only (there is no iOS reporter); the desktop imports it directly as ESM, so no iOS surface ships it',
 };
 

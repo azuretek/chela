@@ -615,6 +615,14 @@ struct WebView: UIViewRepresentable {
         // `WebSocket.prototype.send` before the page opens a socket. Installed
         // at the end of the document it would be racing a socket the page had
         // already opened, and the frames it missed would be silent.
+        // This client's identity, the same bytes the desktop and Android install,
+        // read from core/spec/client-identity.json. At document start because the
+        // Control UI reads it as its own script runs, to name Chela first.
+        scripts.addUserScript(WKUserScript(
+            source: ClientIdentity.installation(),
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
         scripts.addUserScript(WKUserScript(
             source: PromptMetadata.installation(),
             injectionTime: .atDocumentStart,

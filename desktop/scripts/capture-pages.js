@@ -186,15 +186,12 @@ const REPO = path.join(import.meta.dirname, '..', '..');
 const UI = path.join(REPO, 'core', 'ui');
 
 /**
- * The pin that records which Control UI this build targets.
- *
- * Read rather than written out here, because About names it and this harness is
- * what checks that the page shows the pin's own version: a version typed into
- * this file would be a third copy of it, and it would agree with whatever the
- * page happened to print on the day it was typed. The pin is also what proves
- * the check can fail, since its version is the expected value.
+ * A gateway identity as a host reads it off a live gateway page (the read in
+ * core/spec/client-identity.json). About composes its rows from this; the check
+ * below composes the expected rows independently, so a page that drew nothing,
+ * or drew the fields some other way, fails.
  */
-const PIN = JSON.parse(fs.readFileSync(path.join(REPO, 'core', 'spec', 'upstream-reference.json'), 'utf8'));
+const GATEWAY = { product: 'Núcleo', version: '0.0.1-dev.142', commit: '9be44ce0d53dcf98897c0c7c6abef25c45308117', openclawVersion: '2026.12.12' };
 
 /**
  * What settings.html renders from, when no client is behind it.
@@ -261,9 +258,8 @@ const ABOUT_STATE = {
     { label: 'Chromium', value: '140.0.0.0' },
     { label: 'Config', value: '~/config.json' },
   ],
-  // The pin's own two fields, straight out of the file, which is what both
-  // clients hand the page. The page composes the line from them.
-  controlUI: { version: PIN.upstream.version, commit: PIN.upstream.commit },
+  // What a host reads off a live gateway page; the page composes the rows.
+  gateway: GATEWAY,
 };
 
 /**
@@ -782,24 +778,22 @@ app.whenReady().then(async () => {
       }
 
       if (page.reference) {
-        // Which Control UI this build targets, asserted against the pin and not
-        // against the stub: the stub was handed the pin's fields, so a check that
-        // only compared those would pass with the page drawing nothing at all.
-        //
-        // The expected line is composed here, independently of the page, on
-        // purpose: this is the one place that says what the line IS, so a change
-        // to the wording has to be a decision rather than a diff nobody read. The
-        // version and the sha come from the pin, which is what makes bumping the
-        // pin without the page following a failure instead of stale text.
-        const expected = `${PIN.upstream.version} (${PIN.upstream.commit.slice(0, 10)})`;
-        const row = probe.facts.find((f) => f.label === 'Control UI');
-        check(`${page.name}.html names the Control UI the pin records`,
-          Boolean(row) && row.value === expected,
-          JSON.stringify({ row: row || null, expected, pin: PIN.upstream.version }));
-        // And the other end of the same arrangement: the pin is the only place a
-        // version is written down, so the page must not be showing one of its own.
-        check(`${page.name}.html shows no version the pin did not give it`,
-          probe.facts.every((f) => !/\b20\d\d\.\d+\.\d+\b/.test(f.value) || f.value === expected),
+        // The gateway this client is connected to: ours first, then OpenClaw.
+        // The expected lines are composed here, independently of the page, so a
+        // change to the wording has to be a decision rather than a diff nobody read.
+        const ours = `${GATEWAY.version} (${GATEWAY.commit.slice(0, 10)})`;
+        const nucleo = probe.facts.find((f) => f.label === GATEWAY.product);
+        const upstream = probe.facts.find((f) => f.label === 'OpenClaw');
+        check(`${page.name}.html names the connected gateway first`,
+          Boolean(nucleo) && nucleo.value === ours,
+          JSON.stringify({ row: nucleo || null, expected: ours }));
+        check(`${page.name}.html names the OpenClaw release after it`,
+          Boolean(upstream) && upstream.value === GATEWAY.openclawVersion
+            && probe.facts.indexOf(nucleo) < probe.facts.indexOf(upstream),
+          JSON.stringify(probe.facts));
+        // The host is the only source of a gateway version: the page shows none of its own.
+        check(`${page.name}.html shows no version the host did not give it`,
+          probe.facts.every((f) => !/\b20\d\d\.\d+\.\d+\b/.test(f.value) || f.value === GATEWAY.openclawVersion),
           JSON.stringify(probe.facts));
       }
 

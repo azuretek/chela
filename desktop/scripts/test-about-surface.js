@@ -142,9 +142,8 @@ const ABOUT_STATE = {
   facts: [
     { label: 'Version', value: '1.0.0' },
     { label: 'Runtime', value: 'Electron 44' },
-    { label: 'Control UI', value: '2026.9.4 (362492d734)' },
   ],
-  controlUI: { version: '2026.9.4', commit: '362492d734' },
+  gateway: { product: 'Núcleo', version: '0.0.1-dev.142', commit: '9be44ce0d53dcf98897c0c7c6abef25c45308117', openclawVersion: '2026.12.12' },
 };
 
 const SETTINGS_STATE = {

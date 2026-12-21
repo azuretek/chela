@@ -34,8 +34,8 @@ const yaml = (re) => { const m = BUILDER.match(re); return m ? m[1].trim() : nul
 
 test('★ the AppUserModelID the app declares at runtime is electron-builder appId', () => {
   const calls = [...code(MAIN).matchAll(/app\.setAppUserModelId\(([^)]*)\)/g)].map((m) => m[1].trim());
-  assert.deepEqual(calls, ['desktopNaming.bundleId'], 'one call, reading the id from its owner rather than a literal');
-  assert.match(MAIN, /import \{[^}]*\bdesktop as desktopNaming\b[^}]*\} from '\.\.\/\.\.\/core\/naming\.js';/);
+  assert.deepEqual(calls, ['desktopClient.bundleId'], 'one call, reading the id from its owner rather than a literal');
+  assert.match(MAIN, /import \{[^}]*\bdesktop as desktopClient\b[^}]*\} from '\.\.\/\.\.\/core\/naming\.js';/);
   assert.equal(yaml(/^appId: (.+)$/m), naming.desktop.bundleId, 'electron-builder.yml appId');
   assert.ok(!MAIN.includes(`'${naming.desktop.bundleId}'`), 'no second copy of the id in main.js');
 });

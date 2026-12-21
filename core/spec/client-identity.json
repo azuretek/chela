@@ -1,0 +1,41 @@
+{
+  "description": "The client's identity, published to the gateway page so the Control UI can name the client it is running in, first, on every surface that shows a version; and the read that brings the gateway's live identity back to the client's own About. This file is the ONE owner of both globals, the fields, the injected script and the read: core/client-identity.js reads it (the desktop installs the script into the gateway page from its preload at document start and evaluates the read when About opens), and the iOS and Android clients bundle THIS FILE and install the same script at document start, so there is one copy of each program in the tree rather than one per client.",
+  "why": [
+    "The Control UI is served by the gateway and knows only its own build and the gateway's. Running inside Chela it showed OpenClaw's version on every version surface and could not name Chela at all, because nothing the page can read says which client it is in. This publishes that one fact, read only.",
+    "Read only on purpose, and the reason the preload's rule about the remote page still holds. The gateway page is a website and gets no API surface: nothing here is a function, nothing writes, and the values are the same ones the client already sends in the client-context block (core/spec/prompt-metadata.json) and its User-Agent. The global is defined non-writable and non-configurable, so the page cannot replace it with a different client's identity either.",
+    "The version and the commit are READ out of the build version by one rule, here and in Swift, rather than handed over as two separately stamped values. The build version is the one identity both clients already carry (electron-builder's app.getVersion() on the desktop, ChelaBuildVersion on the phone), so reading it is what keeps the two clients from describing the same build two ways. The rule: the prerelease's last identifier is the commit when it is 7 to 40 hex characters and follows a numeric build count; a trailing `dirty` identifier is recorded and dropped first. core/fixtures/client-identity.json pins the cases and both ports assert them.",
+    "The global name carries no client name because the reader does not care which client set it: the Control UI shows whatever product the client names. A Núcleo client that is not Chela publishes the same shape under the same global.",
+    "The other direction is read live, never bundled. About used to name the Control UI from core/spec/upstream-reference.json, a pin recorded when our pages borrowed upstream's classes, so it named the revision our CSS came from rather than the gateway in front of the reader, and a gateway update changed nothing on it. The Control UI now keeps __NUCLEO_GATEWAY_IDENTITY__ equal to its live connection's hello, and each client evaluates `gatewayRead` on the gateway page when About opens. The read copies only short strings out, so a page that published something else gets an absent row rather than its contents on our surface; and a client with no gateway page (Android today, any client while disconnected) draws no row rather than a remembered one."
+  ],
+  "global": "__NUCLEO_CLIENT_IDENTITY__",
+  "fields": [
+    "client",
+    "commit",
+    "dirty",
+    "product",
+    "version"
+  ],
+  "script": [
+    "(function (identity) {",
+    "  'use strict';",
+    "  if (!identity || typeof identity !== 'object') return;",
+    "  if (Object.prototype.hasOwnProperty.call(window, '__NUCLEO_CLIENT_IDENTITY__')) return;",
+    "  Object.defineProperty(window, '__NUCLEO_CLIENT_IDENTITY__', {",
+    "    value: Object.freeze(Object.assign({}, identity)),",
+    "    writable: false,",
+    "    enumerable: false,",
+    "    configurable: false",
+    "  });",
+    "})"
+  ],
+  "gatewayGlobal": "__NUCLEO_GATEWAY_IDENTITY__",
+  "gatewayRead": [
+    "(function () {",
+    "  'use strict';",
+    "  var g = window.__NUCLEO_GATEWAY_IDENTITY__;",
+    "  if (!g || typeof g !== 'object' || !g.gateway || typeof g.gateway !== 'object') return 'null';",
+    "  function s(v) { return typeof v === 'string' && v.length > 0 && v.length <= 64 ? v : null; }",
+    "  return JSON.stringify({ product: s(g.product), version: s(g.gateway.version), commit: s(g.gateway.commit), openclawVersion: s(g.gateway.openclawVersion) });",
+    "})()"
+  ]
+}

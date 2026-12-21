@@ -35,7 +35,7 @@ const STATE = {
     { label: 'Platform', value: 'Windows 10.0.26200 x64' },
     { label: 'Config', value: 'C:\\Users\\guest\\AppData\\Roaming\\Chela\\config.json' },
   ],
-  controlUI: { version: '2026.9.4', commit: '362492d734abcdef' },
+  gateway: { product: 'Núcleo', version: '0.0.1-dev.142', commit: '9be44ce0d53dcf98897c0c7c6abef25c45308117', openclawVersion: '2026.12.12' },
 };
 const PRELOAD = path.join(PROFILE,'stub.cjs');
 fs.writeFileSync(PRELOAD, `

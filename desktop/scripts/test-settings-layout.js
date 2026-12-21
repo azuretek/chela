@@ -154,7 +154,6 @@ const WIDTHS = [
 // capture-pages.js does, so the stub and the clients cannot disagree about which
 // settings exist. Two gateways, one connected, so the surface draws a list, the
 // "add a gateway" card under it and the Control-UI card at the end.
-const PIN = JSON.parse(fs.readFileSync(path.join(REPO, 'core', 'spec', 'upstream-reference.json'), 'utf8'));
 const SMALL_STATE = {
   client: 'desktop',
   surface: JSON.parse(fs.readFileSync(path.join(REPO, 'core', 'spec', 'settings.json'), 'utf8')),
@@ -209,7 +208,7 @@ const ABOUT_STATE = {
     { label: 'Runtime', value: 'Electron 44' },
     { label: 'Config', value: '~/config.json' },
   ],
-  controlUI: { version: PIN.upstream.version, commit: PIN.upstream.commit },
+  gateway: { product: 'Núcleo', version: '0.0.1-dev.142', commit: '9be44ce0d53dcf98897c0c7c6abef25c45308117', openclawVersion: '2026.12.12' },
 };
 
 // The pages this measures, and the one thing that differs between their headers.

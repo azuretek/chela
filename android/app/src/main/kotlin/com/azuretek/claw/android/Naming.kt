@@ -11,6 +11,14 @@ import org.json.JSONObject
  * the value, which is the shape every spec is moving to.
  */
 object Naming {
+    /** This client's shorthand, the name the identity it publishes carries. */
+    fun client(assets: AssetManager): String = try {
+        JSONObject(BundledSpec.text(assets, "spec/naming.json"))
+            .optJSONObject("clients")?.optJSONObject("android")?.optString("shorthand").orEmpty()
+    } catch (e: Exception) {
+        ""
+    }
+
     fun product(assets: AssetManager): String = try {
         JSONObject(BundledSpec.text(assets, "spec/naming.json")).optString("product")
     } catch (e: Exception) {
