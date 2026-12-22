@@ -51,9 +51,11 @@ enum Naming {
 
     /// The keys this deliberately does not decode: `retired` lists product
     /// names this one replaced, which is the desktop's rename sweep and not a
-    /// thing this client reads. `BundledSpecTests` requires every key to be
-    /// either decoded or named here.
-    static let ignoredKeys: Set<String> = ["retired"]
+    /// thing this client reads; `server` names Núcleo's repo for the desktop's
+    /// repo sweep, and the only Núcleo link this client shows is the pairing
+    /// help link, which reads it from pairing.json. `BundledSpecTests` requires
+    /// every key to be either decoded or named here.
+    static let ignoredKeys: Set<String> = ["retired", "server"]
 
     private static let spec: Spec = loadSpec()
 

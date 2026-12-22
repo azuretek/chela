@@ -221,16 +221,16 @@ test('no file outside the allowlist still carries a retired name', () => {
 // announce text. A rename that misses one sends someone to a 404, so the same
 // sweep covers it. Derived values (src/main.js RELEASES_URL, .release-it.cjs)
 // pass this by construction, which is the point.
-test('every azuretek reference in the tree names the repo the spec names', () => {
+test('every azuretek reference in the tree names a repo the spec names', () => {
   const wrong = [];
   for (const file of tree()) {
     for (const match of read(ROOT, file).matchAll(/azuretek\/([A-Za-z0-9._-]+)/g)) {
       // A clone URL carries the `.git` suffix; the slug does not.
       const referenced = `azuretek/${match[1].replace(/\.git$/, '')}`;
-      if (referenced !== naming.repo) wrong.push(`${file} -> ${referenced}`);
+      if (referenced !== naming.repo && referenced !== naming.serverRepo) wrong.push(`${file} -> ${referenced}`);
     }
   }
-  assert.deepStrictEqual(wrong, [], `these should name ${naming.repo}:\n  ${wrong.join('\n  ')}`);
+  assert.deepStrictEqual(wrong, [], `these should name ${naming.repo} or ${naming.serverRepo}:\n  ${wrong.join('\n  ')}`);
 });
 
 test('the retired list is not empty, and never contains the current name', () => {

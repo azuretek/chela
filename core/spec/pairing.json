@@ -54,7 +54,7 @@
     "deviceIdLabel": "Device",
     "waiting": "Waiting for approval. This connects on its own once the request is approved.",
     "cannotRunHere": "This device cannot approve itself; the command runs on the gateway host.",
-    "docsHref": "https://docs.openclaw.ai/web/control-ui#device-pairing-first-connection"
+    "docsHref": "https://github.com/azuretek/nucleo/blob/main/docs/web/control-ui/connect-and-pair.md#device-pairing-first-connection"
   },
   "global": "__clawPairing",
   "messageName": "clawPairing",
