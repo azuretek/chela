@@ -16,6 +16,14 @@
     "owner": "azuretek",
     "name": "chela"
   },
+  "server": {
+    "why": "Núcleo, the gateway Chela connects to. Its repo is the one other azuretek repo Chela may name: help and docs links go to Núcleo's docs, never to OpenClaw's.",
+    "product": "Núcleo",
+    "repo": {
+      "owner": "azuretek",
+      "name": "nucleo"
+    }
+  },
   "clients": {
     "desktop": {
       "shorthand": "chela-desktop",

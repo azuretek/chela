@@ -31,6 +31,9 @@ export const product = spec.product;
 /** `owner/name`, the slug every URL and `gh` invocation is built from. */
 export const repo = `${spec.repo.owner}/${spec.repo.name}`;
 
+/** Núcleo, the gateway this client connects to: the one other repo Chela links to. */
+export const serverRepo = `${spec.server.repo.owner}/${spec.server.repo.name}`;
+
 export const repoUrl = `https://github.com/${repo}`;
 
 /** Where a build that cannot update itself sends someone (see src/main.js). */
