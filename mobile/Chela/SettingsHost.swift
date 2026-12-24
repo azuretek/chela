@@ -58,6 +58,11 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
     /// round.
     weak var webView: WKWebView?
 
+    /// The page re-reads its state whenever push moves (a token arriving, the
+    /// gateway answering, notifications switched on in iOS Settings), so the
+    /// Notifications row follows it while the sheet is open.
+    private var pushChanges: AnyCancellable?
+
     /// Take the surface away: what the page's "Back to app" asks for through
     /// `closeSettings`, and what a tap outside the sheet does, so the two are one
     /// way out rather than two that could come to differ (#141).
@@ -84,6 +89,9 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
         self.onOpenAbout = onOpenAbout
         self.onOpenControlUiSettings = onOpenControlUiSettings
         super.init()
+        pushChanges = Push.shared.changed
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.emit("state") }
     }
 
     // MARK: The page's bridge
@@ -293,6 +301,15 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
             onOpenControlUiSettings()
             reply(id, value: NSNull())
 
+        case "openNotificationSettings":
+            // The Notifications row's button when iOS refuses notifications: this
+            // app's own notification settings, which only the person can change.
+            // The row re-reads when the app comes back (`Push.refreshAuthorization`).
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                await UIApplication.shared.open(url)
+            }
+            reply(id, value: NSNull())
+
         case "openAbout":
             // Opens the shared About page over this surface, the phone's version
             // of the desktop's showAbout(). The view presents AboutSurface; this
@@ -392,7 +409,19 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
                 "reason": UpdatePolicy.policy(platform: "ios", packaged: true).capabilityReason,
             ] as [String: Any],
             "platform": "ios",
+            // The Notifications row: whether this device can be notified by the
+            // active gateway while the app is closed. See `PushStatus`.
+            "push": pushStatus.payload,
         ]
+    }
+
+    /// Push for the active gateway, from what `Push` and `PushBridge` recorded.
+    private var pushStatus: PushStatus {
+        let active = store.gateways.first { $0.id == store.config.activeGatewayId }
+        return Push.shared.status(
+            origin: active.flatMap { PushStatus.origin(of: $0.url) },
+            gatewayName: active?.label
+        )
     }
 
     /// What this build is running on, for the line under the page.

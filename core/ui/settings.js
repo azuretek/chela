@@ -1078,6 +1078,25 @@ function renderPrefs() {
   }
 }
 
+// The Notifications row. A status rather than a preference, and the words are the
+// host's: it composes the tone, label and detail from the push path it runs, the
+// way it composes a gateway's connection badge, so this draws what it is handed
+// and decides nothing. The button appears only when the host names its command
+// as the row's action AND this client's host answers that command, the same
+// guard the Control-UI card and the About footer use.
+function renderPush() {
+  if (!hasSetting('pushStatus')) return;
+  const push = (state && state.push) || { tone: 'muted', label: 'Unknown', detail: '', action: null };
+  const badge = $('pushStatus-badge');
+  badge.className = `badge badge--${push.tone || 'muted'}`;
+  badge.textContent = push.label || '';
+  $('pushStatus-detail').textContent = push.detail || '';
+  const action = push.action || null;
+  const open = $('pushStatus-open-settings');
+  open.hidden = !(action && hasCommand(action));
+  open.dataset.command = action || '';
+}
+
 // The app-icon picker, built from the list the host hands over rather than
 // written into this file. core/app-icons.js owns the buckets, their names and
 // the colour that stands for each; the host sends ids, names and accents in its
@@ -1229,6 +1248,7 @@ function visibleTabs() {
 const SUBTITLES = {
   gateways: 'Choose which gateway this app connects to.',
   behaviour: 'How the app starts, updates, and stays out of the way.',
+  notifications: 'Whether this device can be notified while the app is closed.',
   certificates: 'Certificates you have chosen to trust for a host.',
   problems: 'What went wrong, kept for three months.',
 };
@@ -1338,7 +1358,7 @@ function render() {
   // refused certificate is one of the likeliest things to happen during setup.
   renderCertOffers();
   renderCerts();
-  if (!firstRun) { renderPrefs(); renderNoticeHistory(); }
+  if (!firstRun) { renderPrefs(); renderPush(); renderNoticeHistory(); }
 }
 
 function setResult(node, text, kind) {
@@ -1681,6 +1701,15 @@ async function commitSetting(id, value, done = '') {
  * Reported as a checkbox that is unchecked again when the page is opened twice.
  */
 function wirePreferences() {
+  // The Notifications row's one button. Its command is the row's own action,
+  // read at the press, so the button never runs a command the row no longer names.
+  const openPushSettings = $('pushStatus-open-settings');
+  if (openPushSettings && hasSetting('pushStatus')) {
+    openPushSettings.addEventListener('click', () => {
+      const command = openPushSettings.dataset.command;
+      if (command && hasCommand(command)) void call(command);
+    });
+  }
   // The switches. Their own state is the confirmation, so they carry a line only
   // when something refused: a flip that looks flipped after the write is the
   // answer, and a "Saved." under every one of them would be five lines saying

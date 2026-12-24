@@ -808,9 +808,14 @@ test('every preference on this tab commits from its own control', () => {
   // other two shapes a reader commits a value from.
   const declared = spec.settings.map((setting) => setting.id)
     .filter((id) => id !== 'globalShortcut' && id !== 'gatewayHeaders' && id !== 'appearance' && id !== 'appIcon')
+    // A status, not a preference: the Notifications row reports what the host
+    // composed and has no value to commit, which is asserted just below.
+    .filter((id) => id !== 'pushStatus')
     .sort();
   assert.deepStrictEqual(listed, declared,
     'the switches the page commits from are not the ones the spec declares');
+  assert.doesNotMatch(page, /commitSetting\('pushStatus'/, 'the push status row writes a value, but it is a status');
+  assert.doesNotMatch(page, /saveSettings[^\n]*pushStatus/, 'the push status row is saved as a preference');
 
   // The icon grid commits on the press itself, the same way a switch commits on
   // its flip, so it is wired apart from the checkbox loop rather than added to

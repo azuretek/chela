@@ -29,6 +29,14 @@
       "note": "The app's own configuration rather than the gateway's. Both clients show the tab; only one setting on it means the same thing on both, so the rest is listed under `settings` below and is absent on iOS."
     },
     {
+      "id": "notifications",
+      "clients": ["ios"],
+      "note": "Whether this device can be notified while the app is closed, in plain words: push not in this build, notifications not allowed (with the way to iOS Settings), waiting for a push token, registering, registered with the active gateway and when, the gateway's refusal, or native push switched off on the gateway. Every state is derived from the push path itself (mobile/Chela/Push.swift and PushBridge.swift), which records the gateway's answer to push.native.register; mobile/Chela/PushStatus.swift maps those facts to the row. Which alerts the device gets is the Control UI's own Settings, Notifications, and is not repeated here. There is no test notification: the gateway's push.test reaches an APNs node by its node id, and it has no method that sends to a native push registration.",
+      "absent": {
+        "desktop": "The desktop registers no native push. Its attention alerts are the Control UI's own notifications in a window that is running, so there is no push token, no relay registration and no gateway answer for a row to report."
+      }
+    },
+    {
       "id": "certificates",
       "clients": ["desktop"],
       "absent": {
@@ -107,6 +115,15 @@
       "absent": {
         "ios": "The choice is not offered on the phone yet: iOS sets its alternate icon through setAlternateIconName, and this item leaves that host and its own UI to separate work rather than half-building them. Nothing here blocks it, though: the value shape and bucketForChoice/accentFor in core/app-icons.js are platform-free and the buckets already ship as alternate icons, so turning it on is that host's command plus an 'ios' entry in the clients list here."
       }
+    },
+    {
+      "id": "pushStatus",
+      "tab": "notifications",
+      "clients": ["ios"],
+      "note": "A status, not a preference: the host composes the tone, label and detail in `state.push` (mobile/Chela/PushStatus.swift), the way it composes a gateway's connection badge, and the page draws them. `action` names the one command the row may offer, which is the way to iOS Settings when notifications are refused.",
+      "absent": {
+        "desktop": "The desktop has no native push registration to report; see the notifications tab."
+      }
     }
   ],
 
@@ -123,6 +140,7 @@
     { "id": "saveSettings", "clients": ["desktop", "ios"] },
     { "id": "closeSettings", "clients": ["desktop", "ios"], "note": "Where the sheet goes. The desktop closes the overlay it opened the page in; iOS dismisses the sheet." },
     { "id": "openControlUiSettings", "clients": ["desktop", "ios"], "note": "Takes the reader to the CONTROL UI's own settings, which is a different surface from this one and the reason this surface offers the way there. The card that carries it sits with the About footer, outside every panel, so it is on screen whichever tab is showing rather than only on the gateways tab: someone looking for the gateway's own settings can be on any tab when they realise it is not this one. The host closes this surface and then presses the Control UI's own footer control, so that route stays the Control UI's: the shared affordance (core/spec/app-settings-affordance.json) carries the one script that does the pressing, and a client only has to close its own surface and run it. Distinct from `closeSettings`, which leaves the reader on whatever the Control UI was showing: right for a dismissal, wrong for a link whose whole promise is where it lands." },
+    { "id": "openNotificationSettings", "clients": ["ios"], "note": "Opens this app's notification settings in iOS Settings, from the Notifications row while iOS refuses notifications. Only the person can allow them again there, so the row offers the way rather than a switch. The row re-reads when the app comes back to the front." },
     { "id": "openAbout", "clients": ["desktop", "ios"], "note": "Opens the shared About page (core/ui/about.html), which the menu bar can no longer reach on a platform without one: iOS has no menu bar, and the Windows desktop hides its behind Alt. The desktop reuses showAbout(), the same overlay path the menu and tray already open; iOS presents the same page in a sheet. It adds a route to About rather than a second copy of it, and it does not remove the macOS menu route, where a menu bar does exist." },
     { "id": "addHeader", "clients": ["desktop"] },
     { "id": "removeHeader", "clients": ["desktop"] },

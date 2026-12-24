@@ -5366,6 +5366,9 @@ function currentState() {
     // the page is not a second one. See core/spec/settings.json.
     client: 'desktop',
     surface: settingsSpec,
+    // The Notifications row's status. The desktop registers no native push, and
+    // its half of the spec has no such row, so the key is null rather than missing.
+    push: null,
     // What this build is running on, pre-formatted, for the line under the page.
     // The phone answers the same question with its iOS version, so the page
     // prints it rather than knowing what Electron is.

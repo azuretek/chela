@@ -104,6 +104,7 @@
   <nav class="tabs" id="tabs" role="tablist" aria-label="Settings sections">
     <button class="tab" type="button" role="tab" id="tab-gateways" aria-controls="panel-gateways" aria-selected="true">Gateways</button>
     <button class="tab" type="button" role="tab" id="tab-behaviour" aria-controls="panel-behaviour" aria-selected="false" tabindex="-1">Behaviour</button>
+    <button class="tab" type="button" role="tab" id="tab-notifications" aria-controls="panel-notifications" aria-selected="false" tabindex="-1">Notifications</button>
     <button class="tab" type="button" role="tab" id="tab-certificates" aria-controls="panel-certificates" aria-selected="false" tabindex="-1">Certificates</button>
     <button class="tab" type="button" role="tab" id="tab-problems" aria-controls="panel-problems" aria-selected="false" tabindex="-1">
       Problems<span class="tab__count" id="tab-problems-count" hidden></span>
@@ -282,6 +283,32 @@
       </div>
     </div>
 
+  </div>
+
+  <!-- Whether this device can be notified while the app is closed. One row, and
+       it is a status rather than a preference: the host composes its tone, label
+       and detail from the push path it already runs (state.push), the same way it
+       composes a gateway's connection badge, and settings.js draws them. Which
+       alerts arrive is the Control UI's own Settings, Notifications, so it is not
+       repeated here. Inside #prefs, because a first run has no gateway to be
+       registered with. -->
+  <div class="panel" id="panel-notifications" role="tabpanel" aria-labelledby="tab-notifications" tabindex="0" hidden>
+    <div class="settings-group">
+      <div class="settings-row" data-setting="pushStatus">
+        <div class="settings-row__text">
+          <span class="settings-row__title">Push notifications</span>
+          <span class="settings-row__desc" id="pushStatus-detail"></span>
+        </div>
+        <div class="settings-row__control">
+          <div class="row__status">
+            <span class="badge badge--muted" id="pushStatus-badge"></span>
+          </div>
+          <div class="row__actions">
+            <button type="button" class="primary" id="pushStatus-open-settings" hidden>Open Settings</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- What the banner said, after it stopped saying it. The banner keeps one

@@ -1,3 +1,4 @@
+import Combine
 @preconcurrency import FirebaseCore
 @preconcurrency import FirebaseMessaging
 import Foundation
@@ -29,12 +30,81 @@ final class Push: NSObject {
     private var token: String?
     private var waiters: [TokenWaiter] = []
 
+    // What Settings, Notifications reports (`PushStatus`). Each is recorded where
+    // this type or `PushBridge` already learns it, so the row reads the push path
+    // itself rather than a second copy of its rules.
+
+    /// What iOS last answered about notifications for this app.
+    private(set) var authorization: PushStatus.Authorization = .notAsked
+    /// The gateway pages (by origin) that were handed this device's registration
+    /// and have not had the gateway's answer yet.
+    private var awaitingAnswer: Set<String> = []
+    /// Each gateway's latest answer to `push.native.register`, by origin.
+    private var outcomes: [String: PushStatus.Outcome] = [:]
+    /// The key could not be made or read, so there was nothing to hand over.
+    private var keyUnavailable = false
+    /// Raised whenever one of the facts above, or the token, changes.
+    let changed = PassthroughSubject<Void, Never>()
+    private var becameActive: NSObjectProtocol?
+
     /// Called at launch. Firebase reads the bundled `GoogleService-Info.plist`.
     func configure() {
         guard !configured, Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil else { return }
         FirebaseApp.configure()
         Messaging.messaging().delegate = self
         configured = true
+        // Notifications can be switched on or off in iOS Settings while Chela is
+        // away, and coming back is when the row should say so.
+        becameActive = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
+            Task { @MainActor in await Push.shared.refreshAuthorization() }
+        }
+        Task { await refreshAuthorization() }
+    }
+
+    /// The row for the gateway at `origin`, named `gatewayName`.
+    func status(origin: String?, gatewayName: String?) -> PushStatus {
+        PushStatus.derive(PushStatus.Facts(
+            configured: configured,
+            authorization: authorization,
+            hasToken: token != nil,
+            handedOver: origin.map { awaitingAnswer.contains($0) } ?? false,
+            outcome: origin.flatMap { outcomes[$0] },
+            keyUnavailable: keyUnavailable,
+            gatewayName: gatewayName
+        ))
+    }
+
+    /// Reads what iOS currently allows, and says so when it moved.
+    func refreshAuthorization() async {
+        guard configured else { return }
+        let read = Self.authorization(await UNUserNotificationCenter.current().notificationSettings().authorizationStatus)
+        guard read != authorization else { return }
+        authorization = read
+        changed.send()
+    }
+
+    /// The registration was handed to the page at `origin`, which sends it to its gateway.
+    func handedOver(origin: String) {
+        awaitingAnswer.insert(origin)
+        outcomes[origin] = nil
+        changed.send()
+    }
+
+    /// The gateway at `origin` answered `push.native.register`.
+    func answered(origin: String, outcome: PushStatus.Outcome) {
+        awaitingAnswer.remove(origin)
+        outcomes[origin] = outcome
+        changed.send()
+    }
+
+    private static func authorization(_ status: UNAuthorizationStatus) -> PushStatus.Authorization {
+        switch status {
+        case .authorized, .provisional, .ephemeral: .allowed
+        case .denied: .denied
+        default: .notAsked
+        }
     }
 
     /// Apple's device token, handed to Firebase, which maps it to the push token the relay sends to.
@@ -52,19 +122,28 @@ final class Push: NSObject {
         if await center.notificationSettings().authorizationStatus == .notDetermined {
             _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
         }
-        switch await center.notificationSettings().authorizationStatus {
-        case .authorized, .provisional, .ephemeral: break
-        default: return nil
+        let allowed = Self.authorization(await center.notificationSettings().authorizationStatus)
+        if allowed != authorization {
+            authorization = allowed
+            changed.send()
         }
+        guard allowed == .allowed else { return nil }
         UIApplication.shared.registerForRemoteNotifications()
-        guard let token = await waitForToken(seconds: 15),
-              let key = PushKey.readOrCreate(service: Self.keyService)
-        else { return nil }
+        guard let token = await waitForToken(seconds: 15) else { return nil }
+        let key = PushKey.readOrCreate(service: Self.keyService)
+        if keyUnavailable != (key == nil) {
+            keyUnavailable = key == nil
+            changed.send()
+        }
+        guard let key else { return nil }
         return ["token": token, "platform": "ios", "key": key]
     }
 
     fileprivate func receive(_ value: String?) {
-        if let value { token = value }
+        if let value, value != token {
+            token = value
+            changed.send()
+        }
         let pending = waiters
         waiters = []
         pending.forEach { $0.settle(value) }
