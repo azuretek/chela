@@ -45,6 +45,16 @@ test('every sealed case opens to its notice, with a path a tap can open', () => 
   }
 });
 
+test('a notice carries a subtitle only as a non-empty string, and an older one carries none', () => {
+  const withSubtitle = fixture.cases.filter(({ notice }) => 'subtitle' in notice);
+  assert.ok(withSubtitle.length > 0, 'expected a case with a subtitle');
+  assert.ok(withSubtitle.length < fixture.cases.length, 'expected a case without one, as an older gateway sends');
+  for (const { name, notice } of withSubtitle) {
+    assert.equal(typeof notice.subtitle, 'string', name);
+    assert.ok(notice.subtitle.length > 0, name + ': an empty subtitle is sent as none');
+  }
+});
+
 test('a notice that does not open is refused', () => {
   assert.ok(fixture.refused.length > 0, 'expected refused cases');
   for (const { name, sealed, key } of fixture.refused) {

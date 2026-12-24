@@ -1,5 +1,5 @@
 {
-  "_comment": "Sealed attention notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts): base64url of a 12-byte nonce, the AES-256-GCM ciphertext of the JSON notice, and the 16-byte tag, under the phone key. The notification service extension opens them with SealedNotice.open; core/test/push-notice.test.js and ChelaTests/SealedNoticeParityTests.swift assert the same cases.",
+  "_comment": "Sealed attention notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts): base64url of a 12-byte nonce, the AES-256-GCM ciphertext of the JSON notice, and the 16-byte tag, under the phone key. A notice may carry a subtitle (the agent, when it is not the gateway's default agent); the first three cases are an older gateway's, which sends none, and the phone shows those exactly as before. The notification service extension opens them with SealedNotice.open; core/test/push-notice.test.js and ChelaTests/SealedNoticeParityTests.swift assert the same cases.",
   "key": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
   "cases": [
     {
@@ -38,6 +38,47 @@
         "body": "Done. Open to read the reply.",
         "tag": "openclaw-agent-finished-run-7",
         "path": "chat/zed/notes?run=run-7"
+      }
+    },
+    {
+      "name": "a reply from the default agent: the session is the title and no subtitle is sent",
+      "sealed": "BAQEBAQEBAQEBAQEqJtayPMJAbexAN17KXLKYRVGyB8qmaZfyg0uxRW6d3V805HQ3-MWJaU6GpGj-lgD6B8_OWU1c_kjTvZbmafXFhawNKZmHNMoMaRK6GYdSkYFEVuzsjtwLfX0M76ugSo5_6Lpfsm-Wpp_lHaDAsysUN41reMBtiz42XdoBtKYo5AJzHpNIUCpnfI4uy2dPdM-YJoT2zl8iedmk9rz1dEFbQ7c5b1s8r15nlw7BQjgdtwPtSN2BB3hd8FBeTRIc3ixLsdviuWdDbQwZpwEf7rcHZmreWLWi-npouBm5ypumWBoiY-lIFf8qiDlFYPMr0K-L7QvGT2ZBI5Y3cZBis_w_68WlDcG87W3g-ikYpBWOBAvUHEyd58G10ze8XUYil8",
+      "notice": {
+        "v": 1,
+        "category": "agent-finished",
+        "title": "Garden notes",
+        "body": "Moved the seed order to March and listed the three beds that still need compost before planting.",
+        "tag": "openclaw-agent-finished-run-12",
+        "path": "chat/ivy/garden?run=run-12",
+        "sessionKey": "agent:ivy:garden"
+      }
+    },
+    {
+      "name": "a question from a guest agent, named in the subtitle",
+      "sealed": "BQUFBQUFBQUFBQUFhO__MxaqoNS6igZJ4G0OWBv0sVg3L41pm9CqPOE8a3-L-DrvCTYjOjj-48UPPGwsqXfANycBE41Mp9aPSDu5ef_sTB_P57nQlNHOfanxOxrkpASwaTB67R55grj9sTQiUqWsj-hbjapEoolGk04OSgWBgdTURdoFQGw1tUFZ0vlAXe0JYDpXVITcCJAyjqU1zJi1rp5Cupb3FsquhcuxJnWGwZVBF9EQU9S4BbjqTNqfuYAMqi0NmewaOvb5ycUyPsUuA95do1UNuPUTKc9mzjKfCYAJeU2wM_l9kt0EZSnqTpYBBw0I",
+      "notice": {
+        "v": 1,
+        "category": "agent-question",
+        "title": "Taxes 2026",
+        "subtitle": "Zed",
+        "body": "Should the home office receipts go under 2026 or 2027?",
+        "tag": "openclaw-question-q-4",
+        "path": "ask/q-4",
+        "sessionKey": "agent:zed:taxes"
+      }
+    },
+    {
+      "name": "an approval from a guest agent whose name is not ASCII",
+      "sealed": "BgYGBgYGBgYGBgYGIgXB6JVMs7k4mkJ50YxyZYPvusrGJ_QTUAAaNBpw7A7PjqHmemyGtQL3q_BLLrdm-HhWfU7VCiL34jXYVtpvArcNYLc4x2VWYKpvhh7Lt8cqKTcvb5ag0UT4yMD2tMqXzGz4eKXHfnD3ISmfvAQAIw1T4Y69jUdiEBRzTuFFR2trRnt6OUttDSwsuS2KigOyxC63yInOiA-ABepkh26tVdhXQ1FRuE-PwotRmHd8OMFLiWHxQXAIIa2kRj9Jy1AxnhoIw3mY2m0AkwfoKLxou6GxC2cUgSGGm7J4e6olNO1Vq1Jp3RRxfdoZ",
+      "notice": {
+        "v": 1,
+        "category": "approval-requested",
+        "title": "Media cleanup",
+        "subtitle": "Zoë",
+        "body": "Approve: rm -r ./downloads/old-trailers",
+        "tag": "openclaw-approval-appr-9",
+        "path": "approve/appr-9",
+        "sessionKey": "agent:zoe:media"
       }
     }
   ],
