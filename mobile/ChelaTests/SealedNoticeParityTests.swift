@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import XCTest
 
 @testable import Chela
@@ -28,6 +29,7 @@ final class SealedNoticeParityTests: XCTestCase {
         let v: Int
         let category: String
         let title: String
+        let subtitle: String?
         let body: String
         let tag: String
         let path: String
@@ -48,10 +50,44 @@ final class SealedNoticeParityTests: XCTestCase {
             XCTAssertEqual(opened.v, testCase.notice.v, testCase.name)
             XCTAssertEqual(opened.category, testCase.notice.category, testCase.name)
             XCTAssertEqual(opened.title, testCase.notice.title, testCase.name)
+            XCTAssertEqual(opened.subtitle, testCase.notice.subtitle, testCase.name)
             XCTAssertEqual(opened.body, testCase.notice.body, testCase.name)
             XCTAssertEqual(opened.tag, testCase.notice.tag, testCase.name)
             XCTAssertEqual(opened.path, testCase.notice.path, testCase.name)
             XCTAssertEqual(opened.sessionKey, testCase.notice.sessionKey, testCase.name)
+        }
+    }
+
+    func testEachCaseIsShownWithASubtitleOnlyWhenItCarriesOne() throws {
+        let fixture = try Fixtures.load("push-notice", as: Fixture.self)
+        XCTAssertTrue(fixture.cases.contains { $0.notice.subtitle != nil }, "expected a case with a subtitle")
+        XCTAssertTrue(fixture.cases.contains { $0.notice.subtitle == nil }, "expected a case without one")
+        for testCase in fixture.cases {
+            let opened = try XCTUnwrap(SealedNotice.open(testCase.sealed, key: fixture.key), testCase.name)
+            let content = UNMutableNotificationContent()
+            opened.show(in: content)
+            XCTAssertEqual(content.title, testCase.notice.title, testCase.name)
+            XCTAssertEqual(content.subtitle, testCase.notice.subtitle ?? "", testCase.name)
+            XCTAssertEqual(content.body, testCase.notice.body, testCase.name)
+            XCTAssertEqual(content.threadIdentifier, testCase.notice.sessionKey ?? testCase.notice.category, testCase.name)
+            XCTAssertEqual(content.userInfo["path"] as? String, testCase.notice.path, testCase.name)
+            XCTAssertEqual(content.userInfo["tag"] as? String, testCase.notice.tag, testCase.name)
+        }
+    }
+
+    func testANoticeWithoutASubtitleLeavesThePlaceholdersAsItWas() {
+        // An older gateway sends no subtitle, and an empty one is no subtitle, so
+        // the alert keeps whatever subtitle the relay's placeholder had, as before.
+        for subtitle in [nil, ""] as [String?] {
+            let notice = SealedNotice(
+                v: 1, category: "agent-finished", title: "Garden notes", subtitle: subtitle,
+                body: "Reply ready", tag: "openclaw-agent-finished-run-1", path: "chat/ivy/garden", sessionKey: nil
+            )
+            let content = UNMutableNotificationContent()
+            content.subtitle = "from the relay"
+            notice.show(in: content)
+            XCTAssertEqual(content.subtitle, "from the relay", String(describing: subtitle))
+            XCTAssertEqual(content.title, "Garden notes")
         }
     }
 

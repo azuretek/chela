@@ -122,7 +122,7 @@ or host sleep. Without the fixture URL the test skips explicitly.
 
 ## Attention notifications
 
-With the app closed or in the background, an approval waiting, an agent's question and an agent's reply each raise one notification from Chela, titled with the agent, what it needs and the session. Tapping it opens the app straight onto that approval, question or reply. Nothing is shown while the app is in front.
+With the app closed or in the background, an approval waiting, an agent's question and an agent's reply each raise one notification from Chela, titled with the session. When the agent is not the gateway's default one, its name is the line under the title (the notice's optional `subtitle`); a notice from an older gateway carries none and reads as it always has. Tapping it opens the app straight onto that approval, question or reply. Nothing is shown while the app is in front.
 
 The web view has no Web Push, so the gateway reaches the phone through a push relay, the way Cuate does:
 

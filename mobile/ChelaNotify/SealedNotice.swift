@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Security
+import UserNotifications
 
 /// An attention notice the Gateway sealed for this phone: an approval waiting, a
 /// question, or an agent's reply, with the Control UI path a tap opens.
@@ -15,6 +16,9 @@ struct SealedNotice: Decodable, Equatable, Sendable {
     let v: Int
     let category: String
     let title: String
+    /// The line under the title, or nil. The gateway sends the agent's name here
+    /// when the agent is not its default one; an older gateway sends none.
+    let subtitle: String?
     let body: String
     let tag: String
     /// A Control UI path without a leading slash, naming the exact item.
@@ -33,6 +37,20 @@ struct SealedNotice: Decodable, Equatable, Sendable {
               notice.v == 1
         else { return nil }
         return notice
+    }
+
+    /// Shows this notice in `content`, the relay's placeholder alert: its title,
+    /// its subtitle when it carries a non-empty one (otherwise the subtitle is left
+    /// as it was, which is what a notice from an older gateway has always done),
+    /// its body, one thread per session, and the path a tap opens.
+    func show(in content: UNMutableNotificationContent) {
+        content.title = title
+        if let subtitle, !subtitle.isEmpty { content.subtitle = subtitle }
+        content.body = body
+        // One thread per session, so a phone groups a session's alerts together.
+        content.threadIdentifier = sessionKey ?? category
+        content.userInfo["path"] = path
+        content.userInfo["tag"] = tag
     }
 
     static func base64url(_ text: String) -> Data? {
