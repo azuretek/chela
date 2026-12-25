@@ -193,6 +193,40 @@ meets an offer.
 A local `assembleRelease` without the keystore variables produces an unsigned APK
 (`app-release-unsigned.apk`), which is the expected result on any host but CI.
 
+## Notifications
+
+Attention notifications (an approval waiting, a question, an agent's reply) reach
+Android the way they reach the iPhone, through the same push relay (#205):
+
+- **Registration.** `Push` (`Push.kt`) configures Firebase from four build settings
+  that `app/build.gradle.kts` reads out of `google-services.json`: the file at the
+  path in `CHELA_GOOGLE_SERVICES_JSON` (the release writes it from that secret), or
+  `app/google-services.json` for a local build. Neither is committed, and a build
+  without one runs without push. The device's 32-byte key is made once and kept in
+  the Keystore-backed `SecureStore`. The hosted Control UI asks for both through
+  `window.openclawShell.pushRegistration()` (`PushBridge`, over the gateway
+  transport's door, which only the gateway's origin can reach) and registers them
+  with `push.native.register`, platform `android`. Android 13 and later ask the
+  person once, the first time the page registers.
+- **Opening a notice.** `PushService` receives the relay's data message and opens the
+  sealed notice with `SealedNotice.open`, the AES-GCM rule `SealedNoticeParityTest`
+  holds to `core/fixtures/push-notice.json`.
+- **Per session (#212).** `Notifier` posts nothing while the app is in front, holds
+  one notification per session thread under the thread as its tag (a new alert for a
+  session replaces the last), posts each category on its own channel (approvals and
+  questions on channels of high importance), and cancels a session's notification
+  when the page reports it viewed: the shared observer in `core/spec/attention.json`
+  reads the page's `push.presence.set` frame. `AttentionParityTest` holds the five
+  rules to `core/fixtures/attention.json`, and `AttentionNotificationTest` posts,
+  replaces and cancels real notifications on a device.
+- **A tap** opens the app on the exact item: the page takes the path with
+  `takeAttentionPath()`. Leaving the screen dispatches `openclaw:shell-visibility`
+  with `visible: false`, so the page reports itself hidden and the gateway notifies.
+- **Settings, Notifications** shows the push row (`PushStatus`), with the way to
+  Android's notification settings when they are off.
+- **Clear notices** are not asked for (`acceptsClear` in `core/spec/attention.json`):
+  the relay sends every push as a visible alert, so the page's own report clears.
+
 ## Where Android runs
 
 CI runs the emulator on a standard GitHub Linux runner, which carries the
