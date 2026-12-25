@@ -41,13 +41,14 @@ class SettingsTest {
 
     @Test
     fun aBuildWithNothingConfiguredIsPointedAtAGatewayFromSettingsAndSignsIn() {
-        // The surface this client is handed: the gateways tab is Android's, the rest is absent.
+        // The surface this client is handed: the gateways tab and the push row's notifications
+        // tab are Android's, the rest is absent.
         val surface = JSONObject(BundledSpec.text(assets, "spec/settings.json"))
         val tabs = surface.getJSONArray("tabs")
         val mine = (0 until tabs.length()).map { tabs.getJSONObject(it) }
             .filter { t -> t.getJSONArray("clients").let { c -> (0 until c.length()).any { c.getString(it) == SettingsHost.CLIENT } } }
             .map { it.getString("id") }
-        assertEquals(listOf("gateways"), mine)
+        assertEquals(listOf("gateways", "notifications"), mine)
         FakeGateway(payloadAttribute = marker, openSocket = true).use { gateway ->
             gateway.socketAnswer = FakeGateway.SocketAnswer.ACCEPT
             ActivityScenario.launch<MainActivity>(Intent(Launch.context, MainActivity::class.java)).use { scenario ->
@@ -57,7 +58,12 @@ class SettingsTest {
                         settingsJs(scenario, "!!document.getElementById('new-url') && document.body.classList.contains('as-page')") == "true"
                 }
                 // Only this client's tabs are drawn: the page reads the split it was handed.
-                assertEquals("\"gateways\"", settingsJs(scenario, "Array.prototype.filter.call(document.querySelectorAll('#tabs .tab'), function (t) { return !t.hidden; }).map(function (t) { return t.id.replace('tab-', ''); }).join(',')"))
+                assertEquals("\"gateways,notifications\"", settingsJs(scenario, "Array.prototype.filter.call(document.querySelectorAll('#tabs .tab'), function (t) { return !t.hidden; }).map(function (t) { return t.id.replace('tab-', ''); }).join(',')"))
+                // The push row says what the push path knows, composed by this host (PushStatus).
+                val label = JsonText.quote(Push.status(Launch.context, null, null).label)
+                Launch.waitFor("the push row to read " + label, 10_000) {
+                    settingsJs(scenario, "(document.getElementById('pushStatus-badge') || {}).textContent") == label
+                }
                 val typed = settingsJs(
                     scenario,
                     """
