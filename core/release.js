@@ -167,6 +167,42 @@ export function otaManifestAsset(version) {
   return fill(spec.ota.manifestAsset, version, DEV_CHANNEL);
 }
 
+// The Android pair, named from the spec: the signed APK and the manifest the phone
+// checks it against before Android's installer is asked.
+export function androidAssets(version) {
+  const [apk, manifest] = requiredAssetsFor('android', version);
+  return { apk, manifest };
+}
+
+const HEX64 = /^[a-f0-9]{64}$/;
+const COMMIT = /^[a-f0-9]{40}$/;
+
+// What is wrong with an Android manifest for `version`, in words a person can act
+// on, or null when there is nothing wrong with it. The one rule a manifest is held
+// to: by the release pipeline before it publishes (scripts/release/android-artifact.mjs)
+// and by the phone before it installs (ApkVerify in android/.../ApkUpdate.kt), with
+// core/fixtures/release.json's androidManifest cases asserting both.
+//
+// A dev version names its commit (`0.0.1-dev.<count>.<sha>`, ten characters of it),
+// so the manifest's commit must be the one the version names; a stable version names
+// none, so there is nothing to compare there beyond the commit's shape.
+export function androidManifestProblem(manifest, version) {
+  if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return 'the manifest is not an object';
+  if (manifest.version !== version) return 'the manifest names another version: ' + String(manifest.version);
+  const parsed = parse(version);
+  if (!parsed) return 'the version is not one this release can carry: ' + String(version);
+  const commit = typeof manifest.commit === 'string' ? manifest.commit : '';
+  if (!COMMIT.test(commit)) return 'the manifest carries no full commit';
+  if (parsed.prerelease !== null && !version.endsWith('.' + commit.slice(0, 10))) {
+    return 'the manifest\'s commit is not the one the version names';
+  }
+  if (manifest.file !== androidAssets(version).apk) return 'the manifest names an unexpected file: ' + String(manifest.file);
+  if (!Number.isSafeInteger(manifest.size) || manifest.size <= 0) return 'the manifest carries no size';
+  if (typeof manifest.sha256 !== 'string' || !HEX64.test(manifest.sha256)) return 'the manifest carries no SHA-256 digest';
+  if (typeof manifest.signer !== 'string' || !HEX64.test(manifest.signer)) return 'the manifest names no signer certificate';
+  return null;
+}
+
 export function otaInstallUrl(version) {
   return spec.ota.urlScheme + assetUrl(version, otaManifestAsset(version));
 }

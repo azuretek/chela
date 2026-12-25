@@ -1,5 +1,5 @@
 {
-  "description": "Golden cases for core/release.js. 'published' is the real asset list of v1.0.1-dev.215.583ac26c1f, read with gh on 2026-09-17: a desktop-complete release with no iOS package, which the check must call incomplete. Adding published.assets and published.missing gives the complete set the same release would need.",
+  "description": "Golden cases for core/release.js. 'published' is the real asset list of v1.0.1-dev.215.583ac26c1f, read with gh on 2026-09-17: a desktop-complete release with no iOS or Android package, which the check must call incomplete. Adding published.assets and published.missing gives the complete set the same release would need.",
   "version": "1.0.1-dev.215.583ac26c1f",
   "channel": "dev",
   "marketing": "1.0.1",
@@ -27,7 +27,9 @@
     "complete": false,
     "missing": [
       "chela-mobile-1.0.1-dev.215.583ac26c1f.ipa",
-      "chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist"
+      "chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
+      "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+      "chela-android-1.0.1-dev.215.583ac26c1f.manifest.json"
     ]
   },
   "manifest": {
@@ -38,5 +40,127 @@
     "kind": "software-package",
     "metadataKind": "software"
   },
-  "installUrl": "itms-services://?action=download-manifest&url=https://github.com/azuretek/chela/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist"
+  "installUrl": "itms-services://?action=download-manifest&url=https://github.com/azuretek/chela/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
+  "androidManifest": {
+    "description": "The manifest rule, androidManifestProblem(manifest, version) in core/release.js and ApkVerify.manifestProblem in the Android app (ApkVerifyParityTest), held to the same answers. A case with problem null is a manifest the phone may install from; any other names the refusal, and the two implementations must agree on WHICH cases refuse (the wording is each side's own).",
+    "cases": [
+      {
+        "name": "a dev manifest naming its own commit is accepted",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.215.583ac26c1f",
+          "commit": "583ac26c1f0123456789abcdef0123456789abcd",
+          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "size": 5242880,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": null
+      },
+      {
+        "name": "a stable manifest is accepted with any full commit",
+        "version": "1.0.2",
+        "manifest": {
+          "version": "1.0.2",
+          "commit": "583ac26c1f0123456789abcdef0123456789abcd",
+          "file": "chela-android-1.0.2.apk",
+          "size": 5242880,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": null
+      },
+      {
+        "name": "another version is refused",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.216.583ac26c1f",
+          "commit": "583ac26c1f0123456789abcdef0123456789abcd",
+          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "size": 5242880,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": "version"
+      },
+      {
+        "name": "a commit the version does not name is refused",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.215.583ac26c1f",
+          "commit": "ffffffffffffffffffffffffffffffffffffffff",
+          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "size": 5242880,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": "commit"
+      },
+      {
+        "name": "a short commit is refused",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.215.583ac26c1f",
+          "commit": "583ac26c1f",
+          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "size": 5242880,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": "commit"
+      },
+      {
+        "name": "another file name is refused",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.215.583ac26c1f",
+          "commit": "583ac26c1f0123456789abcdef0123456789abcd",
+          "file": "app-release.apk",
+          "size": 5242880,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": "file"
+      },
+      {
+        "name": "a missing size is refused",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.215.583ac26c1f",
+          "commit": "583ac26c1f0123456789abcdef0123456789abcd",
+          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "size": 0,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": "size"
+      },
+      {
+        "name": "a digest that is not 64 hex characters is refused",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.215.583ac26c1f",
+          "commit": "583ac26c1f0123456789abcdef0123456789abcd",
+          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "size": 5242880,
+          "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
+        },
+        "problem": "sha256"
+      },
+      {
+        "name": "a signer written with colons is refused, the manifest carries it plain",
+        "version": "1.0.1-dev.215.583ac26c1f",
+        "manifest": {
+          "version": "1.0.1-dev.215.583ac26c1f",
+          "commit": "583ac26c1f0123456789abcdef0123456789abcd",
+          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "size": 5242880,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "signer": "D7:54:A8:06"
+        },
+        "problem": "signer"
+      }
+    ]
+  }
 }

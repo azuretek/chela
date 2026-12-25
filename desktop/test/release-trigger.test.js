@@ -45,7 +45,7 @@ import {
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
-const WORKFLOWS = ['release.yml', 'mobile-pipeline.yml', 'platforms-gate.yml'];
+const WORKFLOWS = ['release.yml', 'mobile-pipeline.yml', 'platforms-gate.yml', 'android.yml', 'android-release.yml'];
 
 // Normalised to LF, because this suite runs on the Windows leg too and a
 // checkout there may hand back CRLF. Every pattern below anchors on \n, so an
@@ -405,6 +405,37 @@ test('the shared gate requires every job the other pipeline lists', () => {
     !/^\s*verdict:/m.test(read('release.yml')) && !/^\s*verdict:/m.test(read('mobile-pipeline.yml')),
     'a pipeline still passes a verdict, so the required set is a named subset rather than the other run\'s whole job list',
   );
+});
+
+test('every pipeline is gated on the other two, and every publish job asserts both gates', () => {
+  // ★ Three pipelines, and a red leg in any of them holds back every publish. The
+  // desktop release waits on the mobile and Android pipelines, the TestFlight
+  // upload on the desktop and Android ones, and the signed APK is published by
+  // the desktop release job, so it is inside both. A gate a publish job does not
+  // assert in its own `if` is a gate it can publish past.
+  const pipelines = {
+    'release.yml': ['chela-mobile pipeline', 'chela-android pipeline'],
+    'mobile-pipeline.yml': ['chela-desktop release', 'chela-android pipeline'],
+  };
+  for (const [file, others] of Object.entries(pipelines)) {
+    const yml = read(file);
+    for (const other of others) {
+      assert.match(yml, new RegExp('^\\s*platform: ' + other + '\\s*$', 'm'), file + ' does not wait on ' + other);
+    }
+    const release = /^ {2}release:\n[\s\S]*?^ {4}if: (.*)$/m.exec(yml);
+    assert.ok(release, file + ' has no release job with an if');
+    for (const gate of ["needs.platforms.result == 'success'", "needs['platforms-android'].result == 'success'"]) {
+      assert.ok(release[1].includes(gate), file + ': the release job does not assert ' + gate);
+    }
+  }
+  // The APK is a job of the desktop release run, built once and asserted by its
+  // publish job, so a release never goes out without it.
+  const desktop = read('release.yml');
+  assert.match(desktop, /uses: \.\/\.github\/workflows\/android-release\.yml/, 'release.yml does not build the signed APK');
+  assert.ok(/^ {4}if: .*needs\.android\.result == 'success'/m.test(desktop), 'the desktop release job does not assert the signed APK leg');
+  assert.match(read('android-release.yml'), /apksigner/, 'the APK leg no longer reads the signer back out of the APK');
+  // Android publishes nothing of its own, so nothing waits on it to publish first.
+  assert.ok(!/^\s*platforms(-[a-z]+)?:\n/m.test(read('android.yml')), 'android.yml gates itself, so it has grown a publish half of its own');
 });
 
 test('every workflow run block is a shell program bash can parse', () => {

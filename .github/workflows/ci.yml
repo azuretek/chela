@@ -400,6 +400,23 @@ jobs:
       purpose: merge
       window: 90
 
+  # ★ The Android pipeline, the same way: a pull request does not merge while any
+  # job android.yml lists for its head commit is running or red. Nothing is exempt,
+  # because android.yml has no publish half to skip on a pull request: every job it
+  # lists runs there.
+  android:
+    name: Android suites
+    if: github.event_name == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/platforms-gate.yml
+    with:
+      platform: chela-android pipeline
+      exempt: ''
+      sha: ${{ github.event.pull_request.head.sha }}
+      purpose: merge
+
   # ★ The pull request title is the changelog line (issue #167). Entries are
   # commit subjects and we squash merge, so a title becomes the subject the
   # release changelog is grouped from. A one-word label reads as a label, not a
@@ -443,7 +460,7 @@ jobs:
     # so it reads as a sentence; the job id is a plain identifier because ids may
     # not contain spaces.
     name: merge gate
-    needs: [changes, js, ios, desktop, mobile, title]
+    needs: [changes, js, ios, desktop, mobile, android, title]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -453,6 +470,7 @@ jobs:
           IOS: ${{ needs.ios.result }}
           DESKTOP: ${{ needs.desktop.result }}
           MOBILE: ${{ needs.mobile.result }}
+          ANDROID: ${{ needs.android.result }}
           TITLE: ${{ needs.title.result }}
           JS_NEEDED: ${{ needs.changes.outputs.js }}
           IOS_NEEDED: ${{ needs.changes.outputs.ios }}
@@ -461,6 +479,8 @@ jobs:
           # mobile-pipeline.yml runs on every one and a PR must not merge while
           # any of its checks is running or red.
           MOBILE_NEEDED: ${{ github.event_name == 'pull_request' }}
+          # The same for the Android suites: android.yml runs on every pull request.
+          ANDROID_NEEDED: ${{ github.event_name == 'pull_request' }}
           # A title is only checkable on a pull request; on a push the job is
           # skipped and that is fine.
           TITLE_NEEDED: ${{ github.event_name == 'pull_request' }}
@@ -488,6 +508,7 @@ jobs:
           check "ios" "$IOS_NEEDED" "$IOS"
           check "desktop (Linux, xvfb)" "$JS_NEEDED" "$DESKTOP"
           check "iOS suites (chela-mobile pipeline)" "$MOBILE_NEEDED" "$MOBILE"
+          check "Android suites (chela-android pipeline)" "$ANDROID_NEEDED" "$ANDROID"
           check "PR title reads as a sentence" "$TITLE_NEEDED" "$TITLE"
           if [ "$fail" -ne 0 ]; then
             echo "::error::refusing the merge: a needed job is not green (see above)."

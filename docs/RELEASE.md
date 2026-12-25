@@ -35,12 +35,12 @@ hand-pushed tag can publish a release named `v1.1.0` full of
 
 ## Triggers
 
-| Trigger | Desktop | iOS |
-|---|---|---|
-| Push to `main` | A dev build and a release per commit | Tests, then a dev build for internal testing |
-| Tag `v*` | A release | A release, which may also reach external testers |
-| Manual dispatch | A dev build of any ref | A dev build of any ref |
-| Pull request | Tests only | Tests only, no Apple credential, nothing signed |
+| Trigger | Desktop | iOS | Android |
+|---|---|---|---|
+| Push to `main` | A dev build and a release per commit | Tests, then a dev build for internal testing | Tests and an emulator boot, then a signed APK on the same release |
+| Tag `v*` | A release | A release, which may also reach external testers | A signed APK on the release |
+| Manual dispatch | A dev build of any ref | A dev build of any ref | Tests and an emulator boot; the APK comes with the desktop dispatch |
+| Pull request | Tests only | Tests only, no Apple credential, nothing signed | Tests and an emulator boot, nothing signed |
 
 Docs-only pushes are skipped. Several commits in a row cancel the superseded
 runs, except tag builds, which are never cancelled.
@@ -55,6 +55,7 @@ One owner for the package set: `core/spec/release.json` for the names and
 |---|---|
 | Desktop | `chela-desktop-<version>-arm64.dmg`, `-x64.dmg`, `-arm64.zip`, `-x64.zip`, `-arm64.AppImage`, `-x86_64.AppImage`, `chela-desktop-Setup-<version>-arm64.exe`, `-x64.exe`, and the updater metadata (`dev-mac.yml`, `dev.yml`, `dev-linux.yml`, `dev-linux-arm64.yml`) |
 | iOS | `chela-mobile-<version>.ipa` and `chela-mobile-<version>.manifest.plist` |
+| Android | `chela-android-<version>.apk` and `chela-android-<version>.manifest.json` |
 
 The check is mechanical. The release is created as a **draft**, each interface
 attaches its own assets, and the last one to finish publishes it once the
@@ -90,6 +91,36 @@ The manifest bootstraps at `0.0.0` with `bootstrap-sha` at the commit adoption
 landed on, so the first release covers only what lands after adoption and the 400
 dev pre-release tags below it are never read as releases.
 
+## The Android APK and its manifest
+
+The APK is built once per shipping commit, in the run that publishes it:
+`release.yml` calls `.github/workflows/android-release.yml` beside the desktop
+build matrix, and its release job attaches the pair to the same release as the
+desktop installers. A commit that ships nothing builds no release APK.
+
+- **Signing.** The keystore is restored from the repository secrets
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+  `ANDROID_KEY_PASSWORD`, and a missing one fails the job by name. The workflow
+  hands the keystore to Gradle through `CHELA_ANDROID_KEYSTORE` and its three
+  siblings (`android/app/build.gradle.kts`); a build without them is unsigned.
+- **The signer is checked, not assumed.** `apksigner verify --print-certs` reads
+  the certificate back out of the APK and the job fails unless its SHA-256 is the
+  one `keytool` reads from the keystore. The digest is printed in the job log and
+  its step summary.
+- **The version** is the one this commit's release is called (the tag on a tag
+  build), and the version code is the commit count, the same number the iPhone
+  build carries, both from `desktop/scripts/build-version.js`.
+- **The manifest** (`chela-android-<version>.manifest.json`) names the version,
+  the full commit, the APK's file name, its size, its SHA-256 and the signer's
+  SHA-256. `scripts/release/android-artifact.mjs` writes and verifies it, and the
+  release job verifies the downloaded copy again before anything is uploaded. The
+  rule a manifest is held to is `androidManifestProblem()` in `core/release.js`,
+  and its cases are in `core/fixtures/release.json`.
+- **The application id** is `com.azuretek.claw.android` (`core/spec/naming.json`)
+  and never changes: Android ties an installed app's data and its updates to it,
+  and to the signing certificate, so either moving is a new app rather than an
+  update.
+
 ## How each interface distributes
 
 **Desktop** is the release page plus the updater metadata. `electron-updater`
@@ -97,6 +128,9 @@ resolves a release by tag, reads `dev-mac.yml` on the dev channel and
 `latest-mac.yml` on stable, and updates itself: Windows and Linux AppImage
 replace the running build in place, macOS downloads and notifies, because
 Squirrel.Mac requires a signature on the running bundle.
+
+**Android** installs the APK from the release: download it from the release page
+and open it, and Android asks once whether the browser may install apps.
 
 **iOS** installs from the OTA manifest. A sandboxed app cannot install a new build
 of itself; it can ask the system to, which is what `itms-services` does. The

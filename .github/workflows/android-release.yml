@@ -1,0 +1,205 @@
+name: chela-android release APK
+
+# The signed release APK and its manifest, built ONCE per shipping commit, in the
+# run that publishes them. release.yml calls this beside the desktop build matrix
+# with the version its version job decided, and its release job downloads the pair
+# from the same run and attaches it to the same GitHub Release the desktop
+# installers go on. Building it in the publishing run, rather than downloading one
+# from another workflow's run, means the APK on a release is always the one this
+# commit produced and never an artifact that has since expired.
+#
+# What green means here, step by step:
+#
+#   the keystore      restored from the repository secrets, and a missing secret
+#                     fails the job NAMING it, rather than producing an unsigned APK
+#                     that publishes in silence;
+#   the version       the caller's, which on a tag is the tag; the version code is
+#                     this commit's count from desktop/scripts/build-version.js, the
+#                     same number the iPhone build carries;
+#   the signer        read back OUT of the APK with apksigner and compared with the
+#                     certificate the keystore holds, so green means signed by the
+#                     release identity rather than merely produced;
+#   the manifest      written by scripts/release/android-artifact.mjs (size, SHA-256
+#                     and signer) and verified by the same script before it is kept.
+#
+# .github/workflows/CONVENTIONS.md owns the release rule this is gated by; the
+# manifest rule itself is androidManifestProblem() in core/release.js.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version this commit's release is called, from the caller's version job. Empty means the dev version desktop/scripts/build-version.js derives.
+        type: string
+        required: false
+        default: ''
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: sign the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      # Full history: the version code is git rev-list --count HEAD, and a shallow
+      # checkout has none. Pinned to the run's commit, the same as every other job
+      # in the caller.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # The one path that needs the keystore. A missing secret fails loudly, naming
+      # each one, rather than letting Gradle produce an unsigned APK.
+      - name: Restore the signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -eo pipefail
+          missing=""
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::the Android signing keystore is not configured. Set these repository secrets:$missing"
+            exit 1
+          fi
+          key="$RUNNER_TEMP/chela-release.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key"
+          if [ ! -s "$key" ]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 decoded to nothing, so there is no keystore to sign with"
+            exit 1
+          fi
+          {
+            echo "CHELA_ANDROID_KEYSTORE=$key"
+            echo "CHELA_ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "CHELA_ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "CHELA_ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      # The one owner of the version, so the APK cannot name itself something the
+      # desktop and iPhone builds of this commit do not. The caller's version wins
+      # (on a tag it is the tag); the count is always this commit's.
+      - name: Decide the version
+        id: version
+        working-directory: desktop
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          set -eo pipefail
+          snapshot="$RUNNER_TEMP/android-version.txt"
+          GITHUB_OUTPUT="$snapshot" node scripts/build-version.js > /dev/null
+          version="${REQUESTED:-$(sed -n 's/^version=//p' "$snapshot" | tail -1)}"
+          count="$(sed -n 's/^count=//p' "$snapshot" | tail -1)"
+          if [ -z "$version" ] || [ -z "$count" ]; then
+            echo "::error::no build version or count (is the checkout shallow?)"
+            exit 1
+          fi
+          {
+            echo "version=$version"
+            echo "count=$count"
+          } >> "$GITHUB_OUTPUT"
+          echo "the release APK names itself $version, version code $count"
+
+      - name: Build the signed APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          COUNT: ${{ steps.version.outputs.count }}
+        run: ./gradlew --no-daemon :app:assembleRelease -PversionName="$VERSION" -PversionCode="$COUNT"
+
+      # A release APK whose signing is assumed is not a verified APK. The signer is
+      # read back out of the file and compared with the certificate the keystore
+      # holds, and the job fails when they differ or when either cannot be read.
+      - name: Verify the signature
+        id: signature
+        run: |
+          set -eo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          apksigner="$(find "$sdk/build-tools" -name apksigner -type f | sort -V | tail -1)"
+          if [ -z "$apksigner" ]; then
+            echo "::error::apksigner was not found in the Android SDK build-tools"
+            exit 1
+          fi
+          apk="$(find app/build/outputs/apk/release -name '*.apk' | head -1)"
+          if [ -z "$apk" ]; then
+            echo "::error::no release APK was produced"
+            exit 1
+          fi
+          case "$apk" in
+            *unsigned*)
+              echo "::error::Gradle produced an unsigned APK ($apk), so the keystore was not applied"
+              exit 1
+              ;;
+          esac
+          "$apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/apk-signature.txt"
+          digest() { printf '%s' "$1" | tr -d ':' | tr 'A-Z' 'a-z'; }
+          from_apk="$(grep -i 'certificate SHA-256 digest' "$RUNNER_TEMP/apk-signature.txt" | head -1 | awk '{print $NF}')"
+          from_store="$(keytool -list -v -keystore "$CHELA_ANDROID_KEYSTORE" -storepass "$CHELA_ANDROID_KEYSTORE_PASSWORD" -alias "$CHELA_ANDROID_KEY_ALIAS" | grep -i 'SHA256:' | head -1 | awk '{print $2}')"
+          if [ -z "$from_apk" ] || [ -z "$from_store" ]; then
+            echo "::error::could not read the signing certificate from the APK or from the keystore"
+            exit 1
+          fi
+          if [ "$(digest "$from_apk")" != "$(digest "$from_store")" ]; then
+            echo "::error::the APK is signed by a different certificate than the keystore holds: APK $from_apk, keystore $from_store"
+            exit 1
+          fi
+          echo "the APK is signed by the keystore certificate $from_store"
+          {
+            echo "### The release APK is signed by the keystore's certificate"
+            echo
+            echo "SHA-256 \`$from_store\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "apk=$apk"
+            echo "signer=$from_apk"
+          } >> "$GITHUB_OUTPUT"
+
+      # The release carries the APK and a manifest naming its size, SHA-256 and
+      # signer, which the phone checks a download against before it hands the APK
+      # to Android's installer. Verified here by the same script that wrote it, and
+      # again by the release job on the copy it downloads.
+      - name: Name the APK and write its manifest
+        working-directory: .
+        env:
+          APK: android/${{ steps.signature.outputs.apk }}
+          SIGNER: ${{ steps.signature.outputs.signer }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -eo pipefail
+          node scripts/release/android-artifact.mjs build "$APK" "$SIGNER" "$VERSION" "$GITHUB_SHA" android-release
+          node scripts/release/android-artifact.mjs verify android-release "$VERSION" "$GITHUB_SHA"
+
+      # ONE artifact, and only the pair: the release job downloads every artifact of
+      # its run and attaches every file it finds, so a second copy of the APK under
+      # another artifact would be a duplicate asset name on the release.
+      - name: Keep the release APK and its manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: chela-android-release
+          path: android-release/*
+          retention-days: 7
+          if-no-files-found: error

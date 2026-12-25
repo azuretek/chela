@@ -16,7 +16,7 @@ import path from 'node:path';
 import {
   requiredAssets, requiredAssetsFor, missingAssets, completeness, isComplete,
   childOf, releaseTag, versionFromTag, marketing, assetUrl,
-  otaManifest, otaManifestAsset, otaInstallUrl,
+  otaManifest, otaManifestAsset, otaInstallUrl, androidAssets, androidManifestProblem,
 } from '../release.js';
 import { repo } from '../naming.js';
 
@@ -42,17 +42,17 @@ function plistValues(xml, key) {
   return out;
 }
 
-test('the published release is incomplete, and what is missing is the iOS package', () => {
+test('the published release is incomplete, and what is missing is the iOS and Android packages', () => {
   const assets = fixture.published.assets;
   assert.equal(isComplete(fixture.version, assets), false, 'a desktop-only release is not complete');
   assert.deepEqual(missingAssets(fixture.version, assets), fixture.published.missing);
   const result = completeness(fixture.version, assets);
   assert.equal(result.complete, false);
-  assert.deepEqual(Object.keys(result.missingByChild), ['mobile']);
-  assert.deepEqual(result.missingByChild.mobile, fixture.published.missing);
+  assert.deepEqual(Object.keys(result.missingByChild), ['mobile', 'android']);
+  assert.deepEqual([...result.missingByChild.mobile, ...result.missingByChild.android], fixture.published.missing);
 });
 
-test('the same release becomes complete once the iOS package is added', () => {
+test('the same release becomes complete once the iOS and Android packages are added', () => {
   const assets = [...fixture.published.assets, ...fixture.published.missing];
   assert.equal(isComplete(fixture.version, assets), true);
   assert.deepEqual(missingAssets(fixture.version, assets), []);
@@ -72,10 +72,32 @@ test('every required desktop asset is one the build actually published', () => {
   }
 });
 
-test('requiredAssets() is the two children together, in spec order', () => {
+test('requiredAssets() is the three children together, in spec order', () => {
   const required = requiredAssets(fixture.version);
   assert.deepEqual(required.slice(0, 12), requiredAssetsFor('desktop', fixture.version));
-  assert.deepEqual(required.slice(12), requiredAssetsFor('mobile', fixture.version));
+  assert.deepEqual(required.slice(12, 14), requiredAssetsFor('mobile', fixture.version));
+  assert.deepEqual(required.slice(14), requiredAssetsFor('android', fixture.version));
+});
+
+test('the Android pair is the APK and its manifest, both named for the version', () => {
+  const names = androidAssets(fixture.version);
+  assert.equal(names.apk, 'chela-android-' + fixture.version + '.apk');
+  assert.equal(names.manifest, 'chela-android-' + fixture.version + '.manifest.json');
+  assert.equal(childOf(names.apk), 'android');
+  assert.equal(childOf(names.manifest), 'android');
+});
+
+test('every Android manifest case is accepted or refused as the fixture says', () => {
+  const { cases } = fixture.androidManifest;
+  assert.ok(cases.some((c) => c.problem === null), 'expected an accepted case');
+  assert.ok(cases.some((c) => c.problem !== null), 'expected a refused case');
+  for (const { name, version, manifest, problem } of cases) {
+    const answer = androidManifestProblem(manifest, version);
+    if (problem === null) assert.equal(answer, null, name);
+    else assert.equal(typeof answer, 'string', name + ': expected a refusal, got none');
+  }
+  assert.equal(typeof androidManifestProblem(null, fixture.version), 'string', 'a manifest that is not an object is refused');
+  assert.equal(typeof androidManifestProblem([], fixture.version), 'string', 'an array is not a manifest');
 });
 
 test('childOf() attributes an asset to its child, and null for a stranger', () => {
@@ -84,6 +106,7 @@ test('childOf() attributes an asset to its child, and null for a stranger', () =
     'a companion file is attributed by the child prefix');
   assert.equal(childOf('dev-mac.yml'), 'desktop', 'the updater metadata is required, so it is claimed');
   assert.equal(childOf(fixture.published.missing[0]), 'mobile');
+  assert.equal(childOf(fixture.published.missing[2]), 'android');
   assert.equal(childOf('builder-debug.yml'), null);
 });
 

@@ -34,7 +34,19 @@
       ],
       "prefix": "chela-mobile",
       "why": "One app and the manifest that installs it. The manifest is what makes the .ipa actionable on a device, so the two are required together."
+    },
+    "android": {
+      "assets": [
+        "chela-android-{version}.apk",
+        "chela-android-{version}.manifest.json"
+      ],
+      "prefix": "chela-android",
+      "why": "The signed APK and the manifest that vouches for it. The phone downloads the manifest first and checks the APK against it (its size, its SHA-256 and the certificate that signed it) before Android's installer is asked, so an APK without its manifest is one no phone will install, and the two are required together."
     }
+  },
+  "androidManifest": {
+    "fields": ["version", "commit", "file", "size", "sha256", "signer"],
+    "why": "What chela-android-{version}.manifest.json carries: the version the APK names, the full commit it was built from, the APK's file name, its size in bytes, its SHA-256 and the SHA-256 of the certificate that signed it, the last two as 64 lower-case hex characters. scripts/release/android-artifact.mjs writes it from the APK the release pipeline built and verified, and androidManifestProblem() in core/release.js is the one rule a manifest is held to, by the pipeline before it publishes and by the phone (ApkUpdate.kt) before it installs; core/fixtures/release.json's androidManifest cases hold the two to the same answers."
   },
   "ota": {
     "urlScheme": "itms-services://?action=download-manifest&url=",
