@@ -1257,6 +1257,37 @@
             "core/fixtures/prompt-metadata.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PromptMetadataParityTest.kt",
+          "test": "formatBlockReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/prompt-metadata.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PromptMetadataParityTest.kt",
+          "test": "theInstallationIsTheConfigurationThenTheSpecsScript",
+          "loads": [
+            "core/spec/prompt-metadata.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the iPhone's WKUserScript and its Settings switch: the same hook installed at document start on the gateway page, proven on a device by the chat.send frames the page's own socket delivers to a test gateway, untouched with the Behaviour tab's switch off and carrying this client's block once the shared Settings page has turned it on",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "aChatSendCarriesThisClientsContextOnceTheBehaviourSwitchIsOn",
+          "loads": [
+            "core/spec/prompt-metadata.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/PromptMetadata.kt",
+            "symbol": "PromptMetadata"
+          }
+        }
       ]
     },
     "push-notice": {
@@ -1757,14 +1788,7 @@
       ]
     }
   },
-  "gaps": [
-    {
-      "behaviour": "prompt-metadata",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but does not install the client-context hook yet, so its prompts carry no client-context block and the Behaviour tab in Settings does not offer promptMetadata."
-    }
-  ],
+  "gaps": [],
   "ruleGaps": [
     {
       "doc": "core/ui/CONVENTIONS.md",

@@ -88,6 +88,11 @@ class GatewayStore(context: Context, private val secure: SecureStore = SecureSto
 
     fun setActive(id: String) = write(ConfigModel.setActive(config, id))
 
+    /** The Behaviour tab's one switch: whether the gateway page puts the client-context block on prompts. */
+    fun setPromptMetadata(enabled: Boolean) {
+        if (config.promptMetadata != enabled) write(config.copy(promptMetadata = enabled))
+    }
+
     // MARK: credentials, write-only to the page
 
     /** Set or, with an empty value, clear one credential; false when the Keystore refused it. */

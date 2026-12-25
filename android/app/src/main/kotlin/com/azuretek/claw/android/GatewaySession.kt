@@ -42,7 +42,10 @@ import org.json.JSONObject
  * Hosting the page in full adds the rest of what the other clients install on it: the
  * app frame inset ([AppFrameInset]), the reconnect-resume shim ([ReconnectResumeShim]),
  * the outbox reconcile ([OutboxReconcile]) and the injected App settings control
- * ([AppSettingsAffordance]), whose bridge is this app's one way into Settings. The
+ * ([AppSettingsAffordance]), whose bridge is this app's one way into Settings, and the
+ * client-context hook ([PromptMetadata]), which puts this device's block on every
+ * outbound chat.send while the Behaviour tab's switch is on and follows that switch on a
+ * live page ([followPromptMetadata]). The
  * connection row's phase ([ConnectionState]) moves with the load and the pairing state,
  * a pairing close on a session that had signed in (a revocation) routes the reader to
  * Settings on its gateways tab as the iPhone does, the cover's bar follows the load's
@@ -111,6 +114,14 @@ class GatewaySession(
     val attention = Attention.Spec.bundled(assets)
     private val renderReady = RenderReady.bundled(assets)
     private val gatewayRead = ClientIdentity.gatewayRead(assets)
+    val promptMetadata = PromptMetadata.bundled(assets)
+
+    /** This device's block, built once from its own facts, never read back off a stored message. */
+    val promptBlock: String = promptMetadata.formatBlock(
+        promptMetadata.collect(activity, product + " (" + Naming.client(assets).ifEmpty { "chela-android" } + ")", versionName()),
+    )
+    private var promptEnabled: Boolean = store.config.promptMetadata
+    private var promptScript: ScriptHandler? = null
     private val executor = Executors.newSingleThreadExecutor()
     private val origin: String? = originOf(gatewayUrl)
 
@@ -353,6 +364,19 @@ class GatewaySession(
         gatewayView.evaluateJavascript(gatewayRead) { answer -> done(ClientIdentity.parseGateway(ClientIdentity.evaluated(answer))) }
     }
 
+    /**
+     * The Behaviour tab's switch moved: hand the hook its new configuration on the live
+     * page, and replace the document-start installation so the next load carries it too.
+     * The hook re-reads its configuration on every send, so nothing is stacked or reloaded.
+     */
+    fun followPromptMetadata() {
+        val enabled = store.config.promptMetadata
+        if (closed || enabled == promptEnabled) return
+        promptEnabled = enabled
+        installPromptMetadata()
+        if (loaded && !renderGone) gatewayView.evaluateJavascript(promptMetadata.configuration(enabled, promptBlock), null)
+    }
+
     /** Move the frame the app's chrome takes off the page, through the setter the shared script left. */
     fun setFrame(top: Double, bottom: Double) {
         if (frame == top to bottom) return
@@ -484,10 +508,22 @@ class GatewaySession(
         device.seedInstallation(deviceStore.read()),
     )
 
+    /** The client-context hook with this client's values, the iPhone's PromptMetadata.installation. */
+    private fun promptInstallation(): String = promptMetadata.installation(promptEnabled, promptBlock)
+
     private fun installScripts() {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val rules = setOf(origin ?: return)
         for (script in persistent()) WebViewCompat.addDocumentStartJavaScript(gatewayView, script, rules)
+        installPromptMetadata()
+    }
+
+    /** At document start, because the hook replaces WebSocket.prototype.send before the page opens a socket. */
+    private fun installPromptMetadata() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
+        val rules = setOf(origin ?: return)
+        promptScript?.remove()
+        promptScript = WebViewCompat.addDocumentStartJavaScript(gatewayView, promptInstallation(), rules)
     }
 
     private fun installPerLoad() {
@@ -495,6 +531,12 @@ class GatewaySession(
         val rules = setOf(origin ?: return)
         perLoad.forEach { it.remove() }
         perLoad = perLoadScripts().map { WebViewCompat.addDocumentStartJavaScript(gatewayView, it, rules) }
+    }
+
+    private fun versionName(): String = try {
+        activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
+    } catch (e: Exception) {
+        ""
     }
 
     private fun originOf(raw: String): String? = try {
@@ -514,7 +556,7 @@ class GatewaySession(
             // The weaker path, for a web view with no document-start scripts: the same
             // scripts, as early as this delegate can run them.
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-                for (script in persistent() + perLoadScripts()) view?.evaluateJavascript(script, null)
+                for (script in persistent() + promptInstallation() + perLoadScripts()) view?.evaluateJavascript(script, null)
             }
         }
 
