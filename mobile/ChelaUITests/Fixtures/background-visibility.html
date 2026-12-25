@@ -1,0 +1,13 @@
+<!doctype html><html data-openclaw-control-ui-build-id='visibility-fixture'><head><meta name='viewport' content='width=device-width,initial-scale=1'></head><body><textarea aria-label='Message'></textarea><p id='log'>LOG:</p><script>
+var log = document.getElementById('log');
+var entries = [];
+function note(what) { entries.push(what + '@' + Date.now()); log.textContent = 'LOG:' + entries.join(' '); }
+document.addEventListener('visibilitychange', function () { note('visibilitychange:' + document.visibilityState); });
+window.addEventListener('pagehide', function () { note('pagehide'); });
+document.addEventListener('freeze', function () { note('freeze'); });
+document.addEventListener('resume', function () { note('resume'); });
+window.addEventListener('openclaw:shell-visibility', function (event) {
+  note('shell:' + (event.detail.visible ? 'visible' : 'hidden'));
+  event.detail.reported = Promise.resolve(true);
+});
+</script></body></html>

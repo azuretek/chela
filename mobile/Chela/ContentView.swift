@@ -496,9 +496,16 @@ struct ContentView: View {
             }
             // Suspension preserves the document. On return the page owns stale
             // socket detection, history resync and durable outbox reconciliation.
+            // The page is told too, so the gateway alerts this phone while it is
+            // away (`ShellVisibility`): a suspended web view keeps its socket open
+            // and cannot say so itself.
             switch phase {
-            case .background: wake.report("scenePhase:background")
-            case .active: wake.report("scenePhase:active")
+            case .background:
+                wake.report("scenePhase:background")
+                gatewayPage.reportVisibility(false)
+            case .active:
+                wake.report("scenePhase:active")
+                gatewayPage.reportVisibility(true)
             default: break
             }
         }

@@ -120,6 +120,10 @@ than 30 seconds. No document or draft assertion is relaxed. This tests the nativ
 lifecycle against a marker page, not a live gateway, physical-device suspension
 or host sleep. Without the fixture URL the test skips explicitly.
 
+## Background visibility fixture
+
+`BackgroundVisibilityUITests/testLeavingTheAppTellsThePageItIsHidden` is opt-in, like the continuity fixture above. Serve `ChelaUITests/Fixtures/background-visibility.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_VISIBILITY_FIXTURE`. The page writes down every `visibilitychange`, `pagehide`, `freeze`, `resume` and `openclaw:shell-visibility` event with its time. The test presses Home, stays away 8 seconds, activates the app, and asserts the app's own hidden signal reached the page while it was away; what WebKit itself told the page is recorded in the `background-visibility` attachment and the log line `[claw] background visibility`, not asserted. Like the continuity fixture it tests a simulator, not a locked physical phone.
+
 ## Attention notifications
 
 With the app closed or in the background, an approval waiting, an agent's question and an agent's reply each raise one notification from Chela, titled with the session. When the agent is not the gateway's default one, its name is the line under the title (the notice's optional `subtitle`); a notice from an older gateway carries none and reads as it always has. Tapping it opens the app straight onto that approval, question or reply. Nothing is shown while the app is in front.
@@ -127,7 +131,8 @@ With the app closed or in the background, an approval waiting, an agent's questi
 The web view has no Web Push, so the gateway reaches the phone through a push relay, the way Cuate does:
 
 1. Once the Control UI connects, it calls `window.openclawShell.pushRegistration()`, which `PushBridge.swift` answers. The first call asks for permission. `Push.swift` gets a Firebase push token and makes a random 32-byte key once, kept in the Keychain group the app shares with its extension (`PushKey`), and the page registers both with the gateway for this paired device (`push.native.register`).
-2. The gateway registers the token with the relay for a ticket. For each alert, and only while this device has no open connection, it seals the notice (title, body, the Control UI path) with AES-256-GCM under the key and hands the relay only the token, the ticket and the sealed bytes.
+2. The gateway registers the token with the relay for a ticket. For each alert, and only while nobody is looking at this phone, it seals the notice (title, body, the Control UI path) with AES-256-GCM under the key and hands the relay only the token, the ticket and the sealed bytes.
+   Nobody is looking unless the page has said, within the last 25 seconds, that it is visible. An open connection is not enough, because iOS keeps a suspended app's socket open. The page reports its own visibility, and the app tells it when it leaves or returns to the screen, from `scenePhase` (`ShellVisibility.swift`, through `GatewayPage.reportVisibility`): it dispatches `openclaw:shell-visibility` on the page and holds a background task until the page's report is sent, at most 4 seconds, so iOS does not suspend the page before it is said.
 3. `ChelaNotify`, the notification service extension, opens the notice with the key and shows it. A notice it cannot open shows the relay's placeholder.
 4. A tap reaches `AppDelegate`, which queues the path in `AttentionPath` and tells the page; the page takes it with `takeAttentionPath()` and opens it, whether the tap launched the app or arrived while it ran.
 
