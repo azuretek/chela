@@ -125,8 +125,11 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 600
           working-directory: android
+          # The settle step waits until the device answers property reads promptly,
+          # which the connected task needs to see the device at all; see the script.
           script: |
             bash scripts/boot-proof.sh
+            bash scripts/settle-device.sh
             ./gradlew :app:connectedDebugAndroidTest
 
       # ★ The root fan out must reach Android here rather than skip, which is the half
