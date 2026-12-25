@@ -19,7 +19,13 @@
          and accepted (ApkUpdate.kt). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
+    <!-- Attention notifications while the app is not in front (#205). From Android 13 the
+         person is asked once, the first time the gateway page registers this device for
+         push (PushBridge.kt); declaring it asks for nothing at install time. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
+        android:name=".ChelaApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/product_name"
@@ -28,6 +34,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
@@ -41,6 +48,16 @@
         <receiver
             android:name=".InstallStatusReceiver"
             android:exported="false" />
+
+        <!-- Sealed attention notices from the push relay, through Firebase (#205). Not
+             exported: only Firebase's own receiver hands it messages. -->
+        <service
+            android:name=".PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

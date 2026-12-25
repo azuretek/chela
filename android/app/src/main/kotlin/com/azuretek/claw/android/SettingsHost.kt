@@ -36,6 +36,8 @@ class SettingsHost(
     private val product: String,
     private val build: String,
     private val actions: Actions,
+    /** The push row for the active gateway ([PushStatus]), composed by the host the way the iPhone's is. */
+    private val push: () -> JSONObject? = { null },
 ) {
     companion object {
         const val CLIENT = "android"
@@ -106,6 +108,9 @@ class SettingsHost(
 
         /** Take the reader to the Control UI's own settings, and close this surface once that has painted. */
         fun openControlUiSettings()
+
+        /** Open this app's notification settings in Android Settings, from the push row while notifications are off. */
+        fun openNotificationSettings() {}
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -211,6 +216,11 @@ class SettingsHost(
                 reply(id, JSONObject.NULL)
             }
 
+            "openNotificationSettings" -> {
+                actions.openNotificationSettings()
+                reply(id, JSONObject.NULL)
+            }
+
             // The one answer that is not a state: the page only asks for a command this
             // client's spec declares, so reaching here is a bug in this switch or the spec.
             else -> fail(id, "clawSettings: no such command on this client: $command")
@@ -284,7 +294,7 @@ class SettingsHost(
             // switch only where the spec grants it, which is the desktop.
             .put("updates", JSONObject().put("canInstall", true).put("reason", JSONObject.NULL))
             .put("platform", CLIENT)
-            .put("push", JSONObject.NULL)
+            .put("push", push() ?: JSONObject.NULL)
     }
 
     private fun refusedState(): JSONObject = state().put(

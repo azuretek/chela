@@ -51,7 +51,13 @@ import org.json.JSONObject
  * A failed load is reported to the shell ([Hooks.connectionFailed]), which raises the
  * connection notice the banner draws, and a load that arrives clears it.
  *
- * Not here yet, by the parity work's order: render-ready, and push with #212.
+ * Push (#205) rides on the same page: [PushBridge] answers the Control UI's
+ * `window.openclawShell` hooks (registration and the tapped item's path), and the shared
+ * presence observer (core/spec/attention.json) tells [Notifier] which session is viewed,
+ * so its notification is cancelled (#212). [visibility] tells the page when the app
+ * leaves the screen, so the gateway notifies this device while nobody is looking.
+ *
+ * Not here yet, by the parity work's order: render-ready.
  */
 @SuppressLint("SetJavaScriptEnabled")
 class GatewaySession(
@@ -99,10 +105,12 @@ class GatewaySession(
     val shim = ReconnectResumeShim.bundled(assets)
     val outbox = OutboxReconcile.bundled(assets)
     val affordance = AppSettingsAffordance.bundled(assets, product)
+    val attention = Attention.Spec.bundled(assets)
     private val executor = Executors.newSingleThreadExecutor()
     private val origin: String? = originOf(gatewayUrl)
 
     val gatewayView: WebView = WebView(activity)
+    private val push = PushBridge(activity, SecureStore(activity), PushStatus.origin(gatewayUrl), attention.acceptsClear) { if (closed) null else gatewayView }
     val cover = LoadingCover(activity, gateway.label, gatewayUrl) { connect() }
     val pairingScreen = PairingScreen(activity, pairing)
     val state = PairingState(pairing, scheduler, onChange = { render() }, onRetry = { reload() })
@@ -181,6 +189,7 @@ class GatewaySession(
         deadline?.cancel()
         gateCover.cancel()
         executor.shutdownNow()
+        push.close()
         gatewayView.destroy()
         cover.lift()
         cover.view.destroy()
@@ -272,6 +281,20 @@ class GatewaySession(
         gatewayView.evaluateJavascript("window.dispatchEvent(new Event('online'))") { done() }
     }
 
+    /**
+     * Tell the page whether the app is on screen (`openclaw:shell-visibility`), so it
+     * reports itself hidden as the app leaves and the gateway notifies this device.
+     */
+    fun visibility(visible: Boolean) {
+        if (closed || renderGone || !loaded) return
+        gatewayView.evaluateJavascript(ShellVisibility.script(visible), null)
+    }
+
+    /** A tapped notification's item: the page takes the path and opens it. */
+    fun openAttention(path: String?) {
+        PushBridge.open(path, if (closed) null else gatewayView)
+    }
+
     /** Move the frame the app's chrome takes off the page, through the setter the shared script left. */
     fun setFrame(top: Double, bottom: Double) {
         if (frame == top to bottom) return
@@ -319,6 +342,8 @@ class GatewaySession(
         val name = message.optString("name")
         when (name) {
             AppSettingsAffordance.MESSAGE_NAME -> hooks.openAppSettings()
+            PushBridge.MESSAGE_NAME -> message.optJSONObject("body")?.let { push.receive(it) }
+            attention.messageName -> Notifier.clear(activity, Attention.Report.from(message.optJSONObject("body")))
             device.messageName -> {
                 val identity = message.opt("body") as? String ?: return
                 deviceStore.write(identity)
@@ -376,7 +401,7 @@ class GatewaySession(
 
     /** The scripts every load carries, in the order they must run, the transport first. */
     private fun persistent(): List<String> = listOfNotNull(
-        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, AppSettingsAffordance.MESSAGE_NAME)),
+        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, AppSettingsAffordance.MESSAGE_NAME, PushBridge.MESSAGE_NAME, attention.messageName)),
         frameInset.installation(0.0, 0.0),
         identityScript.ifEmpty { null },
         device.captureScript,
@@ -385,6 +410,8 @@ class GatewaySession(
         shim.script,
         outbox.script,
         affordance.installation(),
+        PushBridge.script,
+        attention.observerScript,
     )
 
     /** The scripts rebuilt for every load: the token, read fresh from the Keystore, and the persisted identity. */
