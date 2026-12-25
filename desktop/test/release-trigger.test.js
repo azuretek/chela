@@ -349,9 +349,9 @@ test('the CI change filter runs every tree when the push base is gone', { skip: 
     });
     return fs.readFileSync(out, 'utf8');
   };
-  assert.equal(filter(GONE), 'js=true\nios=true\n', 'a missing base must run every tree, not fail the step');
-  assert.equal(filter('0'.repeat(40)), 'js=false\nios=false\n', 'all zeros falls back to the parent, a docs-only change');
-  assert.equal(filter(first), 'js=false\nios=false\n', 'a present base must still be diffed');
+  assert.equal(filter(GONE), 'js=true\nios=true\nparity=true\n', 'a missing base must run every tree, not fail the step');
+  assert.equal(filter('0'.repeat(40)), 'js=false\nios=false\nparity=false\n', 'all zeros falls back to the parent, a docs-only change');
+  assert.equal(filter(first), 'js=false\nios=false\nparity=false\n', 'a present base must still be diffed');
   fs.rmSync(repo, { recursive: true, force: true });
 });
 

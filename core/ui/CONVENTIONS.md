@@ -41,6 +41,8 @@ surface the reader is on and reveal on a bounded deadline. A waiter that can onl
 succeed is a surface that never lets go, which is a worse fault than the one being
 avoided.
 
+Held by: desktop: `desktop/test/settings-surface.test.js` "the handoff reveals the destination only once it is ready"; iOS: `mobile/ChelaTests/AppSettingsAffordanceParityTests.swift` `testTheReadinessQuestionNeedsBothTheRouteAndThePaintedNode`, `mobile/ChelaUITests/SurfacesHandoffUITests.swift` `testAboutCoversSettingsAndComesBackToTheSameTab`; Android: gap (#208).
+
 ## ★ The second rule: a disconnected or failing client never presents a gateway view
 
 **A gateway's page on screen is a claim about the reader's state.** It says "you are
@@ -99,6 +101,8 @@ and the observer's `socketClosed` report in `core/spec/pairing.json`. Guarded by
 `desktop/test/connection.test.js` (the truth table),
 `desktop/test/payload-freshness.test.js` (the host's half) and
 `desktop/scripts/test-held-gateway-view.js` (the frames).
+
+Held by: desktop: `desktop/test/connection.test.js` "a FAILED connection may present nothing, whatever is on screen", `desktop/test/payload-freshness.test.js` "what may be shown is the shared rule, not a decision taken at the call site"; iOS: `mobile/ChelaUITests/LoginGateConnectUITests.swift` `testTheControlUisOwnConnectionScreenIsNeverTheSurface`, `mobile/ChelaTests/LoginGateConnectParityTests.swift` `testAPaintOnThePagesOwnGateFailsTheCoverRatherThanLiftingIt`; Android: gap (#208).
 
 ## ★ The third rule: nothing takes focus unless by rule
 
@@ -159,6 +163,8 @@ named as deliberate rather than left to be discovered by a report.
 | `banner.js`, `banner.html` | No `focus()` call and no `autofocus` anywhere. Its controls are focusable | The reader may tab into the bar, which is an action and is why the bar must stay reachable by keyboard; nothing is ever pressed on them. |
 | `mobile/Chela/NoticeBanner.swift`, `ContentView.swift` | The banner is a plain SwiftUI overlay: no `@FocusState`, no `becomeFirstResponder`, no sheet for a notice | The phone's half of the same rule. A SwiftUI overlay appearing does not move focus, so nothing had to change; this client's fault was the desktop's view hierarchy, not a shared page. |
 
+Held by: desktop: `desktop/test/focus-rule.test.js` "no page of ours takes focus on its own"; iOS: `mobile/ChelaTests/NoticeLayerTests.swift` `testTheNoticeSurfaceIsAWindowAboveTheAppsOwn`; Android: gap (#208).
+
 ## ★ The fourth rule: one gap between two blocks, and it comes from the scale
 
 **A gap is a value like any other**, so it comes from the spacing scale in
@@ -192,6 +198,8 @@ The rule that existed asked "is this a group with something above it?", and the
 table is not a group, so the question never reached it. **Ask it in both
 directions**, and ask it of the block that is there rather than of the kind of
 block the last fault happened to involve.
+
+Held by: all platforms: `core/test/spacing.test.js` "the card gap is one value, and it covers the block BELOW as well as the card", `core/test/spacing.test.js` "the spacing scale is the one the rules name", which read the one stylesheet every client ships.
 
 ## ★ The fifth rule: no Save buttons, and a press is answered where it was made
 
@@ -263,6 +271,8 @@ and the quip from `spec/quips.json` and pushes them; the page only draws. A load
 that fails keeps the cover up in its failed state on both clients, never takes it
 down onto a page that did not load.
 
+Held by: all platforms: `desktop/test/settings-surface.test.js` "the gateway section has no Save control, and says what an empty field means", `desktop/test/settings-surface.test.js` "every preference on this tab commits from its own control", which read the one shared Settings page every client hosts.
+
 ## ★ The sixth rule: colour is not ours to choose
 
 **No client draws an appearance control.** The system's appearance flows down, and
@@ -298,6 +308,8 @@ drives every control on every page through every state under two custom themes
 and fails on any colour that does not move between them, with
 `mobile/ChelaTests/ControlsFollowThemeTests.swift` the phone's half.
 
+Held by: desktop: `desktop/test/settings-surface.test.js` "no client draws an appearance control", `desktop/test/theme-store.test.js` "no surface of ours writes the appearance, and the cover only reads one"; iOS: `mobile/ChelaTests/PageAppearanceTests.swift` `testThePalettesAppearanceWinsOverThisClientsOwnSetting`; Android: gap (#208).
+
 ## ★ The seventh rule: the colour flows into the strips, from ONE source
 
 **The strips the safe area leaves above and below a page belong to the app, and they
@@ -319,6 +331,8 @@ screen being different, it should always flow".
 - **A colour is read from what the page COMPUTES, converted to sRGB, and never parsed from the authored value**, because a theme authored in `oklch()` keeps that space in its computed value and a reader that parses `#hex` and `rgb()` refuses it (#88).
 - **A band that disagrees is a bug in the wrapper, not a style.** Same shape as the
   sixth rule: the reader must never see our chrome and the interface disagree.
+
+Held by: desktop: `desktop/test/gateway-view-theme.test.js` "refreshThemedPages repaints the strip surface, the one it always has"; iOS: `mobile/ChelaUITests/SheetBandUITests.swift` `testTheBandAboveSettingsIsThePageBackground`, `mobile/ChelaTests/CustomThemeFollowTests.swift` `testACustomThemeSwapWithNoAttributeChangeReachesTheStripsAndTheMark`; Android: gap (#208).
 
 ## ★ The eighth rule: a transient state is held long enough to read
 
@@ -380,6 +394,8 @@ both clients' notice raisers rather than the desktop update lane alone, so each
 application is a place someone decided a state
 was transient rather than a global default that freezes something live.
 
+Held by: desktop: `core/test/motion.test.js` "the minimum-visible floor comes from the token spec, and is a real dwell", `desktop/test/updates.test.js` "★ a transient answer is held the minimum-visible duration before a fresher one replaces it"; iOS: `mobile/ChelaTests/MotionParityTests.swift` `testFloorComesFromTheSpecAndIsARealDwell`; Android: gap (#208).
+
 ## ★ The ninth rule: no surface scrolls sideways
 
 Reported 2026-09-19: the About card *"made the whole settings page have to scroll sideways, I do not want that"*, and the standard *"should apply to all design surfaces"*.
@@ -400,6 +416,8 @@ Reported 2026-09-19: the About card *"made the whole settings page have to scrol
 
 Guarded by `desktop/scripts/prove-settings-overflow.mjs` and `prove-about-overflow.mjs` (the rendered before/after, which a source scan cannot give): every element's right edge is measured against the viewport at scale 1 and 1.5, and none may exceed it.
 
+Held by: desktop: `desktop/scripts/prove-about-overflow.mjs`, `desktop/scripts/prove-settings-overflow.mjs`, the harnesses CI runs on the rendered pages; iOS: gap (#208); Android: gap (#208).
+
 ## ★ The tenth rule: a fixed pixel box never clips scaled text
 
 The interface has a reading-size setting (`--control-ui-text-scale`, 1 through 1.5), and our pages grow with it (every `font-size` is `calc(… * var(--control-ui-text-scale))`; `desktop/scripts/measure-text-scale.mjs` proves the rendered result). **Accessibility is a first-class constraint here, not a mode:** a person who turns the text up is not asking for a broken layout, so nothing our pages draw may clip, cut or overlap when the text grows.
@@ -407,6 +425,8 @@ The interface has a reading-size setting (`--control-ui-text-scale`, 1 through 1
 **The specific trap is a box sized in fixed px around text sized in scaled px.** They track apart: `.result` reserved `min-height: 17px` for a 12px line, and at 1.5 the line is 18px and clips against the 17px box, so the reply the reader most needs, a failure in red or a confirmation in green, was the one cut off. The fix is to size the box in the SAME scaled unit as its text: `min-height: 1.4em` with a stated `line-height`, so the reserved space is the text's own height at every scale.
 
 **The check, and the reason it is here rather than left to a source scan:** a fixed `height` or `min-height` on anything holding text is the smell, but the failure is what a source scan cannot see, so it is measured on the rendered page. `desktop/scripts/prove-about-overflow.mjs` reads each text element's `scrollHeight` against its `clientHeight` at scale 1 and 1.5 and asserts nothing is clipped. A fixed height on an ICON, a logo or a progress bar is fine: those hold no text, and every other fixed height in `ui.css` is one of those.
+
+Held by: desktop: `desktop/scripts/measure-text-scale.mjs`, `core/test/text-scale.test.js` "every font size our pages declare follows the reading scale"; iOS: gap (#208); Android: gap (#208).
 
 ## ★ What counts as a transition
 
@@ -446,6 +466,8 @@ speed, where any movement lags the hand, and a value changing in place, which is
 number moving rather than a view arriving. Every one of them is nonetheless subject
 to the sequencing rule above, to the reduced-motion form, and to the verification at
 the end of this file.
+
+Held by: desktop: `desktop/test/surface-motion.test.js` "the in-place half is still a proof of the transition, in both directions", `core/test/motion.test.js` "every animation in the shared sheets has a reduced-motion counterpart"; iOS: `mobile/ChelaTests/MotionParityTests.swift` `testViewMotionIsTheSpecs`; Android: gap (#208).
 
 ## Durations and easing
 

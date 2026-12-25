@@ -91,6 +91,7 @@ const NOT_READ_HERE = {
   'bootstrap-health.json': 'the crash-loop rollback is a desktop bootstrap concern (iOS cannot self-update); the desktop imports it directly as ESM, so no iOS surface ships it',
   'upstream-reference.json': 'records the revision our borrowed classes came from; read only by the class guard and the desktop token test, never by a client at runtime, since About names the live gateway instead',
   'issue-report.json': 'the opt-out issue reporter is desktop-only (there is no iOS reporter); the desktop imports it directly as ESM, so no iOS surface ships it',
+  'platforms.json': 'the parity inventory: which test holds each shared behaviour on each platform, read only by core/test/platforms.test.js',
 };
 
 function specNames() {

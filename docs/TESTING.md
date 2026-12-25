@@ -58,11 +58,19 @@ is a dead zone over the Control UI.
 
 ## Parity is proven, not asserted
 
-`core/fixtures/` holds input/output pairs, and both sides reproduce the same
-pairs: `core/test/` in JavaScript and `mobile/ChelaTests/*ParityTests`
-in Swift. That is what turns "the two interfaces agree" into something a failing
-test can contradict, and it is why a spec change regenerates the fixtures in the
-same commit.
+`core/fixtures/` holds input/output pairs, and every client reproduces the same
+pairs: `core/test/` in JavaScript (which the desktop runs itself),
+`mobile/ChelaTests/*ParityTests` in Swift and
+`android/app/src/test/.../*ParityTest` on the JVM. That is what turns "the
+interfaces agree" into something a failing test can contradict, and it is why a
+spec change regenerates the fixtures in the same commit.
+
+`core/spec/platforms.json` is the inventory of which test holds each shared
+behaviour on each platform, equal or equivalent, and which platforms are still a
+gap of issue #208. `core/test/platforms.test.js` fails when a shared spec or
+fixture is missing from it, when a named test is gone or no longer loads the file
+it claims, when a gap's proof has appeared, and when a rule in a CONVENTIONS.md
+has no "Held by:" line. The rule itself is in [CONVENTIONS.md](../CONVENTIONS.md).
 
 ## A green unit run is not evidence the app starts
 

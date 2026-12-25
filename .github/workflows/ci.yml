@@ -72,6 +72,7 @@ jobs:
     outputs:
       js: ${{ steps.filter.outputs.js }}
       ios: ${{ steps.filter.outputs.ios }}
+      parity: ${{ steps.filter.outputs.parity }}
     steps:
       # Full history so a PR can be diffed against its base. A shallow checkout
       # has no merge base to compare against.
@@ -125,18 +126,23 @@ jobs:
           # exiting on its first match can kill printf with SIGPIPE and turn a
           # match into a miss on a long change list.
           matches () { grep -Eq "$1" <<<"$changed"; }
-          js=false; ios=false
-          if [ -z "$changed" ]; then js=true; ios=true; fi
+          js=false; ios=false; parity=false
+          if [ -z "$changed" ]; then js=true; ios=true; parity=true; fi
           if matches '^(core/|desktop/|scripts/|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|eslint\.config\.mjs|\.github/workflows/(ci|platforms-gate)\.yml)'; then js=true; fi
           if matches '^(core/|mobile/|scripts/mobile\.mjs|\.github/workflows/ci\.yml)'; then ios=true; fi
+          # The parity guard (core/test/platforms.test.js) reads every platform's tests
+          # and the conventions pages, so removing an iOS or Android proof, or a Held by
+          # line, runs the js job too, which is where the guard runs (issue 208).
+          if matches '^(mobile/Chela(Tests|UITests)/|android/app/src/(test|androidTest)/|mobile/project\.yml|android/app/build\.gradle\.kts|CONVENTIONS\.md|\.github/workflows/CONVENTIONS\.md)'; then parity=true; fi
           echo "js=$js" >> "$GITHUB_OUTPUT"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
-          echo "js=$js ios=$ios"
+          echo "parity=$parity" >> "$GITHUB_OUTPUT"
+          echo "js=$js ios=$ios parity=$parity"
 
   # The JS half: lint, unit tests and the import audit. No packaging, no display.
   js:
     needs: changes
-    if: needs.changes.outputs.js == 'true'
+    if: needs.changes.outputs.js == 'true' || needs.changes.outputs.parity == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
