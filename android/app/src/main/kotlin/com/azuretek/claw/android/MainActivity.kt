@@ -46,6 +46,8 @@ class MainActivity : Activity() {
     private lateinit var cover: LinearLayout
     private lateinit var coverMessage: TextView
     private var identityScript: String = ""
+    private lateinit var about: AboutHost
+    private var updater: ApkUpdater? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,11 +66,22 @@ class MainActivity : Activity() {
             versionName(),
         )
 
+        // The About page's host, and the updater that reports to it. About is the first
+        // screen, so its status line is where an update's progress is read.
+        about = AboutHost(this, versionName()) {
+            webView.post { webView.evaluateJavascript("window.__chelaAboutChanged && window.__chelaAboutChanged()", null) }
+        }
+        updater = ApkUpdater(this, versionName(), about::report).also {
+            ApkUpdater.live = it
+            about.updater = it
+        }
+
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.mediaPlaybackRequiresUserGesture = false
             addJavascriptInterface(bridge, HostBridge.INTERFACE_NAME)
+            addJavascriptInterface(about, AboutHost.INTERFACE_NAME)
             webViewClient = ShellClient()
         }
 
@@ -91,6 +104,17 @@ class MainActivity : Activity() {
 
         installHostAtDocumentStart()
         webView.loadUrl(START_URL)
+
+        // A release build looks for a newer release once at launch and offers it if
+        // there is one; a debug build only checks when asked, so a test run or the
+        // boot proof never meets an offer it did not ask for.
+        if (!BuildConfig.DEBUG) updater?.check(asked = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Back from Android's "install unknown apps" setting: an update waiting on it continues.
+        updater?.resumed()
     }
 
     /**
@@ -107,6 +131,7 @@ class MainActivity : Activity() {
     private fun installHostAtDocumentStart() {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(webView, HostBridge.injectedScript, setOf("*"))
+            WebViewCompat.addDocumentStartJavaScript(webView, AboutHost.script, setOf("*"))
             if (identityScript.isNotEmpty()) {
                 WebViewCompat.addDocumentStartJavaScript(webView, identityScript, setOf("*"))
             }
@@ -114,6 +139,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (ApkUpdater.live === updater) ApkUpdater.live = null
         webView.destroy()
         super.onDestroy()
     }
@@ -144,6 +170,7 @@ class MainActivity : Activity() {
             // script returns early when window.clawSettings is already there.
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 view?.evaluateJavascript(HostBridge.injectedScript, null)
+                view?.evaluateJavascript(AboutHost.script, null)
                 if (identityScript.isNotEmpty()) view?.evaluateJavascript(identityScript, null)
             }
         }

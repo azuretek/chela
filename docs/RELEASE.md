@@ -129,8 +129,15 @@ resolves a release by tag, reads `dev-mac.yml` on the dev channel and
 replace the running build in place, macOS downloads and notifies, because
 Squirrel.Mac requires a signature on the running bundle.
 
-**Android** installs the APK from the release: download it from the release page
-and open it, and Android asks once whether the browser may install apps.
+**Android** installs the APK from the release: the first install is by hand
+(download it from the release page and open it). After that the app updates
+itself: it reads the same releases feed the other clients read (`core/feed.js`'s
+rule, ported in `Releases.kt` and held to `core/fixtures/feed.json`), offers a
+newer build, and on yes downloads the manifest and the APK, checks the APK's size,
+SHA-256 and signer against the manifest and its signer against the installed
+app's, and only then hands it to Android's package installer, which asks the
+person to confirm. Android's "install unknown apps" permission is asked for only
+at that point, once an update has been offered and accepted.
 
 **iOS** installs from the OTA manifest. A sandboxed app cannot install a new build
 of itself; it can ask the system to, which is what `itms-services` does. The

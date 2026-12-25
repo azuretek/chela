@@ -7,6 +7,13 @@
          here. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Updating in the app: a verified release APK is handed to the system
+         installer, which asks the person to confirm. Declaring this asks for
+         nothing at install time; Android's "allow from this source" setting is
+         opened, with the app's reason first, only once an update has been offered
+         and accepted (ApkUpdate.kt). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -23,6 +30,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The installer's answer to an update this app handed it. Not exported:
+             only the PendingIntent the app made can reach it. -->
+        <receiver
+            android:name=".InstallStatusReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

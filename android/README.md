@@ -99,6 +99,25 @@ in `docs/RELEASE.md`.
 The application id is `com.azuretek.claw.android` and never changes, because
 Android ties an installed app's updates to it and to the signing certificate.
 
+## Updating in the app
+
+About is the app's first screen, and `AboutHost` answers the shared About page's
+`window.clawDesktop` door. `ApkUpdater` (`ApkUpdate.kt`) reads the releases feed
+at launch in a release build and on Check for updates, offers a newer build in a
+dialog, and on Update downloads the release's manifest and APK, verifies them
+(`ApkVerify`: the manifest rule is `androidManifestProblem()` in
+`core/release.js`, the size and SHA-256 against the manifest, and the signer
+against both the manifest and this app's own signature), and hands the APK to
+`PackageInstaller`. The `REQUEST_INSTALL_PACKAGES` permission is declared, and
+Android's per-app "install unknown apps" setting is opened, with the reason, only
+when a verified update is ready to install. Progress and every refusal land on
+About's status line. A debug build checks only when asked, so a test run never
+meets an offer.
+
+`ReleasesParityTest` holds the feed reading to `core/fixtures/feed.json` and
+`core/fixtures/version.json`; `ApkVerifyParityTest` holds the manifest rule to
+`core/fixtures/release.json`.
+
 A local `assembleRelease` without the keystore variables produces an unsigned APK
 (`app-release-unsigned.apk`), which is the expected result on any host but CI.
 

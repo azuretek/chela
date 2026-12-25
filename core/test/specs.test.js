@@ -80,6 +80,8 @@ const BUNDLED = {
 const ANDROID_BUNDLED = {
   'naming.json': 'read at runtime for the product and client names',
   'client-identity.json': 'holds the injected script that publishes this client to every page it hosts',
+  'feed.json': 'read at runtime for the releases feed path and the release notes path the update check reads',
+  'release.json': 'read at runtime for the Android release asset names and the tag prefix the update downloads from',
   'settings.json': 'read at runtime for the command vocabulary this client answers',
   'tokens.json': 'imported by core/ui/motion.js, so the shared pages cannot paint without it',
 };
