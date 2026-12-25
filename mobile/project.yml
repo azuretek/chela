@@ -58,6 +58,15 @@ targets:
       # The sealed-notice opener and the push key, shared with the notification
       # service extension below so the app and the extension read one copy.
       - path: ChelaNotify/SealedNotice.swift
+      # The per-session attention rules, shared with the extension the same way,
+      # so the thread, the replacement and the clearing are one copy (issue 212).
+      - path: ChelaNotify/Attention.swift
+      # The presence observer that tells the app which session is viewed, bundled
+      # rather than mirrored for its one injected script: the Android app installs
+      # the same bytes, and AttentionParityTests asserts the bundled copy is the
+      # repository's.
+      - path: ../core/spec/attention.json
+        buildPhase: resources
       # The client-context spec, bundled rather than mirrored.
       #
       # Nine of the specs this app shares with the desktop are mirrored as Swift

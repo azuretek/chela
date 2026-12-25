@@ -1,5 +1,5 @@
 {
-  "_comment": "Sealed attention notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts): base64url of a 12-byte nonce, the AES-256-GCM ciphertext of the JSON notice, and the 16-byte tag, under the phone key. A notice may carry a subtitle (the agent, when it is not the gateway's default agent); the first three cases are an older gateway's, which sends none, and the phone shows those exactly as before. The notification service extension opens them with SealedNotice.open; core/test/push-notice.test.js and ChelaTests/SealedNoticeParityTests.swift assert the same cases.",
+  "_comment": "Sealed attention notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts): base64url of a 12-byte nonce, the AES-256-GCM ciphertext of the JSON notice, and the 16-byte tag, under the phone key. A notice may carry a thread (its session, or its category for an alert about no one session) and an interruption (time-sensitive for an approval or a question, active otherwise), added within version 1 for issue 212; the cases before the last two are an older gateway's, which sends neither. A notice may carry a subtitle (the agent, when it is not the gateway's default agent); the first three cases are an older gateway's, which sends none, and the phone shows those exactly as before. The notification service extension opens them with SealedNotice.open; core/test/push-notice.test.js and ChelaTests/SealedNoticeParityTests.swift assert the same cases.",
   "key": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
   "cases": [
     {
@@ -79,6 +79,37 @@
         "tag": "openclaw-approval-appr-9",
         "path": "approve/appr-9",
         "sessionKey": "agent:zoe:media"
+      }
+    },
+    {
+      "name": "an approval naming its thread, time-sensitive",
+      "sealed": "BwcHBwcHBwcHBwcH35HfC44cLra39IGnWdXIa9szYFneNnW7jPX8ULnr4aQCJNwbbeSEZczIOBlzK11v1xpAp47T5S4xXvJt-WKgXw-zK1fddQJnuD_KYdHbDLSsVEdcZ6Y9aAz2-R5BaMEcTuM9x0eguJigvqeCBw9vLctri1QnWbS7BgVPw8tgxvvOGSwFpsTUFR4lehtVrIqgIS8wGzRsW5-wDQFus8zLPNx7jEK6odGtkGFN6fcaab3L1O-RFLx06fqu3dqV-T37KrDayNoY_4ht0WSSuEgvYaW1tufs9Mk4NoSw4Fd8uPrFPh4jIGah751tjmjRpeOGdp-bv4hC8tcq_gM0DM7fODAlKRuHxYy8YYV79msNm1iYp_PUsPH-0tQI",
+      "notice": {
+        "v": 1,
+        "category": "approval-requested",
+        "title": "Media cleanup",
+        "subtitle": "Zed",
+        "body": "Approve: du -sh ./downloads",
+        "tag": "openclaw-approval-appr-11",
+        "path": "approve/appr-11",
+        "sessionKey": "agent:zed:media",
+        "thread": "agent:zed:media",
+        "interruption": "time-sensitive"
+      }
+    },
+    {
+      "name": "a reply naming its thread, not time-sensitive",
+      "sealed": "CAgICAgICAgICAgIu9nc3ZkBmfOaGZtds9YPLlAEXyuYVPfdYXdDIagDGshTuHuDNQYZVgOc8ZZMsu4MUXBGC4Mr0jlJLXSqeHVyTC2VOmhOdRFyKpLgsox0-UMSEc-HGrMpIrK3CPLjoU7kzRFCfLjvJbTpZdd31pco9vJzCqkZ7vDu_RQuXFYySBVvYspVOg9WOJZW0QsuGKJZwyKWmkmtNqz4_5TQMEEAC5kwSGpu_tVNJbN1dw6LUo5oVTYYu35LPkAGVlp4_d-2-THaRY-yqanT3X7StWYEfOMIU4IOMq75PI2L6GAaJqftca76PhBake7S5EduzakrwbSG2LNiueyqUrOfv_8",
+      "notice": {
+        "v": 1,
+        "category": "agent-finished",
+        "title": "Garden notes",
+        "body": "Reply ready",
+        "tag": "openclaw-agent-finished-run-14",
+        "path": "chat/ivy/garden?run=run-14",
+        "sessionKey": "agent:ivy:garden",
+        "thread": "agent:ivy:garden",
+        "interruption": "active"
       }
     }
   ],

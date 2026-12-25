@@ -63,6 +63,9 @@ export function normalizeRequest(raw) {
     body: clip(raw.body, LIMITS.body),
     tag: clip(raw.tag, LIMITS.tag),
     silent: raw.silent === true,
+    // The Control UI asks for this on an approval or a question, which block work
+    // until they are answered (issue 212, rule 5: time-sensitive).
+    requireInteraction: raw.requireInteraction === true,
   };
 }
 
@@ -74,10 +77,17 @@ export function normalizeRequest(raw) {
  * sender icon is the Start menu shortcut's (through the AppUserModelID), and an
  * explicit icon would be drawn as a second logo over it; on macOS the bundle is the
  * sender and an icon is shown as extra content beside the text.
+ *
+ * A notification that must be answered (an approval or a question) stays until it
+ * is: Windows and Linux are told never to time it out, and Linux is told it is
+ * critical, which is what keeps it on screen there. macOS has no such option for an
+ * app's banner; the person's own alert style for the app decides it.
  */
 export function notificationOptions(platform, request, iconPath) {
   const options = { title: request.title, body: request.body, silent: request.silent };
   if (platform === 'linux' && iconPath) options.icon = iconPath;
+  if (request.requireInteraction && platform !== 'darwin') options.timeoutType = 'never';
+  if (request.requireInteraction && platform === 'linux') options.urgency = 'critical';
   return options;
 }
 
@@ -236,7 +246,7 @@ export function installNotificationShim(g) {
       const id = 'n' + seq + '-' + Date.now().toString(36);
       ids.set(this, id);
       byId.set(id, this);
-      bridge.show({ id, title: this.title, body: this.body, tag: this.tag, silent: this.silent });
+      bridge.show({ id, title: this.title, body: this.body, tag: this.tag, silent: this.silent, requireInteraction: this.requireInteraction });
     }
 
     close() {

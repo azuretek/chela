@@ -5,7 +5,8 @@
     "through": "when the proof reaches the spec through the code under test: the source file that reads it, and optionally the symbol the proof uses from it",
     "runs": "a desktop proof that lives in core/test: the core module the desktop runs itself, which desktop/src or the release scripts must import",
     "partial": "on a gap: a test file on that platform that reads the behaviour's file without proving it, and why",
-    "package": "an Android path writes <package> for the app's Kotlin package directory, which platforms.android.package names in dotted form"
+    "package": "an Android path writes <package> for the app's Kotlin package directory, which platforms.android.package names in dotted form",
+    "rule": "a behaviour whose shared file lists its own rules (a top-level rules array) is one entry per rule, named <file>#<rule id>, and the guard fails on a rule with no entry"
   },
   "platforms": {
     "desktop": {
@@ -156,6 +157,126 @@
             "file": "android/app/src/main/kotlin/<package>/AppSettingsAffordance.kt",
             "symbol": "AppSettingsAffordance"
           }
+        }
+      ]
+    },
+    "attention#viewing-latest": {
+      "what": "Rule 1, viewing that session at its latest message: no notification of any kind, and the session's delivered notifications are removed.",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the Control UI's own per-thread bookkeeping in the page (it raises a notification only when the window is not in front, closes the earlier one in a thread and closes a thread on view), carried to the OS by this app's Notification shim (desktop/src/attention.js), instead of a shell that threads, replaces and clears its own notifications",
+          "file": "desktop/test/attention-rules.test.js",
+          "test": "★ rule 1: viewing a session at its latest message shows nothing, and its delivered notifications are removed",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "test": "testRule1ViewingASessionAtItsLatestShowsNothingAndClearsIt",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ]
+    },
+    "attention#viewing-scrolled-up": {
+      "what": "Rule 2, viewing that session scrolled up: no notification (the Control UI's New reply pill), and the session is cleared the same way.",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the Control UI's own per-thread bookkeeping in the page (it raises a notification only when the window is not in front, closes the earlier one in a thread and closes a thread on view), carried to the OS by this app's Notification shim (desktop/src/attention.js), instead of a shell that threads, replaces and clears its own notifications",
+          "file": "desktop/test/attention-rules.test.js",
+          "test": "★ rule 2: viewing a session scrolled up shows nothing either, and clears it the same way",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "test": "testRule2ViewingASessionScrolledUpShowsNothingAndClearsIt",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ]
+    },
+    "attention#other-session": {
+      "what": "Rule 3, in the app on a different session: no system notification (the Control UI's in-app banner), and only the session on screen is cleared.",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the Control UI's own per-thread bookkeeping in the page (it raises a notification only when the window is not in front, closes the earlier one in a thread and closes a thread on view), carried to the OS by this app's Notification shim (desktop/src/attention.js), instead of a shell that threads, replaces and clears its own notifications",
+          "file": "desktop/test/attention-rules.test.js",
+          "test": "★ rule 3: in the app on another session the OS is shown nothing, and the viewed session clears only its own",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "test": "testRule3AnotherSessionInFrontShowsNothingAndClearsOnlyItsOwn",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ]
+    },
+    "attention#not-in-front": {
+      "what": "Rule 4, the app not in front, hidden or locked: a system notification, and a hidden page clears nothing.",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the Control UI's own per-thread bookkeeping in the page (it raises a notification only when the window is not in front, closes the earlier one in a thread and closes a thread on view), carried to the OS by this app's Notification shim (desktop/src/attention.js), instead of a shell that threads, replaces and clears its own notifications",
+          "file": "desktop/test/attention-rules.test.js",
+          "test": "★ rule 4: with the window not in front the OS shows the notification, and a hidden page clears nothing",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "test": "testRule4TheAppNotInFrontShowsTheNotificationAndClearsNothing",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ]
+    },
+    "attention#housekeeping": {
+      "what": "Rule 5: one notification per session thread, a new alert replacing the previous one, and approvals and questions time-sensitive.",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the Control UI's own per-thread bookkeeping in the page (it raises a notification only when the window is not in front, closes the earlier one in a thread and closes a thread on view), carried to the OS by this app's Notification shim (desktop/src/attention.js), instead of a shell that threads, replaces and clears its own notifications",
+          "file": "desktop/test/attention-rules.test.js",
+          "test": "★ rule 5: one notification per thread, replaced rather than stacked, and an approval or question kept on screen",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "test": "testRule5OneThreadPerSessionReplacedAndBlockingAlertsTimeSensitive",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
         }
       ]
     },
@@ -1439,6 +1560,36 @@
       "platform": "ios",
       "issue": "https://github.com/azuretek/chela/issues/208",
       "why": "there is no iOS issue reporter yet, so nothing proves a report carries only the allowlist."
+    },
+    {
+      "behaviour": "attention#viewing-latest",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
+    },
+    {
+      "behaviour": "attention#viewing-scrolled-up",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
+    },
+    {
+      "behaviour": "attention#other-session",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
+    },
+    {
+      "behaviour": "attention#not-in-front",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
+    },
+    {
+      "behaviour": "attention#housekeeping",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
     }
   ],
   "ruleGaps": [
