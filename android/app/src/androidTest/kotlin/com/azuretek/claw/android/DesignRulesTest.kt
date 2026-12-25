@@ -95,15 +95,10 @@ class DesignRulesTest {
 
     // MARK: the seventh rule, the colour flows into the strips, from ONE source
 
-    /** The colour at a strip, read off the screen as drawn: the commonest of a row of samples, so an icon in the bar does not decide it. */
-    private fun drawn(y: (Int) -> Int, xs: (Int) -> List<Int>): Int? {
-        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return null
-        try {
-            val row = y(shot.height).coerceIn(0, shot.height - 1)
-            return xs(shot.width).map { shot.getPixel(it.coerceIn(0, shot.width - 1), row) and 0xFFFFFF }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-        } finally {
-            shot.recycle()
-        }
+    /** The colour at a strip in [shot]: the commonest of a row of samples, so an icon in the bar does not decide it. */
+    private fun drawn(shot: android.graphics.Bitmap, y: (Int) -> Int, xs: (Int) -> List<Int>): Int {
+        val row = y(shot.height).coerceIn(0, shot.height - 1)
+        return xs(shot.width).map { shot.getPixel(it.coerceIn(0, shot.width - 1), row) and 0xFFFFFF }.groupingBy { it }.eachCount().maxByOrNull { it.value }!!.key
     }
 
     private fun near(a: Int, b: Int, tolerance: Int): Boolean =
@@ -111,18 +106,39 @@ class DesignRulesTest {
 
     private fun hex(colour: Int?): String = if (colour == null) "nothing" else String.format("#%06x", colour and 0xFFFFFF)
 
-    /** Both strips, top and bottom, read off the screen and held to [expected]. */
+    /** Block until the window has drawn two frames after this call, so a screenshot taken next shows what is set now. */
+    private fun twoFramesDrawn(scenario: ActivityScenario<MainActivity>) {
+        val drawn = java.util.concurrent.CountDownLatch(1)
+        Launch.onMain(scenario) { a ->
+            val decor = a.window.decorView
+            decor.invalidate()
+            decor.postOnAnimation { decor.invalidate(); decor.postOnAnimation { drawn.countDown() } }
+        }
+        assertTrue("the window drew no frames", drawn.await(5, java.util.concurrent.TimeUnit.SECONDS))
+    }
+
+    /**
+     * Both strips, top and bottom, read off ONE screenshot and held to [expected]. The
+     * caller has already waited, on the view, for the colour to be set; this waits for it
+     * to be drawn rather than polling the screen, because repeated full-screen captures
+     * are the heaviest thing this suite asks of the emulator.
+     */
     private fun stripsAre(scenario: ActivityScenario<MainActivity>, expected: Int, after: String) {
         val insets = Launch.onMain(scenario) { a -> (a.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)).let { it.paddingTop to it.paddingBottom } }
         assertTrue("the page is laid out inside the system bars, so there is a strip above it", insets.first > 0)
-        var top: Int? = null
-        var bottom: Int? = null
-        Launch.waitFor(after + ": both strips drawn in " + hex(expected), 10_000) {
-            top = drawn({ insets.first / 2 }) { w -> (35..65 step 3).map { w * it / 100 } }
-            bottom = if (insets.second > 0) drawn({ h -> h - insets.second / 2 }) { w -> (5..30 step 3).map { w * it / 100 } } else top
-            top != null && bottom != null && near(top!!, expected, 6) && near(bottom!!, expected, 6)
+        twoFramesDrawn(scenario)
+        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        assertTrue(after + ": no screenshot could be taken", shot != null)
+        val top: Int
+        val bottom: Int
+        try {
+            top = drawn(shot!!, { insets.first / 2 }) { w -> (35..65 step 3).map { w * it / 100 } }
+            bottom = if (insets.second > 0) drawn(shot, { h -> h - insets.second / 2 }) { w -> (5..30 step 3).map { w * it / 100 } } else top
+        } finally {
+            shot?.recycle()
         }
-        assertTrue(after + ": the top strip is " + hex(top) + " and the bottom one " + hex(bottom), near(top!!, bottom!!, 6))
+        assertTrue(after + ": the top strip is drawn " + hex(top) + ", not " + hex(expected), near(top, expected, 6))
+        assertTrue(after + ": the bottom strip is drawn " + hex(bottom) + ", not " + hex(expected), near(bottom, expected, 6))
     }
 
     /** Wait for the strips to reach [expected], and say what they and the page held when they did not. */
