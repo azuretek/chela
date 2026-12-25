@@ -12,6 +12,12 @@ struct ChelaApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
+        // The crash-loop marker goes down before anything else the app does, so a
+        // boot that dies anywhere after this line is counted; the first view on
+        // screen clears it (ContentView). Then the reporter, so a crash from here
+        // on is caught as a report. See BootHealthStore and IssueReporter.
+        BootHealthStore.shared.begin(version: Naming.buildVersion)
+        IssueReporter.shared.install()
         #if DEBUG
         // A debug run may be launched pointed at a gateway with a token in the
         // environment, so a simulator can prove a real authenticated connection.

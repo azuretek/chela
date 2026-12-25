@@ -19,8 +19,8 @@ import * as issueReport from '../../core/issue-report.js';
 
 // The most a bounded queue holds, so an offline client sends later rather than
 // growing a file forever. Oldest are dropped first: a fresh crash matters more
-// than a stale one.
-const MAX_QUEUED = 50;
+// than a stale one. The spec owns the number, so the phone holds as many.
+const MAX_QUEUED = issueReport.MAX_QUEUED;
 
 let getConfig = null; // () => config object, injected so this module reads no global
 let setConfig = null; // (patch) => void

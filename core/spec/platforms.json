@@ -369,6 +369,39 @@
           "through": {
             "file": "core/bootstrap-health.js"
           }
+        },
+        {
+          "kind": "equal",
+          "file": "core/test/bootstrap-health.test.js",
+          "test": "every golden decision the phone asserts is the one this module makes",
+          "loads": [
+            "core/fixtures/bootstrap-health.json"
+          ],
+          "runs": "core/bootstrap-health.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/BootstrapHealthParityTests.swift",
+          "test": "testEveryCaseIsTheDecisionTheDesktopMakes",
+          "loads": [
+            "core/fixtures/bootstrap-health.json",
+            "core/spec/bootstrap-health.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "TestFlight, which lists a build's earlier versions and which the broken-build banner opens, for the automatic rollback iOS cannot perform because it cannot install a build of its own",
+          "file": "mobile/ChelaTests/BootstrapHealthParityTests.swift",
+          "test": "testACrashLoopingBuildIsSentToTestFlightAndNeverRolledBack",
+          "loads": [
+            "core/spec/bootstrap-health.json"
+          ],
+          "through": {
+            "file": "mobile/Chela/BootstrapHealth.swift",
+            "symbol": "BootHealthStore"
+          }
         }
       ],
       "android": [
@@ -732,6 +765,38 @@
           "runs": "core/issue-report.js",
           "through": {
             "file": "core/issue-report.js"
+          }
+        },
+        {
+          "kind": "equal",
+          "file": "core/test/issue-report.test.js",
+          "test": "scrub() and buildReport() reproduce every golden case the phone asserts",
+          "loads": [
+            "core/fixtures/issue-report.json"
+          ],
+          "runs": "core/issue-report.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/IssueReportParityTests.swift",
+          "test": "testEveryCaseIsTheReportTheDesktopBuilds",
+          "loads": [
+            "core/fixtures/issue-report.json",
+            "core/spec/issue-report.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/IssueReportParityTests.swift",
+          "test": "testTheReporterQueuesOnlyWhatTheAllowlistNames",
+          "loads": [
+            "core/spec/issue-report.json"
+          ],
+          "through": {
+            "file": "mobile/Chela/IssueReport.swift",
+            "symbol": "IssueReporter"
           }
         }
       ]
@@ -1548,18 +1613,6 @@
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
       "why": "Android hosts About, but About draws no live gateway identity yet, so there is nothing to test against the pin."
-    },
-    {
-      "behaviour": "bootstrap-health",
-      "platform": "ios",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "iOS installs through TestFlight and cannot roll itself back; no test yet proves the equivalent outcome, a crash-looping build is never left as the one the phone keeps offering."
-    },
-    {
-      "behaviour": "issue-report",
-      "platform": "ios",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "there is no iOS issue reporter yet, so nothing proves a report carries only the allowlist."
     },
     {
       "behaviour": "attention#viewing-latest",

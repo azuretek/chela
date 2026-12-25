@@ -23,34 +23,15 @@ export const COLLECTOR_ENV = spec.collectorEnv;
 
 // Token- and identity-shaped runs, redacted wherever they appear in free text.
 // Each is something the client genuinely holds, so each is something an error
-// message or a stack could carry by accident.
-const REDACTIONS = [
-  // Absolute paths with a username: /Users/<name>/..., /home/<name>/..., C:\Users\<name>\...
-  [/(?:\/Users\/|\/home\/)[^\s/\\]+(?:[/\\][^\s"']*)?/g, '<path>'],
-  [/[A-Za-z]:\\Users\\[^\s\\]+(?:\\[^\s"']*)?/g, '<path>'],
-  // Whole URLs: a gateway address is the host, the port and often a token in the
-  // query, and the host label alone (my-gateway) is not distinguishable from an
-  // ordinary word, so the reliable redaction is the whole URL rather than a guess
-  // at the label. Runs before the tailnet and long-run rules so it wins.
-  [/\bhttps?:\/\/[^\s"'<>]+/gi, '<url>'],
-  [/\bwss?:\/\/[^\s"'<>]+/gi, '<url>'],
-  // Bearer tokens and common secret prefixes.
-  [/Bearer\s+[A-Za-z0-9._~+/-]+=*/g, 'Bearer <redacted>'],
-  [/\bsk-[A-Za-z0-9]{8,}/g, '<redacted>'],
-  [/\bxox[baprs]-[A-Za-z0-9-]{8,}/g, '<redacted>'],
-  // op:// secret references.
-  [/\bop:\/\/[^\s"']+/g, '<redacted>'],
-  // JWTs: three base64url runs joined by dots.
-  [/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, '<redacted>'],
-  // Tailnet hostnames.
-  [/\b[a-z0-9-]+\.ts\.net\b/gi, '<redacted>'],
-  // Long base64 or hex runs, which is the shape a gateway token takes. Last, so
-  // the more specific rules above win where they overlap. No leading word
-  // boundary: a token is often glued to a prefix (gk_, token=), and \\b does not
-  // match between an underscore and the run, so the secret would survive.
-  [/[A-Za-z0-9+/]{32,}={0,2}/g, '<redacted>'],
-  [/[0-9a-fA-F]{32,}/g, '<redacted>'],
-];
+// message or a stack could carry by accident. The rules live in the spec, each
+// with why it is there, in the order they run: the order matters (whole URLs win
+// over the tailnet and long-run rules, and the long runs go last), and the phone
+// compiles the same list, so both clients scrub with one set rather than two
+// that agree by convention.
+const REDACTIONS = spec.redactions.map((rule) => [new RegExp(rule.pattern, 'g' + rule.flags), rule.replacement]);
+
+/** The most reports a client holds while it cannot send them. Oldest go first. */
+export const MAX_QUEUED = spec.maxQueued;
 
 /**
  * Scrub one free-text value: strip token-shaped and identity-shaped runs, then

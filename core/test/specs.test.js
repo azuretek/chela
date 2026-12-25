@@ -40,6 +40,8 @@ const MIRRORED = {};
 // Shipped as a resource and read at runtime through BundledSpec.
 const BUNDLED = {
   'attention.json': 'holds the one injected script that reads the page\'s presence report, so a viewed session\'s delivered notifications are cleared',
+  'bootstrap-health.json': 'read at runtime for the crash-loop threshold and the boot stages, so the phone judges a build by the rule the desktop does',
+  'issue-report.json': 'read at runtime for the allowlist, the free-text fields, the redaction rules, the cap and the queue bound, so the phone reports exactly what the desktop may',
   'banner.json': 'read at runtime for the banner card\'s controls, their labels, the dismiss rule, the sweep and the tone icons, so both banners draw from one owner',
   'app-icons.json': 'read at runtime for the icon buckets a live accent is matched to, and the samples the Swift mirror is tested against',
   'app-settings-affordance.json': 'holds the one injected script that adds the footer control',
@@ -104,9 +106,7 @@ const ANDROID_BUNDLED = {
 
 // Read by nothing in this repo's clients.
 const NOT_READ_HERE = {
-  'bootstrap-health.json': 'the crash-loop rollback is a desktop bootstrap concern (iOS cannot self-update); the desktop imports it directly as ESM, so no iOS surface ships it, and the Android client bundles it (ANDROID_BUNDLED below)',
   'upstream-reference.json': 'records the revision our borrowed classes came from; read only by the class guard and the desktop token test, never by a client at runtime, since About names the live gateway instead',
-  'issue-report.json': 'the opt-out issue reporter is desktop-only (there is no iOS reporter); the desktop imports it directly as ESM, so no iOS surface ships it',
   'platforms.json': 'the parity inventory: which test holds each shared behaviour on each platform, read only by core/test/platforms.test.js',
 };
 

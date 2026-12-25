@@ -551,7 +551,32 @@ struct ContentView: View {
         .onChange(of: notices.unread) { _, _ in host?.emit("notices") }
     }
 
+    /// The first view is on screen, so this boot came up: say so if the build is
+    /// in a crash loop, then clear the marker on the next turn of the run loop,
+    /// once this frame is drawn. iOS cannot roll a build back, so the banner
+    /// sends the reader to TestFlight, which lists the earlier builds, and the
+    /// loop is reported with its count and the stage it died at.
+    private func noticeBrokenBuild() {
+        let health = BootHealthStore.shared
+        health.reach("window-create")
+        if let banner = health.banner {
+            notices.raise(BootHealthStore.noticeId, NoticeRaise(
+                tone: NoticeTone.error,
+                message: banner.message,
+                detail: banner.detail,
+                action: NoticeAction(label: "Open TestFlight", command: UpdateCheck.openTestFlightCommand)
+            ))
+            var extra: [String: Any] = ["bootAttempts": banner.attempts]
+            if let stage = banner.stage { extra["stage"] = stage }
+            IssueReporter.shared.report("bootFailure", extra)
+        } else {
+            notices.clear(BootHealthStore.noticeId)
+        }
+        DispatchQueue.main.async { health.finished() }
+    }
+
     private func prepare() {
+        noticeBrokenBuild()
         if host == nil {
             host = SettingsHost(
                 store: gateways,

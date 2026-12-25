@@ -1,5 +1,5 @@
 {
-  "description": "The opt-out issue report the desktop client sends to our own collector for debugging: JS errors, failed boots, update failures and rollback events. This file is the ONE owner of the allowlist, the forbidden set and the scrubbing rules. core/issue-report.js reads it; the desktop imports that module. There is no iOS reporter, so this spec is not shipped to the phone. REDACTION IS THE POINT: the client holds gateway tokens, pairing data and message content, and a report is allowlisted fields only, never a config dump and never message bodies. A crash report carrying a gateway token is a credential leak that leaves the house.",
+  "description": "The opt-out issue report the desktop and iOS clients send to our own collector for debugging: JS errors, failed boots, update failures and rollback events. This file is the ONE owner of the allowlist, the forbidden set and the scrubbing rules. core/issue-report.js reads it and the desktop imports that module; the iOS client bundles this file and mobile/Chela/IssueReport.swift reads the same allowlist, redaction rules, cap and queue bound, so the two reporters cannot disagree about what leaves. core/fixtures/issue-report.json holds the golden reports both assert. REDACTION IS THE POINT: the client holds gateway tokens, pairing data and message content, and a report is allowlisted fields only, never a config dump and never message bodies. A crash report carrying a gateway token is a credential leak that leaves the house.",
   "why": [
     "The report is an ALLOWLIST, not a redaction of a dump: only the named fields are ever emitted, and an unknown field is dropped rather than passed through, so a field added to the codebase later cannot drift into a report without someone adding it here. This is the opposite discipline from scrubbing a blob, and it is deliberate: a deny-list forgets, an allow-list cannot.",
     "The default is SEND (opt-out), so the redaction has to be right by construction rather than by the reader having thought about it. Every free-text field is scrubbed and length-capped in ONE place before send, so there is one thing to audit and one thing to test.",
@@ -8,6 +8,7 @@
   ],
   "collectorEnv": "CLAW_ISSUE_COLLECTOR",
   "maxFieldLength": 2048,
+  "maxQueued": 50,
   "kinds": ["uncaughtException", "unhandledRejection", "rendererGone", "bootFailure", "updateFailure", "rollback"],
   "stages": ["main-init", "window-create", "renderer-ready", "gateway-connect"],
   "channels": ["dev", "stable"],
@@ -17,6 +18,20 @@
     "errorName", "errorMessage", "stack", "rolledBackFrom", "rolledBackTo", "at"
   ],
   "freeText": ["errorName", "errorMessage", "stack"],
+  "redactions": [
+    {"pattern":"(?:\\/Users\\/|\\/home\\/)[^\\s/\\\\]+(?:[/\\\\][^\\s\"']*)?","flags":"","replacement":"<path>","why":"An absolute path with a username, /Users/<name>/... or /home/<name>/..., which names the person."},
+    {"pattern":"[A-Za-z]:\\\\Users\\\\[^\\s\\\\]+(?:\\\\[^\\s\"']*)?","flags":"","replacement":"<path>","why":"The same on Windows, C:\\Users\\<name>\\...."},
+    {"pattern":"\\bhttps?:\\/\\/[^\\s\"'<>]+","flags":"i","replacement":"<url>","why":"A whole URL: a gateway address is the host, the port and often a token in the query, and a host label alone is not distinguishable from an ordinary word, so the reliable redaction is the whole URL. Runs before the tailnet and long-run rules so it wins."},
+    {"pattern":"\\bwss?:\\/\\/[^\\s\"'<>]+","flags":"i","replacement":"<url>","why":"The socket form of the same address."},
+    {"pattern":"Bearer\\s+[A-Za-z0-9._~+/-]+=*","flags":"","replacement":"Bearer <secret>","why":"A bearer token."},
+    {"pattern":"\\bsk-[A-Za-z0-9]{8,}","flags":"","replacement":"<secret>","why":"A common secret key prefix."},
+    {"pattern":"\\bxox[baprs]-[A-Za-z0-9-]{8,}","flags":"","replacement":"<secret>","why":"A chat-platform token prefix."},
+    {"pattern":"\\bop:\\/\\/[^\\s\"']+","flags":"","replacement":"<secret>","why":"A secret reference."},
+    {"pattern":"\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+","flags":"","replacement":"<secret>","why":"A JWT: three base64url runs joined by dots."},
+    {"pattern":"\\b[a-z0-9-]+\\.ts\\.net\\b","flags":"i","replacement":"<secret>","why":"A tailnet hostname."},
+    {"pattern":"[A-Za-z0-9+/]{32,}={0,2}","flags":"","replacement":"<secret>","why":"A long base64 run, the shape a gateway token takes. Last, so the more specific rules win where they overlap, and with no leading word boundary: a token is often glued to a prefix (gk_, token=), and a boundary does not fall between an underscore and the run."},
+    {"pattern":"[0-9a-fA-F]{32,}","flags":"","replacement":"<secret>","why":"A long hex run, for the same reason."}
+  ],
   "forbiddenExamples": [
     "gatewayUrl", "hostname", "tailnet", "port", "token", "secret", "pairingCode",
     "key", "cookie", "authHeader", "configValues", "messageContent", "transcript",

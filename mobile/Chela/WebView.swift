@@ -274,6 +274,8 @@ struct WebView: UIViewRepresentable {
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+            // The desktop's rendererGone: the page's process died under it.
+            IssueReporter.shared.report("rendererGone")
             let lostRequest = requested
             Task { @MainActor in
                 guard !rendererRecoveryCancelled, pageControl?.webView === webView,
