@@ -303,6 +303,7 @@ struct ContentView: View {
             // do something the Control UI owns. See `GatewayPage`.
             onOpenAppSettings: { showingSettings = true },
             pageControl: gatewayPage,
+            promptMetadata: gateways.config.promptMetadata,
             cover: cover
         )
         page

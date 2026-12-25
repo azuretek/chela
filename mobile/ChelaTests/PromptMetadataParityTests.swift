@@ -246,15 +246,19 @@ final class PromptMetadataParityTests: XCTestCase {
         XCTAssertTrue(installation.contains("WebSocket.prototype.send"))
     }
 
-    /// Off until something turns it on, which is the desktop's default too: the
-    /// facts include a device name, so the honest default is opt-in. Flipping
-    /// `PromptMetadata.contextInPrompts` is what moves this, and it is the one
-    /// line to change when a settings surface exists.
+    /// Off until the reader turns it on, which is the desktop's default too: the
+    /// facts include a device name, so the honest default is opt-in. The switch is
+    /// the Behaviour tab's, stored by `GatewayStore`, and a store with nothing in
+    /// it holds it off; `PromptMetadataSwitchTests` follows it to the page.
     @MainActor
     func testTheContextIsOffUntilSomethingTurnsItOn() {
-        let installation = PromptMetadata.installation()
+        let suite = "claw.tests.prompt-default.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = GatewayStore(defaults: defaults, key: "gateway", legacyKey: "legacy")
+        XCTAssertFalse(store.config.promptMetadata, "a fresh install puts this device's facts on its prompts")
 
-        XCTAssertFalse(PromptMetadata.contextInPrompts)
+        let installation = PromptMetadata.installation(enabled: store.config.promptMetadata)
         XCTAssertTrue(installation.contains("\"enabled\":false"), installation)
         XCTAssertTrue(installation.contains("\"block\":\""), "the block is still composed, ready to send")
     }

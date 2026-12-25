@@ -75,6 +75,11 @@ struct WebView: UIViewRepresentable {
     /// here because this view is what makes the web view; see `GatewayPage`.
     let pageControl: GatewayPage
 
+    /// Whether prompts carry this client's context block: the Behaviour tab's
+    /// switch, as `GatewayStore` holds it. Installed with the page, and pushed into
+    /// the live page whenever it moves, because the hook reads it on every send.
+    let promptMetadata: Bool
+
     /// The loading cover, held from the start of every load until the page has
     /// painted. This view is the only thing that sees a navigation start, so it is
     /// where the cover is raised; ContentView draws it. See PageCover.
@@ -131,6 +136,12 @@ struct WebView: UIViewRepresentable {
         /// value captured on a previous run is seeded into the page before it
         /// boots and the gateway recognises the already-paired device.
         var deviceIdentitySeedScript: WKUserScript?
+        /// The Behaviour switch as the page was last handed it, so `updateUIView`
+        /// pushes it once per move rather than once per layout pass.
+        var appliedPromptMetadata: Bool?
+        /// The document-start configuration for the switch as it now stands, so a
+        /// later load of this page carries it too; replaced, never stacked.
+        var promptMetadataScript: WKUserScript?
         /// The pairing observer's host bridge, held here so the content
         /// controller's strong reference to it does not outlive this coordinator.
         /// It reads the observer's reports and drives the pairing state.
@@ -626,10 +637,11 @@ struct WebView: UIViewRepresentable {
             forMainFrameOnly: true
         ))
         scripts.addUserScript(WKUserScript(
-            source: PromptMetadata.installation(),
+            source: PromptMetadata.installation(enabled: promptMetadata),
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
+        context.coordinator.appliedPromptMetadata = promptMetadata
         // The App-settings affordance, the same bytes the desktop installs, read
         // from core/spec/app-settings-affordance.json rather than ported. Its
         // host bridge posts to the handler registered above; open() is wired onto
@@ -856,6 +868,24 @@ struct WebView: UIViewRepresentable {
             webView.evaluateJavaScript("window.\(Self.themeReportHook) && window.\(Self.themeReportHook)()")
         }
 
+        // The Behaviour tab's switch, pushed into the page that is on screen when it
+        // moves: the hook reads its configuration on every send, so the next prompt
+        // follows the switch with no reload. The document-start copy is replaced too,
+        // after the hook and so after the script it configures, so a later load of
+        // this page starts from the switch as it now stands.
+        if context.coordinator.appliedPromptMetadata != promptMetadata {
+            context.coordinator.appliedPromptMetadata = promptMetadata
+            let statement = PromptMetadata.switchStatement(enabled: promptMetadata)
+            webView.evaluateJavaScript(statement)
+            if let controller = context.coordinator.contentController {
+                Self.installPromptMetadataSwitch(
+                    controller,
+                    statement: statement,
+                    previous: &context.coordinator.promptMetadataScript
+                )
+            }
+        }
+
         // The frame our chrome leaves, pushed rather than only installed, because
         // the installation at document start may have run before this view was in
         // a window and before a rotation moved the insets. Skipped when they have
@@ -1001,6 +1031,24 @@ struct WebView: UIViewRepresentable {
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         )
+        let kept = controller.userScripts.filter { $0 !== previous }
+        controller.removeAllUserScripts()
+        for existing in kept { controller.addUserScript(existing) }
+        controller.addUserScript(script)
+        previous = script
+    }
+
+    /// Replace the document-start configuration of the client-context hook with
+    /// [statement], the same remove-and-replay `installNativeAuth` does, so the
+    /// switch is one script however often it moves. It runs after the hook, whose
+    /// own installation set the switch as the page was made.
+    @MainActor
+    static func installPromptMetadataSwitch(
+        _ controller: WKUserContentController,
+        statement: String,
+        previous: inout WKUserScript?
+    ) {
+        let script = WKUserScript(source: statement, injectionTime: .atDocumentStart, forMainFrameOnly: true)
         let kept = controller.userScripts.filter { $0 !== previous }
         controller.removeAllUserScripts()
         for existing in kept { controller.addUserScript(existing) }
