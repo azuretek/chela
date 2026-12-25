@@ -3,8 +3,8 @@
 // One mark, one generator, every platform. This file is the repo's icon
 // pipeline rather than the desktop's: the artwork is generated ONCE here, by
 // scripts/artwork.mjs, written out as core/ui/assets/claw.svg and
-// claw-mark.css, and rasterised into the desktop's PNGs and into the iOS app
-// icon, so none of them can drift. Copying a bitmap from one platform to another would be a second
+// claw-mark.css, and rasterised into the desktop's PNGs, the iOS app icon and
+// the Android launcher icons, so none of them can drift. Copying a bitmap from one platform to another would be a second
 // owner of the artwork, and the two copies disagree the first time only one of
 // them is regenerated. It lives under desktop/ because sharp does, which is the
 // same arrangement desktop/scripts/build-version.js has, and the mobile release
@@ -51,7 +51,7 @@ import sharp from 'sharp';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { generatedFiles, bucketIcons, iosIconFile, iosAltIconFile, appIcon, trayTemplate } from './artwork.mjs';
+import { generatedFiles, bucketIcons, iosIconFile, iosAltIconFile, androidIconFile, appIcon, trayTemplate } from './artwork.mjs';
 import { iconFile, TRAY_TEMPLATE, TRAY_TEMPLATE_LIGHT } from '../../core/app-icons.js';
 import { WINDOWS_SIZES, WINDOW_SIZES, encodeIco, decodeIco } from './ico.mjs';
 
@@ -126,6 +126,11 @@ for (const { bucket, mode, svg } of bucketIcons({ full: true })) {
 for (const { bucket, mode, svg } of bucketIcons({ square: true })) {
   if (bucket.primary) targets.push({ file: 'mobile/Chela/Assets.xcassets/' + iosIconFile(bucket, mode), size: 1024, svg: Buffer.from(svg, 'utf8'), treatment: 'square' });
   targets.push({ file: 'mobile/Chela/Assets.xcassets/' + iosAltIconFile(bucket, mode), size: 1024, svg: Buffer.from(svg, 'utf8'), treatment: 'square' });
+  // The Android launcher's art, the same opaque square: an adaptive icon
+  // (artwork.mjs androidAdaptive) draws it into the launcher's visible 72 dp,
+  // which is 288 px at the densest screen Android names (xxxhdpi), so one
+  // density-free file serves every screen without upscaling.
+  targets.push({ file: androidIconFile(bucket, mode), size: 288, svg: Buffer.from(svg, 'utf8'), treatment: 'square' });
 }
 
 function fail(message) {

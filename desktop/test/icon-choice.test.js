@@ -2,7 +2,7 @@
 //
 // What this holds, one claim per test:
 //
-//   1. the spec offers the icon on the desktop and states why the phone has none,
+//   1. the spec offers the icon on the desktop and Android and states why the iPhone has none,
 //      so "absent" cannot be mistaken for "unfinished";
 //   2. the resolution lives in ONE call (bucketForChoice, core/app-icons.js) and
 //      the window, the Dock and the tray glyph all read that one answer;
@@ -37,11 +37,11 @@ const page = read(REPO, 'core', 'ui', 'settings.js');
 const html = read(REPO, 'core', 'ui', 'settings.html');
 const spec = JSON.parse(read(REPO, 'core', 'spec', 'settings.json'));
 
-test('the spec offers the icon on the desktop, with a reason for the phone', () => {
+test('the spec offers the icon on the desktop and Android, with a reason for the iPhone', () => {
   const entry = spec.settings.find((s) => s.id === 'appIcon');
   assert.ok(entry, 'the spec does not declare an appIcon setting');
   assert.equal(entry.tab, 'behaviour');
-  assert.deepEqual(entry.clients, ['desktop']);
+  assert.deepEqual(entry.clients, ['desktop', 'android']);
   assert.ok(entry.absent && entry.absent.ios, 'the phone is left without a stated reason, so absent reads as unfinished');
 });
 

@@ -92,6 +92,19 @@ test('the generated spec matches this module, and every sample is chosen as it s
   }
 });
 
+test('the spec carries the auto choice and the colour that stands for each bucket, as the desktop hands them over', async () => {
+  // A phone hands the Settings picker these, and cannot run accentFor, so the
+  // spec has to carry exactly what the desktop state does.
+  const { AUTO, accentFor, androidIconName } = await import('../app-icons.js');
+  const s = spec();
+  assert.equal(s.auto, AUTO);
+  assert.deepEqual(s.buckets.map((b) => b.accent), BUCKETS.map(accentFor));
+  for (const b of BUCKETS) assert.equal(bucketFor(accentFor(b)).id, b.id, b.id + ' does not stand for itself');
+  assert.equal(androidIconName(PRIMARY, 'dark'), 'app_icon_' + PRIMARY.id + '_dark');
+  assert.equal(androidIconName(BUCKETS.at(-1), undefined), 'app_icon_neutral_dark');
+  for (const b of BUCKETS) for (const mode of ['light', 'dark']) assert.match(androidIconName(b, mode), /^[a-z][a-z0-9_]*$/, 'not an Android resource name');
+});
+
 test('every theme the Control UI checkout declares lands on a bucket near its own hue', (t) => {
   // No theme is named here or in the module: this only checks the rule against
   // whatever the checkout has today, so a theme added upstream is covered too.

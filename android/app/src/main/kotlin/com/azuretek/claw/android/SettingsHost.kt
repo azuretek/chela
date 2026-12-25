@@ -36,6 +36,7 @@ class SettingsHost(
     private val product: String,
     private val build: String,
     private val actions: Actions,
+    private val icons: AppIconHost,
     /** The push row for the active gateway ([PushStatus]), composed by the host the way the iPhone's is. */
     private val push: () -> JSONObject? = { null },
 ) {
@@ -201,6 +202,16 @@ class SettingsHost(
                 reply(id, state())
             }
 
+            // One preference per call, the page's commitSetting. The icon choice is the one
+            // this client stores; it is normalised on the way in, so a value the spec does
+            // not offer reads as auto, and the launcher follows it as the app leaves the
+            // screen (AppIconHost.leaving).
+            "saveSettings" -> {
+                val patch = args.optJSONObject(0) ?: JSONObject()
+                if (patch.has("appIcon")) icons.choice = patch.optString("appIcon", icons.icons.auto)
+                reply(id, state())
+            }
+
             "closeSettings" -> {
                 actions.close()
                 reply(id, JSONObject.NULL)
@@ -278,7 +289,10 @@ class SettingsHost(
                     .put("phase", connection.phase.name.lowercase())
                     .put("error", JSONObject.NULL),
             )
-            .put("settings", JSONObject().put("promptMetadata", store.config.promptMetadata))
+            .put("settings", JSONObject().put("promptMetadata", store.config.promptMetadata).put("appIcon", icons.choice))
+            // The list the icon choice is picked from, the desktop's iconChoices, from the
+            // bundled spec, because the page cannot import core/app-icons.js.
+            .put("iconChoices", icons.choices())
             // Read only by the Certificates tab, which this client does not have; sent because
             // the page reads it unconditionally while drawing that panel.
             .put("trustedCerts", JSONObject(store.config.trustedCerts))
