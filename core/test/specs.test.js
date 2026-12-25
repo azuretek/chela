@@ -94,6 +94,7 @@ const ANDROID_BUNDLED = {
   'reconnect-resume-shim.json': 'holds the injected script that strips the reconnect marker from a chat.send',
   'outbox-reconcile.json': 'holds the injected script that settles a queued message stuck on a live connection',
   'progress.json': 'read at runtime for the loading bar milestones and curve the cover is pushed',
+  'prompt-metadata.json': 'holds the injected hook that puts the client-context block on every chat.send, and the rules the block is rendered by',
   'notices.json': 'read at runtime for the notice tones and the rank the bar is ordered by',
   'banner.json': 'read at runtime for the controls, words and icons the shared banner and sweep pages are handed',
   'bootstrap-health.json': 'read at runtime for the crash-loop threshold and the stages a boot marker carries',

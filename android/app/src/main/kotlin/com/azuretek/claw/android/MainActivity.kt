@@ -123,6 +123,8 @@ class MainActivity : Activity() {
         connectionState = ConnectionState(connection) { settings?.host?.emit("state") }
         store.onChange = {
             settings?.host?.emit("state")
+            // The Behaviour tab's switch reaches the live page at once, not at the next load.
+            session?.followPromptMetadata()
             // The page follows the list: the active gateway removed, its address edited or
             // its credential cleared changes what can be shown. Switching gateways is still
             // a Connect, because only a Connect moves the active pointer.

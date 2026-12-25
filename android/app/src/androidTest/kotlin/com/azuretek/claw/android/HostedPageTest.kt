@@ -12,9 +12,10 @@ import org.junit.runner.RunWith
 /**
  * The gateway page hosted in full, on a device: the shared scripts are on the page before
  * its own script runs, a chat.send after a reconnect leaves without the marker the
- * gateway refuses, the published frame moves with the app's chrome, the page's own App
- * settings control opens Settings, and coming back to the front asks the page to recheck
- * its socket.
+ * gateway refuses, a chat.send carries this client's context block once the Behaviour
+ * tab's switch is on and not before, the published frame moves with the app's chrome, the
+ * page's own App settings control opens Settings, and coming back to the front asks the
+ * page to recheck its socket.
  *
  * The script names come from the specs the app bundles, read through the same loader the
  * app uses, so a renamed global fails here rather than passing on a stale string.
@@ -73,6 +74,57 @@ class HostedPageTest {
                 assertEquals("the rest of the send is untouched", "hello", params.getString("message"))
                 val other = JSONObject(gateway.frames.first { f -> f.contains("other-1") })
                 assertTrue("a frame that is not a chat.send is left alone", other.getJSONObject("params").has(reserved))
+            }
+        }
+    }
+
+    @Test
+    fun aChatSendCarriesThisClientsContextOnceTheBehaviourSwitchIsOn() {
+        val prompt = PromptMetadata(JSONObject(BundledSpec.text(assets, PromptMetadata.SPEC)))
+        FakeGateway(payloadAttribute = marker, openSocket = true).use { gateway ->
+            gateway.socketAnswer = FakeGateway.SocketAnswer.ACCEPT
+            Launch.gateway(gateway.url, "hosted-token").use { scenario ->
+                signedIn(gateway, scenario)
+                // Sent through the page's own socket, so the frame passes every hook the page carries.
+                fun sent(id: String, message: String): String {
+                    val send = "window.__socket.send(JSON.stringify({ type: 'req', id: " + JsonText.quote(id) +
+                        ", method: 'chat.send', params: { sessionKey: 'main', message: " + JsonText.quote(message) + " } })); true"
+                    assertEquals("true", Launch.evaluate(scenario, { it.session!!.gatewayView }, send))
+                    Launch.waitFor("the frame " + id + " to reach the gateway", 10_000) { gateway.frames.any { f -> f.contains(JsonText.quote(id)) } }
+                    return JSONObject(gateway.frames.first { f -> f.contains(JsonText.quote(id)) }).getJSONObject("params").getString("message")
+                }
+                assertFalse("off until the reader turns it on", Launch.onMain(scenario) { it.store.config.promptMetadata })
+                assertEquals("with the switch off the prompt leaves as it was typed", "hello", sent("ctx-off", "hello"))
+
+                // The switch is the shared Settings page's own, on this client's Behaviour tab.
+                val settings = { script: String -> Launch.evaluate(scenario, { it.settings!!.view }, script) }
+                Launch.onMain(scenario) { it.openSettings(tab = null) }
+                Launch.waitFor("Settings over the page", 15_000) { Launch.onMain(scenario) { it.settings != null } }
+                // The tab button is in the markup before the page has its first state, and a
+                // press then does nothing, so the press is repeated until the panel opens: it
+                // opens only once the surface this host hands over grants the tab.
+                Launch.waitFor("the Behaviour tab to open on its panel", 15_000) {
+                    settings("document.getElementById('tab-behaviour').click(); !document.getElementById('panel-behaviour').hidden") == "true"
+                }
+                assertEquals("the switch starts off", "false", settings("document.getElementById('promptMetadata').checked"))
+                settings("document.getElementById('promptMetadata').click(); true")
+                Launch.waitFor("the switch to be stored", 10_000) { Launch.onMain(scenario) { it.store.config.promptMetadata } }
+                settings("document.getElementById('close').click(); true")
+                Launch.waitFor("Settings to close onto the page", 10_000) { Launch.onMain(scenario) { it.settings == null } }
+
+                // The same live page, not a reload: the hook re-reads its configuration per send.
+                val block = Launch.onMain(scenario) { it.session!!.promptBlock }
+                assertTrue(block, block.startsWith(prompt.header() + "\n"))
+                assertTrue(block, block.contains("\nclient: " + Naming.product(assets) + " (" + Naming.client(assets) + ")"))
+                assertTrue(block, block.contains("\nos: Android "))
+                assertFalse("a phone reports no OS account", block.contains("\nuser: "))
+                assertEquals("the block, a blank line, then the words", block + "\n\nhello", sent("ctx-on", "hello"))
+                assertEquals("a slash command stays a command", "/status", sent("ctx-command", "/status"))
+                assertEquals("the page was not reloaded to get there", 1, gateway.reports.count { it.has("auth") })
+
+                // And off again, from the store the switch writes.
+                Launch.onMain(scenario) { it.store.setPromptMetadata(false) }
+                assertEquals("hello again", sent("ctx-off-again", "hello again"))
             }
         }
     }

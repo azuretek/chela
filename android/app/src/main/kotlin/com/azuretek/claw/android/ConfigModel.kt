@@ -42,9 +42,10 @@ data class Gateway(val id: String, val label: String, val url: String) {
  * The whole stored config: the shape core/config-model.js and the iPhone's ConfigModel
  * share. Only the persistence is this client's ([GatewayStore]).
  *
- * `promptMetadata` and `autoUpdate` are carried because the shape is shared; this client
- * surfaces neither yet (core/spec/settings.json says why), and a config written here
- * stays readable by the same rules as the other clients'.
+ * `promptMetadata` is the Behaviour tab's switch, read by the client-context hook
+ * ([PromptMetadata]); `autoUpdate` is carried because the shape is shared and this client
+ * does not surface it (core/spec/settings.json says why), so a config written here stays
+ * readable by the same rules as the other clients'.
  */
 data class Config(
     val gateways: List<Gateway>,

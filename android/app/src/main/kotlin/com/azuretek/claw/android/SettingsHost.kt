@@ -202,13 +202,16 @@ class SettingsHost(
                 reply(id, state())
             }
 
-            // One preference per call, the page's commitSetting. The icon choice is the one
-            // this client stores; it is normalised on the way in, so a value the spec does
-            // not offer reads as auto, and the launcher follows it as the app leaves the
-            // screen (AppIconHost.leaving).
+            // One preference per call, the page's commitSetting, and only the two this client
+            // shows. The icon choice is normalised on the way in, so a value the spec does not
+            // offer reads as auto, and the launcher follows it as the app leaves the screen
+            // (AppIconHost.leaving). The context switch is read defensively, as the iPhone
+            // reads it, and the gateway page follows it at once (followPromptMetadata).
             "saveSettings" -> {
                 val patch = args.optJSONObject(0) ?: JSONObject()
                 if (patch.has("appIcon")) icons.choice = patch.optString("appIcon", icons.icons.auto)
+                val promptMetadata = patch.opt("promptMetadata")
+                if (promptMetadata is Boolean) store.setPromptMetadata(promptMetadata)
                 reply(id, state())
             }
 
