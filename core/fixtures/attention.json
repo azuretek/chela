@@ -1,0 +1,41 @@
+{
+  "_comment": "The five per-session attention rules (issue 212) as a shell can observe them. presentation mirrors the Gateway's own cases (nucleo src/shared/attention-rules.test-fixtures.ts): view is what the page reports with push.presence.set (absent for a device with no page), about is the session the alert is about (null for an alert about no one session), outcome is how the alert reaches someone, system is whether a system notification is shown, and clears is whether that report removes the session's delivered notifications. threads names each notice's thread and whether it is time-sensitive, including a notice from an older Gateway that sends neither field. replacing is a run of arrivals and what is left on screen; clearing is a set of delivered notifications, a presence report, and what is left. Each case names the rule it holds, and every shell proves every rule against these cases (core/spec/platforms.json, attention#<rule>).",
+  "rules": [
+    { "id": "viewing-latest", "rule": 1, "what": "Viewing that session, at the latest message: no notification of any kind." },
+    { "id": "viewing-scrolled-up", "rule": 2, "what": "Viewing that session, scrolled up: no notification; the Control UI's New reply pill jumps to it." },
+    { "id": "other-session", "rule": 3, "what": "In the app, on a different session: the Control UI's in-app banner, and no system notification." },
+    { "id": "not-in-front", "rule": 4, "what": "App not in front, hidden, or the phone locked: a system notification." },
+    { "id": "housekeeping", "rule": 5, "what": "One thread per session, a new alert replacing the previous one; a session's delivered notifications cleared once it is viewed; approvals and questions time-sensitive, replies not." }
+  ],
+  "presentation": [
+    { "rule": 1, "name": "viewing that session at its latest message", "view": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "about": "agent:main:dashboard:session-a", "outcome": "none", "system": false, "clears": true },
+    { "rule": 1, "name": "viewing that session, at-latest not reported", "view": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": null }, "about": "agent:main:dashboard:session-a", "outcome": "none", "system": false, "clears": true },
+    { "rule": 2, "name": "viewing that session scrolled up", "view": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": false }, "about": "agent:main:dashboard:session-a", "outcome": "pill", "system": false, "clears": true },
+    { "rule": 3, "name": "in the app on a different session", "view": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "about": "agent:main:dashboard:session-b", "outcome": "banner", "system": false, "clears": false },
+    { "rule": 3, "name": "in the app on a page that is not a session", "view": { "visible": true, "sessionKey": null, "atLatest": null }, "about": "agent:main:dashboard:session-b", "outcome": "banner", "system": false, "clears": false },
+    { "rule": 3, "name": "in the app, about no one session", "view": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "about": null, "outcome": "banner", "system": false, "clears": false },
+    { "rule": 4, "name": "app not in front, on that very session", "view": { "visible": false, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "about": "agent:main:dashboard:session-a", "outcome": "system", "system": true, "clears": false },
+    { "rule": 4, "name": "app not in front, on another session", "view": { "visible": false, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "about": "agent:main:dashboard:session-b", "outcome": "system", "system": true, "clears": false },
+    { "rule": 4, "name": "no page open at all", "view": null, "about": "agent:main:dashboard:session-b", "outcome": "system", "system": true, "clears": false }
+  ],
+  "threads": [
+    { "rule": 5, "name": "an approval names its session's thread and is time-sensitive", "notice": { "category": "approval-requested", "sessionKey": "agent:main:dashboard:session-a", "thread": "agent:main:dashboard:session-a", "interruption": "time-sensitive" }, "thread": "agent:main:dashboard:session-a", "timeSensitive": true },
+    { "rule": 5, "name": "a question is time-sensitive", "notice": { "category": "agent-question", "sessionKey": "agent:main:dashboard:session-a", "thread": "agent:main:dashboard:session-a", "interruption": "time-sensitive" }, "thread": "agent:main:dashboard:session-a", "timeSensitive": true },
+    { "rule": 5, "name": "a reply is not time-sensitive", "notice": { "category": "agent-finished", "sessionKey": "agent:main:dashboard:session-b", "thread": "agent:main:dashboard:session-b", "interruption": "active" }, "thread": "agent:main:dashboard:session-b", "timeSensitive": false },
+    { "rule": 5, "name": "an alert about no one session is threaded by its category", "notice": { "category": "human-mentioned", "sessionKey": null, "thread": "human-mentioned", "interruption": "active" }, "thread": "human-mentioned", "timeSensitive": false },
+    { "rule": 5, "name": "an older Gateway's approval: threaded by its session, time-sensitive by its category", "notice": { "category": "approval-requested", "sessionKey": "agent:main:dashboard:session-a", "thread": null, "interruption": null }, "thread": "agent:main:dashboard:session-a", "timeSensitive": true },
+    { "rule": 5, "name": "an older Gateway's reply without a session: threaded by its category", "notice": { "category": "agent-finished", "sessionKey": null, "thread": null, "interruption": null }, "thread": "agent-finished", "timeSensitive": false }
+  ],
+  "replacing": [
+    { "rule": 5, "name": "a second alert for a session replaces the first", "arrivals": [{ "id": "n1", "thread": "agent:main:dashboard:session-a" }, { "id": "n2", "thread": "agent:main:dashboard:session-a" }], "shown": ["n2"] },
+    { "rule": 5, "name": "alerts for two sessions both stay", "arrivals": [{ "id": "n1", "thread": "agent:main:dashboard:session-a" }, { "id": "n2", "thread": "agent:main:dashboard:session-b" }], "shown": ["n1", "n2"] },
+    { "rule": 5, "name": "a later alert replaces only its own session's", "arrivals": [{ "id": "n1", "thread": "agent:main:dashboard:session-a" }, { "id": "n2", "thread": "agent:main:dashboard:session-b" }, { "id": "n3", "thread": "agent:main:dashboard:session-a" }], "shown": ["n2", "n3"] }
+  ],
+  "clearing": [
+    { "rule": 1, "name": "viewing a session at its latest message clears that session only", "delivered": [{ "id": "n1", "thread": "agent:main:dashboard:session-a" }, { "id": "n2", "thread": "agent:main:dashboard:session-b" }], "report": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "remaining": ["n2"] },
+    { "rule": 2, "name": "viewing a session scrolled up clears it too", "delivered": [{ "id": "n1", "thread": "agent:main:dashboard:session-a" }, { "id": "n2", "thread": "agent:main:dashboard:session-b" }], "report": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": false }, "remaining": ["n2"] },
+    { "rule": 3, "name": "a page that is not a session clears nothing", "delivered": [{ "id": "n1", "thread": "agent:main:dashboard:session-a" }, { "id": "n2", "thread": "agent:main:dashboard:session-b" }], "report": { "visible": true, "sessionKey": null, "atLatest": null }, "remaining": ["n1", "n2"] },
+    { "rule": 3, "name": "viewing a session leaves an alert about no one session", "delivered": [{ "id": "n1", "thread": "human-mentioned" }], "report": { "visible": true, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "remaining": ["n1"] },
+    { "rule": 4, "name": "a page that is not in front clears nothing, even on that session", "delivered": [{ "id": "n1", "thread": "agent:main:dashboard:session-a" }], "report": { "visible": false, "sessionKey": "agent:main:dashboard:session-a", "atLatest": true }, "remaining": ["n1"] }
+  ]
+}

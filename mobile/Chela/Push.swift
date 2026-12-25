@@ -116,7 +116,9 @@ final class Push: NSObject {
     /// What the page registers with the gateway: the push token, the platform and
     /// the key, or nil when push cannot work here (no Firebase config, notifications
     /// not allowed, or no token within the wait). Asks for permission the first time.
-    func registration() async -> [String: String]? {
+    /// It names the notices beyond alerts this phone handles (`accepts`) only once
+    /// `Attention.acceptsClear` is on, which it is not yet.
+    func registration() async -> [String: Any]? {
         guard configured else { return nil }
         let center = UNUserNotificationCenter.current()
         if await center.notificationSettings().authorizationStatus == .notDetermined {
@@ -136,7 +138,9 @@ final class Push: NSObject {
             changed.send()
         }
         guard let key else { return nil }
-        return ["token": token, "platform": "ios", "key": key]
+        var registration: [String: Any] = ["token": token, "platform": "ios", "key": key]
+        if Attention.acceptsClear { registration["accepts"] = ["clear"] }
+        return registration
     }
 
     fileprivate func receive(_ value: String?) {
@@ -201,14 +205,15 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Push.shared.apnsToken(deviceToken)
     }
 
-    /// Nothing is shown while the app is in front: the page on screen is the
-    /// notification, and the gateway sends none to a device it holds open.
+    /// Nothing is shown while the app is in front (issue 212, rules 1 to 3): the
+    /// page on screen is the notice, as the Control UI's banner or its New reply
+    /// pill, and the gateway sends none to a device it holds open.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let active = await MainActor.run { UIApplication.shared.applicationState == .active }
-        return active ? [] : [.banner, .list, .sound]
+        return Attention.showsSystemNotification(appInFront: active) ? [.banner, .list, .sound] : []
     }
 
     /// A tap opens the app straight onto the item that raised the notification.

@@ -77,7 +77,7 @@ test('a page request is narrowed to bounded strings, and refused without an id o
   assert.equal(long.silent, false, 'only a real true is silent');
   assert.deepEqual(
     normalizeRequest({ id: 'n2-b', title: 'Example agent needs approval · Media cleanup', body: { not: 'a string' }, tag: 7 }),
-    { id: 'n2-b', title: 'Example agent needs approval · Media cleanup', body: '', tag: '', silent: false },
+    { id: 'n2-b', title: 'Example agent needs approval · Media cleanup', body: '', tag: '', silent: false, requireInteraction: false },
   );
 });
 
@@ -207,7 +207,7 @@ test('the shim replaces Notification and hands each one to the bridge, keeping t
   assert.deepEqual(n.data, { path: '/chat?session=notes' });
   assert.equal(shown.length, 1);
   assert.match(shown[0].id, /^[A-Za-z0-9_-]{1,64}$/, 'an id main accepts');
-  assert.deepEqual({ ...shown[0], id: undefined }, { id: undefined, title: 'Example agent replied · Notes', body: 'Done.', tag: 'reply:1', silent: false });
+  assert.deepEqual({ ...shown[0], id: undefined }, { id: undefined, title: 'Example agent replied · Notes', body: 'Done.', tag: 'reply:1', silent: false, requireInteraction: false });
   assert.ok(!JSON.stringify(shown[0]).includes('/chat'), 'the path never crosses to main');
 });
 

@@ -37,6 +37,10 @@ function inventory() {
   return JSON.parse(JSON.stringify(raw).split('<package>').join(dir));
 }
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// A behaviour whose file lists its own rules (a top-level `rules` array, as
+// core/fixtures/attention.json does) is proven rule by rule: its entries are named
+// <file>#<rule id>, and every other entry is named after its file alone.
+const fileOf = (id) => id.split('#')[0];
 
 function walk(rel) {
   if (!exists(rel)) return [];
@@ -108,8 +112,9 @@ test('every shared spec and fixture is in the inventory, and every entry is on d
   const doc = inventory();
   const disk = shared();
   assert.ok(disk.size >= 30, 'the scan sees the shared files: ' + disk.size);
-  for (const id of disk.keys()) assert.ok(doc.behaviours[id], id + ' is a shared spec or fixture with no entry in ' + INVENTORY_FILE);
-  for (const id of Object.keys(doc.behaviours)) assert.ok(disk.has(id), INVENTORY_FILE + ' lists ' + id + ', which is neither in core/spec nor in core/fixtures');
+  const listed = Object.keys(doc.behaviours);
+  for (const id of disk.keys()) assert.ok(listed.some((key) => fileOf(key) === id), id + ' is a shared spec or fixture with no entry in ' + INVENTORY_FILE);
+  for (const id of listed) assert.ok(disk.has(fileOf(id)), INVENTORY_FILE + ' lists ' + id + ', which is neither in core/spec nor in core/fixtures');
   for (const [id, b] of Object.entries(doc.behaviours)) {
     assert.equal(typeof b.what, 'string', id + ' says what the behaviour is');
     for (const key of Object.keys(b)) assert.ok(key === 'what' || PLATFORMS.includes(key), id + ' carries an unknown key ' + key);
@@ -183,7 +188,7 @@ test('an equivalent proof names what it substitutes, and an equal one loads the 
   const doc = inventory();
   const disk = shared();
   for (const [id, b] of Object.entries(doc.behaviours)) {
-    const own = new Set(Object.values(disk.get(id) || {}));
+    const own = new Set(Object.values(disk.get(fileOf(id)) || {}));
     for (const platform of PLATFORMS) {
       for (const proof of proofsOf(b, platform)) {
         const where = id + ' on ' + platform + ' (' + proof.file + ' ' + proof.test + ')';
@@ -203,7 +208,7 @@ test('a gap is closed the moment a test on its platform reads the behaviour\'s f
   const doc = inventory();
   const disk = shared();
   for (const g of doc.gaps) {
-    const files = Object.values(disk.get(g.behaviour) || {});
+    const files = Object.values(disk.get(fileOf(g.behaviour)) || {});
     const known = new Set((g.partial || []).map((p) => p.file));
     for (const p of g.partial || []) {
       assert.ok(exists(p.file), g.behaviour + ' on ' + g.platform + ': the partial test ' + p.file + ' does not exist');
@@ -216,6 +221,31 @@ test('a gap is closed the moment a test on its platform reads the behaviour\'s f
       assert.ok(!files.some((f) => names(text, f)), file + ' reads ' + files.join(' or ') + ', so ' + g.behaviour + ' on ' + g.platform + ' may have a proof now: list it in ' + INVENTORY_FILE + ' and take the gap off, or list the file as partial with why');
     }
   }
+});
+
+test('a behaviour that lists its rules is proven rule by rule, and every rule it lists has an entry', () => {
+  const doc = inventory();
+  const disk = shared();
+  let ruled = 0;
+  for (const [id, files] of disk) {
+    const rules = Object.values(files).flatMap((file) => {
+      const value = JSON.parse(read(file)).rules;
+      return Array.isArray(value) ? value : [];
+    });
+    const keys = Object.keys(doc.behaviours).filter((key) => fileOf(key) === id);
+    if (rules.length === 0) {
+      assert.deepEqual(keys, [id], id + ' lists no rules, so it has one entry named after its file');
+      continue;
+    }
+    ruled++;
+    const wanted = rules.map((r) => {
+      assert.equal(typeof r.id, 'string', id + ': every rule has an id');
+      assert.equal(typeof r.what, 'string', id + '#' + r.id + ' says what the rule is');
+      return id + '#' + r.id;
+    });
+    assert.deepEqual(keys.slice().sort(), wanted.slice().sort(), id + ' lists rules ' + wanted.join(', ') + ' and the inventory names ' + keys.join(', ') + ': each rule is one entry, and a rule without one is unproven');
+  }
+  assert.ok(ruled > 0, 'the scan sees a behaviour that lists its rules');
 });
 
 // A Held by line: `path` "test title" for a node test, `path` `name` for a Swift

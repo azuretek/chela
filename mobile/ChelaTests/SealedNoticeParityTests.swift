@@ -34,6 +34,8 @@ final class SealedNoticeParityTests: XCTestCase {
         let tag: String
         let path: String
         let sessionKey: String?
+        let thread: String?
+        let interruption: String?
     }
 
     private struct Refused: Decodable {
@@ -55,7 +57,11 @@ final class SealedNoticeParityTests: XCTestCase {
             XCTAssertEqual(opened.tag, testCase.notice.tag, testCase.name)
             XCTAssertEqual(opened.path, testCase.notice.path, testCase.name)
             XCTAssertEqual(opened.sessionKey, testCase.notice.sessionKey, testCase.name)
+            XCTAssertEqual(opened.thread, testCase.notice.thread, testCase.name)
+            XCTAssertEqual(opened.interruption, testCase.notice.interruption, testCase.name)
         }
+        XCTAssertTrue(fixture.cases.contains { $0.notice.thread != nil }, "expected a case naming its thread")
+        XCTAssertTrue(fixture.cases.contains { $0.notice.thread == nil }, "expected an older gateway's case, which names none")
     }
 
     func testEachCaseIsShownWithASubtitleOnlyWhenItCarriesOne() throws {
@@ -69,7 +75,10 @@ final class SealedNoticeParityTests: XCTestCase {
             XCTAssertEqual(content.title, testCase.notice.title, testCase.name)
             XCTAssertEqual(content.subtitle, testCase.notice.subtitle ?? "", testCase.name)
             XCTAssertEqual(content.body, testCase.notice.body, testCase.name)
-            XCTAssertEqual(content.threadIdentifier, testCase.notice.sessionKey ?? testCase.notice.category, testCase.name)
+            XCTAssertEqual(content.threadIdentifier, testCase.notice.thread ?? testCase.notice.sessionKey ?? testCase.notice.category, testCase.name)
+            let blocking = testCase.notice.interruption.map { $0 == "time-sensitive" }
+                ?? ["approval-requested", "agent-question"].contains(testCase.notice.category)
+            XCTAssertEqual(content.interruptionLevel, blocking ? .timeSensitive : .active, testCase.name)
             XCTAssertEqual(content.userInfo["path"] as? String, testCase.notice.path, testCase.name)
             XCTAssertEqual(content.userInfo["tag"] as? String, testCase.notice.tag, testCase.name)
         }
@@ -81,7 +90,8 @@ final class SealedNoticeParityTests: XCTestCase {
         for subtitle in [nil, ""] as [String?] {
             let notice = SealedNotice(
                 v: 1, category: "agent-finished", title: "Garden notes", subtitle: subtitle,
-                body: "Reply ready", tag: "openclaw-agent-finished-run-1", path: "chat/ivy/garden", sessionKey: nil
+                body: "Reply ready", tag: "openclaw-agent-finished-run-1", path: "chat/ivy/garden", sessionKey: nil,
+                thread: nil, interruption: nil
             )
             let content = UNMutableNotificationContent()
             content.subtitle = "from the relay"

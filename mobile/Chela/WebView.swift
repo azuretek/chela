@@ -729,6 +729,18 @@ struct WebView: UIViewRepresentable {
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
+        // Per-session attention (issue 212): the page's own presence report, read
+        // off its socket by the shared observer, clears a viewed session's
+        // delivered notifications. At document START, before the page opens its socket.
+        if !AttentionBridge.script.isEmpty {
+            scripts.add(AttentionBridge(), contentWorld: .page, name: AttentionBridge.messageName)
+            scripts.addUserScript(WKUserScript(
+                source: AttentionBridge.script,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true,
+                in: .page
+            ))
+        }
         // The gateway token, handed to the Control UI the way the page itself
         // expects it: `window.__OPENCLAW_NATIVE_CONTROL_AUTH__`, set at document
         // START, before the page reads it during boot and before it opens its
@@ -817,6 +829,8 @@ struct WebView: UIViewRepresentable {
             .removeScriptMessageHandler(forName: DeviceIdentityBridge.messageName)
         webView.configuration.userContentController
             .removeScriptMessageHandler(forName: PushBridge.messageName, contentWorld: .page)
+        webView.configuration.userContentController
+            .removeScriptMessageHandler(forName: AttentionBridge.messageName, contentWorld: .page)
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {

@@ -24,6 +24,12 @@ struct SealedNotice: Decodable, Equatable, Sendable {
     /// A Control UI path without a leading slash, naming the exact item.
     let path: String
     let sessionKey: String?
+    /// The alert's thread: its session, or its category for an alert about no one
+    /// session. Added within version 1; an older gateway sends none.
+    let thread: String?
+    /// `time-sensitive` for an approval or a question, `active` otherwise. Added
+    /// within version 1; an older gateway sends none.
+    let interruption: String?
 
     /// The notice inside `sealed`, or nil when it does not open with `key`: a
     /// wrong key, a tampered or truncated message, or a version this build does
@@ -42,15 +48,29 @@ struct SealedNotice: Decodable, Equatable, Sendable {
     /// Shows this notice in `content`, the relay's placeholder alert: its title,
     /// its subtitle when it carries a non-empty one (otherwise the subtitle is left
     /// as it was, which is what a notice from an older gateway has always done),
-    /// its body, one thread per session, and the path a tap opens.
+    /// its body, one thread per session, how strongly it interrupts, and the path a
+    /// tap opens.
     func show(in content: UNMutableNotificationContent) {
         content.title = title
         if let subtitle, !subtitle.isEmpty { content.subtitle = subtitle }
         content.body = body
-        // One thread per session, so a phone groups a session's alerts together.
-        content.threadIdentifier = sessionKey ?? category
+        // One thread per session (issue 212, rule 5): the extension replaces an
+        // earlier alert in it, and the app clears it once the session is viewed.
+        content.threadIdentifier = threadIdentifier
+        // Approvals and questions block work, so they break through a Focus.
+        content.interruptionLevel = timeSensitive ? .timeSensitive : .active
         content.userInfo["path"] = path
         content.userInfo["tag"] = tag
+    }
+
+    /// The thread this notice belongs to (`Attention.thread`).
+    var threadIdentifier: String {
+        Attention.thread(named: thread, sessionKey: sessionKey, category: category)
+    }
+
+    /// Whether this notice is time-sensitive (`Attention.isTimeSensitive`).
+    var timeSensitive: Bool {
+        Attention.isTimeSensitive(interruption: interruption, category: category)
     }
 
     static func base64url(_ text: String) -> Data? {

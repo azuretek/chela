@@ -209,7 +209,7 @@ if (!isLocalPage) {
       const r = request || {};
       ipcRenderer.send('attention:show', {
         id: String(r.id || ''), title: String(r.title || ''), body: String(r.body || ''),
-        tag: String(r.tag || ''), silent: r.silent === true,
+        tag: String(r.tag || ''), silent: r.silent === true, requireInteraction: r.requireInteraction === true,
       });
     },
     close: (id) => { ipcRenderer.send('attention:close', String(id || '')); },
