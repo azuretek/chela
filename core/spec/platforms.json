@@ -352,6 +352,25 @@
             "core/fixtures/appearance.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AppearanceParityTest.kt",
+          "test": "pageColorSchemeReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/appearance.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the web view context configuration a surface is made in, for the iPhone's overrideUserInterfaceStyle; proven on a device by the prefers-color-scheme Settings reports over a gateway page that resolved dark, then light",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "settingsIsDrawnInTheAppearanceThePageResolved",
+          "loads": [
+            "core/fixtures/appearance.json"
+          ]
+        }
       ]
     },
     "banner": {
@@ -938,6 +957,16 @@
             "core/spec/naming.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/NamingParityTest.kt",
+          "test": "theProductNameMirrorsTheSpec",
+          "loads": [
+            "core/spec/naming.json"
+          ]
+        }
       ]
     },
     "native-control-auth": {
@@ -1266,6 +1295,29 @@
             "core/spec/quips.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/QuipsParityTest.kt",
+          "test": "theQuipAtWrapsBothWaysLikeTheJS",
+          "loads": [
+            "core/spec/quips.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a gateway served from inside the instrumented test whose session never opens, holding the cover up, for a slow real gateway; the line the shared loading page draws is read off the page, for the iPhone's pushed value",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "theLineUnderTheBarIsOneOfTheSpecsQuips",
+          "loads": [
+            "core/spec/quips.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/Quips.kt",
+            "symbol": "Quips"
+          }
+        }
       ]
     },
     "reconnect-resume-shim": {
@@ -1393,6 +1445,29 @@
             "core/spec/render-ready.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/RenderReadyParityTest.kt",
+          "test": "theProbeIsReadAndWaitsForAPaint",
+          "loads": [
+            "core/spec/render-ready.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a gateway served from inside the instrumented test, once with markup and once with none, for a real Control UI; the reason the cover lifted is read off the session, for the iPhone's PageCover.lastLift",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "theCoverWaitsForThePagesFirstPaint",
+          "loads": [
+            "core/spec/render-ready.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/RenderReady.kt",
+            "symbol": "RenderReady"
+          }
+        }
       ]
     },
     "settings": {
@@ -1509,6 +1584,16 @@
             "core/fixtures/updates.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/UpdatePolicyParityTest.kt",
+          "test": "policyReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/updates.json"
+          ]
+        }
       ]
     },
     "upstream-reference": {
@@ -1530,6 +1615,25 @@
           "test": "testTheBundleCarriesNoPinForAboutToFallBackOn",
           "loads": [
             "core/spec/upstream-reference.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AboutHostTest.kt",
+          "test": "theApkCarriesNoPinForAboutToFallBackOn",
+          "loads": [
+            "core/spec/upstream-reference.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a gateway served from inside the instrumented test that publishes its identity, for a live gateway; About's rows are read off the page",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "aboutNamesTheGatewayReadLiveOffItsPage",
+          "loads": [
+            "core/spec/client-identity.json"
           ]
         }
       ]
@@ -1638,52 +1742,10 @@
       "why": "Android hosts the gateway page and Settings, but has no themed icon switching: a launcher icon is switched through activity aliases, which is its own host and command (queued as androidParity in core/spec/settings.json)."
     },
     {
-      "behaviour": "appearance",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but does not read its colour scheme yet, so its own surfaces do not follow the page's theme."
-    },
-    {
-      "behaviour": "naming",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android reads the spec at runtime (Naming.kt) to name the app and the client, but no test asserts Naming.kt against it.",
-      "partial": [
-        {
-          "file": "android/app/src/test/kotlin/<package>/ReleasesParityTest.kt",
-          "why": "reads naming.json only to name the release assets, never asserts Naming.kt against the spec"
-        }
-      ]
-    },
-    {
       "behaviour": "prompt-metadata",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
       "why": "Android hosts the gateway page, but does not install the client-context hook yet, so its prompts carry no client-context block and Settings has no Behaviour tab for it."
-    },
-    {
-      "behaviour": "quips",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the loading cover, but computes and pushes no lines for it to rotate yet."
-    },
-    {
-      "behaviour": "render-ready",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android lifts the loading cover once the page's session socket has held open for the pairing settle window, not on the shared paint probe yet."
-    },
-    {
-      "behaviour": "updates",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android installs its own updates (#207), but has no test of the update policy fixture."
-    },
-    {
-      "behaviour": "upstream-reference",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About, but About draws no live gateway identity yet, so there is nothing to test against the pin."
     }
   ],
   "ruleGaps": [
