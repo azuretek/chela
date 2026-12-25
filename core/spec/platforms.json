@@ -302,6 +302,17 @@
     },
     "device-identity": {
       "what": "the Control UI's device keypair surviving a reinstall",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "Chromium origin storage in the default session, on disk under a userData directory that a relaunch, an upgrade and a product rename keep, instead of the seed and capture scripts the phone installs over a Keychain copy",
+          "file": "desktop/test/device-identity.test.js",
+          "test": "★ the identity one launch wrote is the one the next launch reads, across a relaunch and a product rename",
+          "loads": [
+            "core/spec/device-identity.json"
+          ]
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -606,6 +617,17 @@
     },
     "push-notice": {
       "what": "a sealed push notice opened to the item a tap goes to",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the Control UI's own local notice through the notifications.local capability, shown by the app (desktop/src/attention.js), instead of a sealed APNs notice opened by a service extension",
+          "file": "desktop/test/push-notice.test.js",
+          "test": "★ every fixture notice the page raises is shown under the app, and a click opens that notice's own item",
+          "loads": [
+            "core/fixtures/push-notice.json"
+          ]
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -646,6 +668,17 @@
     },
     "reconnect-resume-shim": {
       "what": "a chat.send after a reconnect, with the marker the gateway refuses stripped",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the gateway's own strip of the marker for the browser Control UI client, which the desktop stays by handing the page no descriptor, instead of the client-side shim",
+          "file": "desktop/test/reconnect-resume-shim.test.js",
+          "test": "★ a send after a reconnect reaches the gateway from the browser client, with the marker its strip removes",
+          "loads": [
+            "core/spec/reconnect-resume-shim.json"
+          ]
+        }
+      ],
       "ios": [
         {
           "kind": "equal",
@@ -1088,24 +1121,6 @@
       "platform": "ios",
       "issue": "https://github.com/azuretek/chela/issues/208",
       "why": "there is no iOS issue reporter yet, so nothing proves a report carries only the allowlist."
-    },
-    {
-      "behaviour": "device-identity",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "the desktop keeps the identity in Chromium origin storage, which persists across launches, so it needs no seed; no test yet proves the identity survives a relaunch, which is the equivalent."
-    },
-    {
-      "behaviour": "push-notice",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "the desktop receives no push; its notifications are local (notifications.local), and no test yet proves the equivalent, a reply, question or approval raising a notification that opens the exact item."
-    },
-    {
-      "behaviour": "reconnect-resume-shim",
-      "platform": "desktop",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "the spec says the desktop needs no shim because the gateway strips the marker for the browser Control UI connection; no test yet proves a send after a reconnect is accepted on the desktop."
     }
   ],
   "ruleGaps": [
