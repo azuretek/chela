@@ -6,7 +6,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,7 +29,11 @@ test('no spec or page links to OpenClaw', () => {
   assert.deepStrictEqual(offenders, []);
 });
 
-test('the pairing help link goes to Núcleo docs', () => {
+test('the pairing help link opens Chela\'s pairing page on Núcleo\'s site', () => {
   const pairing = readFileSync(path.join(CORE, 'spec', 'pairing.json'), 'utf8');
-  assert.match(pairing, /https:\/\/github\.com\/azuretek\/nucleo\/blob\/main\/docs\/web\/control-ui\/connect-and-pair\.md#device-pairing-first-connection/u);
+  assert.match(pairing, /https:\/\/nucleo\.azuretek\.com\/chela\/pairing\b/u);
+});
+
+test('the pairing page the link opens exists', () => {
+  assert.ok(existsSync(path.join(CORE, '..', 'docs', 'site', 'pairing.md')));
 });
