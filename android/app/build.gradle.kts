@@ -85,8 +85,13 @@ android {
 // assertion with nothing to hold.
 val androidSpecs = listOf(
     "client-identity.json", // the identity script, installed at document start by ClientIdentity.kt
+    "device-identity.json", // the device keypair's seed and capture scripts, installed by GatewaySession
     "feed.json",       // the releases feed path and the release notes path, read by Releases.kt
+    "gateway-identity.json", // what identifies an OpenClaw gateway, read by GatewayIdentity.kt before a load
+    "login-gate-connect.json", // the login gate's watcher and its deadlines, read by LoginGateConnect.kt
     "naming.json",     // the product name, read at runtime by Naming.kt
+    "native-control-auth.json", // the global the token is handed over on, read by NativeControlAuth.kt
+    "pairing.json",    // the pairing observer, its rules, cadence and copy, read by Pairing.kt
     "release.json",    // the Android release asset names and the tag prefix, read by Releases.kt
     "settings.json",   // the settings surface split, read by HostBridge for its command vocabulary
     "tokens.json",     // imported by ui/motion.js, so the page cannot paint without it

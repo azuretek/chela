@@ -16,8 +16,9 @@ import javax.crypto.spec.GCMParameterSpec
  *
  * This is the analogue of the iOS Keychain store. One difference is deliberate and
  * recorded because it changes behaviour: a Keystore key does NOT survive an
- * uninstall where a Keychain item does, so a reinstall regenerates the device
- * identity unless that is solved deliberately. See the plan's risks.
+ * uninstall where a Keychain item does, so the device identity kept here
+ * (DeviceIdentityStore) outlives the web view's storage and an in-place update,
+ * but an uninstall still means a fresh pairing request.
  *
  * Write-only from the page: a value can be set or cleared, and the page can learn
  * whether one exists, but it can never read one back.
@@ -34,8 +35,28 @@ class SecureStore(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** Storage keys are lower-case words joined by dots, the desktop's own shape. */
-    fun has(key: String): Boolean = prefs.contains(key)
+    /**
+     * Storage keys are lower-case words joined by dots, the desktop's own shape. A value
+     * lives under the key's body and iv entries, so that is what is asked about.
+     */
+    fun has(key: String): Boolean = prefs.contains(key + ".body")
+
+    /**
+     * The value, decrypted, or null. For this app's own use at connect time (the token
+     * handed to the Control UI, the device identity seeded back into it), and never
+     * reachable from a page: no bridge command reads a value back.
+     */
+    fun read(key: String): String? {
+        val body = prefs.getString(key + ".body", null) ?: return null
+        val iv = prefs.getString(key + ".iv", null) ?: return null
+        return try {
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(TAG_BITS, Base64.decode(iv, Base64.NO_WRAP)))
+            String(cipher.doFinal(Base64.decode(body, Base64.NO_WRAP)), Charsets.UTF_8)
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     fun set(key: String, value: String): Boolean {
         // A BLOCK body, not an expression body, because the empty case returns
@@ -49,7 +70,9 @@ class SecureStore(private val context: Context) {
             cipher.init(Cipher.ENCRYPT_MODE, secretKey())
             val body = Base64.encodeToString(cipher.doFinal(value.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
             val iv = Base64.encodeToString(cipher.iv, Base64.NO_WRAP)
-            prefs.edit().putString(key + ".body", body).putString(key + ".iv", iv).apply()
+            // commit rather than apply: a value written here is read back by the next
+            // connect, which can begin before an asynchronous write has landed.
+            prefs.edit().putString(key + ".body", body).putString(key + ".iv", iv).commit()
             true
         } catch (e: Exception) {
             false
@@ -57,7 +80,7 @@ class SecureStore(private val context: Context) {
     }
 
     fun clear(key: String): Boolean {
-        prefs.edit().remove(key + ".body").remove(key + ".iv").apply()
+        prefs.edit().remove(key + ".body").remove(key + ".iv").commit()
         return true
     }
 

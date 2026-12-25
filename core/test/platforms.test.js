@@ -222,7 +222,10 @@ test('a gap is closed the moment a test on its platform reads the behaviour\'s f
 // or Kotlin test, a bare `path` for a harness script. A rule held the same way on
 // every client says "all platforms:"; any other names each platform, and a
 // platform with nothing to name says "gap (#208)", which the inventory lists.
-const CITE = /`([\w./-]+\.(?:test\.js|swift|kt|mjs|js))`(?:\s+(?:"([^"]+)"|`(\w+)`))?/g;
+// A Kotlin path writes <package> for the app's package directory, as the
+// inventory does, and for the same reason: the spelled-out directory reads as a
+// repository name to desktop/test/naming.test.js.
+const CITE = /`([\w./<>-]+\.(?:test\.js|swift|kt|mjs|js))`(?:\s+(?:"([^"]+)"|`(\w+)`))?/g;
 
 function rules(doc) {
   const text = read(doc);
@@ -249,7 +252,9 @@ test('every rule in the conventions names what holds it, and every test it names
     const where = r.doc + ' "' + r.rule + '"';
     assert.equal(r.held.length, 1, where + ' has ' + r.held.length + ' Held by lines; every rule has exactly one');
     const line = r.held[0];
-    for (const [, file, title, name] of line.matchAll(CITE)) {
+    const packageDir = inv.platforms.android.package.replace(/\./g, '/');
+    for (const [, cite, title, name] of line.matchAll(CITE)) {
+      const file = cite.split('<package>').join(packageDir);
       cited++;
       assert.ok(exists(file), where + ' names ' + file + ', which does not exist');
       if (title || name) assert.ok(declares(file, title || name), where + ': ' + file + ' has no test named ' + (title || name));
