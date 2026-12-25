@@ -86,6 +86,8 @@ android {
 val androidSpecs = listOf(
     "app-frame-inset.json", // the frame the page is clamped inside, installed at document start by AppFrameInset.kt
     "app-settings-affordance.json", // the injected App settings control and its handoff, installed by AppSettingsAffordance.kt
+    "banner.json",     // the notice banner's controls, words and icons, handed to ui/banner.html and ui/sweep.html by BannerSpec.kt
+    "bootstrap-health.json", // the crash-loop threshold and stages, read by BootstrapHealth.kt
     "client-identity.json", // the identity script, installed at document start by ClientIdentity.kt
     "connection.json", // the connection phases, the pending row's copy and the error hints, read by Connection.kt
     "device-identity.json", // the device keypair's seed and capture scripts, installed by GatewaySession
@@ -93,6 +95,7 @@ val androidSpecs = listOf(
     "gateway-identity.json", // what identifies an OpenClaw gateway, read by GatewayIdentity.kt before a load
     "login-gate-connect.json", // the login gate's watcher and its deadlines, read by LoginGateConnect.kt
     "naming.json",     // the product name, read at runtime by Naming.kt
+    "notices.json",    // the notice tones and their rank, read by NoticeStore in Notices.kt
     "native-control-auth.json", // the global the token is handed over on, read by NativeControlAuth.kt
     "outbox-reconcile.json", // the stuck-outbox reconcile, installed at document start by OutboxReconcile.kt
     "pairing.json",    // the pairing observer, its rules, cadence and copy, read by Pairing.kt

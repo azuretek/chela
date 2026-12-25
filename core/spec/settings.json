@@ -55,7 +55,7 @@
       "id": "problems",
       "clients": ["desktop"],
       "absent": {
-        "android": "This tab is the on-disk record of notices, and the Android app has no notice store yet (notices is a gap in core/spec/platforms.json), so the tab would have nothing to read. Queued as androidParity below.",
+        "android": "This tab is the on-disk record: a raise and its clear paired into one row, a file per month, three months kept. The Android app has the live conditions (NoticeStore, the same keyed store the desktop raises into, drawn by the shared banner page) but nothing writes them down, so the tab would either show live conditions under a heading that promises three months of history or show nothing at all, the iPhone's reason. Queued as androidParity below.",
         "ios": "This tab is the on-disk record: a raise and its clear paired into one row, a file per month, three months kept, with the folder offered for the rest. iOS has the live conditions (NoticeBoard, the same keyed store the desktop raises into) but nothing writes them down, so the tab would either show live conditions under a heading that promises three months of history or show nothing at all. The live half is already shared, and `liveNotices` is declared below, because it is the tab that is absent here rather than the data."
       }
     }
@@ -174,15 +174,15 @@
 
   "events": [
     { "id": "state", "clients": ["desktop", "ios", "android"], "note": "The app's state changed: a connect finished, a credential was stored, a certificate was refused. A host that never raises this leaves the page showing whatever it read at load." },
-    { "id": "notices", "clients": ["desktop", "ios"], "note": "A notice went up or came down. The Problems tab re-reads its log on this, so a host that never raises it leaves that tab stale rather than wrong." }
+    { "id": "notices", "clients": ["desktop", "ios", "android"], "note": "A notice went up or came down. The Problems tab re-reads its log on this, so a host that never raises it leaves that tab stale rather than wrong." }
   ],
 
   "queued": [
     {
       "id": "androidParity",
       "clients": ["android"],
-      "what": "The rest of this surface on Android: the Behaviour tab with promptMetadata, the Notifications tab with pushStatus, the Problems tab, the icon choice, and the notices event the Problems tab re-reads on.",
-      "hook": "Each one arrives with the shared behaviour it reports on, which core/spec/platforms.json lists as an Android gap: prompt-metadata for the Behaviour tab, push-notice and the FCM path (#212) for Notifications, notices for Problems and the event, app-icons for the icon. Each then adds android to its entry here and its command to SettingsHost.kt.",
+      "what": "The rest of this surface on Android: the Behaviour tab with promptMetadata, the Notifications tab with pushStatus, the Problems tab's on-disk record, and the icon choice.",
+      "hook": "Each one arrives with the shared behaviour it reports on, which core/spec/platforms.json lists as an Android gap: prompt-metadata for the Behaviour tab, push-notice and the FCM path (#212) for Notifications, a notice log for Problems, app-icons for the icon. Each then adds android to its entry here and its command to SettingsHost.kt.",
       "why": "Named here so that the Android absences above that say not yet are read as queued work with an owner, not as decisions that Android should never have them."
     },
     {

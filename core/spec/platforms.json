@@ -205,6 +205,33 @@
             "core/spec/banner.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/BannerSpecParityTest.kt",
+          "test": "theControlsAndTheirWordsAreTheSpecs",
+          "loads": [
+            "core/spec/banner.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/BannerSpecParityTest.kt",
+          "test": "thePagesAreHandedWhatTheDesktopHandsThem",
+          "loads": [
+            "core/spec/banner.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the desktop's own banner and sweep pages hosted in this app's web views, for the iPhone's native cards; both dismiss meanings and the sweep are pressed on a device",
+          "file": "android/app/src/androidTest/kotlin/<package>/NoticesTest.kt",
+          "test": "theSweepReadsEveryCardTheOnesThatRefuseTheXIncluded",
+          "loads": [
+            "core/spec/banner.json"
+          ]
+        }
       ]
     },
     "bootstrap-health": {
@@ -221,6 +248,33 @@
           "through": {
             "file": "core/bootstrap-health.js"
           }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/BootstrapHealthParityTest.kt",
+          "test": "aCrashLoopingBuildWithAPinnedGoodOnAnInstallablePlatformRollsBack",
+          "loads": [
+            "core/spec/bootstrap-health.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/BootstrapHealthParityTest.kt",
+          "test": "theDefaultThresholdIsALoopAndNotAnAccident",
+          "loads": [
+            "core/spec/bootstrap-health.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a boot marker written as three crashed boots leave it, for a build that really crashes; and the reinstall instruction for the rollback, because Android installs nothing lower than what is installed",
+          "file": "android/app/src/androidTest/kotlin/<package>/NoticesTest.kt",
+          "test": "aBuildThatKeepsFailingToStartSaysSoOnTheBar",
+          "loads": [
+            "core/spec/bootstrap-health.json"
+          ]
         }
       ]
     },
@@ -693,6 +747,41 @@
             "core/fixtures/notices.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/NoticesParityTest.kt",
+          "test": "storeReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/notices.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/NoticesParityTest.kt",
+          "test": "sentenceReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/notices.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/NoticesParityTest.kt",
+          "test": "theTonesAndTheirRankAreTheSpecs",
+          "loads": [
+            "core/spec/notices.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a loopback address with nothing listening, so the probe is refused, for a gateway that is down; the connection notice is read off the shared banner page and its action opens Settings",
+          "file": "android/app/src/androidTest/kotlin/<package>/NoticesTest.kt",
+          "test": "aGatewayThatCannotBeReachedRaisesTheConnectionNoticeWhoseActionOpensSettings",
+          "loads": [
+            "core/spec/banner.json"
+          ]
+        }
       ]
     },
     "outbox-reconcile": {
@@ -1109,6 +1198,24 @@
             "core/spec/tokens.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/TokenCssParityTest.kt",
+          "test": "thePaletteMirrorsTheSpecInBothModes",
+          "loads": [
+            "core/spec/tokens.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/TokenCssParityTest.kt",
+          "test": "everyPropertyFamilyRootCssWritesIsWrittenHere",
+          "loads": [
+            "core/spec/tokens.json"
+          ]
+        }
       ]
     },
     "updates": {
@@ -1268,18 +1375,6 @@
       "why": "Android hosts the gateway page, but does not read its colour scheme yet, so its own surfaces do not follow the page's theme."
     },
     {
-      "behaviour": "banner",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page and Settings, but has no notice banner yet; it arrives with the notice store in the next step of #208."
-    },
-    {
-      "behaviour": "bootstrap-health",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page and installs its own updates (#207), but does not count a crash loop yet; it arrives with the notice that reports it in the next step of #208."
-    },
-    {
       "behaviour": "issue-report",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
@@ -1296,12 +1391,6 @@
           "why": "reads naming.json only to name the release assets, never asserts Naming.kt against the spec"
         }
       ]
-    },
-    {
-      "behaviour": "notices",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page and Settings, but has no notice store yet; it is the next step of #208."
     },
     {
       "behaviour": "prompt-metadata",
@@ -1326,12 +1415,6 @@
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
       "why": "Android lifts the loading cover once the page's session socket has held open for the pairing settle window, not on the shared paint probe yet."
-    },
-    {
-      "behaviour": "tokens",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android ships the token spec its shared pages import, but no test asserts that its pages read the file they ship."
     },
     {
       "behaviour": "updates",

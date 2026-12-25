@@ -89,6 +89,9 @@ const ANDROID_BUNDLED = {
   'reconnect-resume-shim.json': 'holds the injected script that strips the reconnect marker from a chat.send',
   'outbox-reconcile.json': 'holds the injected script that settles a queued message stuck on a live connection',
   'progress.json': 'read at runtime for the loading bar milestones and curve the cover is pushed',
+  'notices.json': 'read at runtime for the notice tones and the rank the bar is ordered by',
+  'banner.json': 'read at runtime for the controls, words and icons the shared banner and sweep pages are handed',
+  'bootstrap-health.json': 'read at runtime for the crash-loop threshold and the stages a boot marker carries',
   'wake.json': 'read at runtime for the wake and reconnect transition table this client reports its lifecycle and network events into',
   'device-identity.json': 'holds the seed and capture scripts that keep the page device keypair in the Keystore',
   'gateway-identity.json': 'read at runtime for what identifies an OpenClaw gateway before a web view is pointed at it',
@@ -100,7 +103,7 @@ const ANDROID_BUNDLED = {
 
 // Read by nothing in this repo's clients.
 const NOT_READ_HERE = {
-  'bootstrap-health.json': 'the crash-loop rollback is a desktop bootstrap concern (iOS cannot self-update); the desktop imports it directly as ESM, so no iOS surface ships it',
+  'bootstrap-health.json': 'the crash-loop rollback is a desktop bootstrap concern (iOS cannot self-update); the desktop imports it directly as ESM, so no iOS surface ships it, and the Android client bundles it (ANDROID_BUNDLED below)',
   'upstream-reference.json': 'records the revision our borrowed classes came from; read only by the class guard and the desktop token test, never by a client at runtime, since About names the live gateway instead',
   'issue-report.json': 'the opt-out issue reporter is desktop-only (there is no iOS reporter); the desktop imports it directly as ESM, so no iOS surface ships it',
   'platforms.json': 'the parity inventory: which test holds each shared behaviour on each platform, read only by core/test/platforms.test.js',

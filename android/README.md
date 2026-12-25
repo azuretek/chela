@@ -116,6 +116,19 @@ Over the gateway page, Settings opens from the page's own App settings control (
 injected affordance, this app's one way in), and on its own when a signed-in session is
 revoked, on the gateways tab, where the row says the device needs approval.
 
+## Notices
+
+Conditions that stay until they are fixed go on the bar: the desktop's own banner and
+sweep pages (`core/ui/banner.html`, `core/ui/sweep.html`), hosted by `NoticeLayer` over
+every other surface and handed `core/spec/banner.json`'s page half. The store is
+`NoticeStore`, the port of `core/notices.js`. A gateway that cannot be reached raises
+the connection notice (`failureNotice` in `core/connection.js`), whose Open Settings
+opens Settings, and a load that arrives clears it. A build that keeps failing to start
+says so (`BootstrapHealth`, the port of `core/bootstrap-health.js`): the app writes a
+boot-attempt marker before it builds its screen and clears it once a page has loaded.
+Android installs nothing lower than what is installed, so the notice tells the reader
+to reinstall from the release page rather than offering a rollback.
+
 ## Signing in
 
 With an active gateway that holds a credential, the screen is `GatewaySession`: the Control UI in a

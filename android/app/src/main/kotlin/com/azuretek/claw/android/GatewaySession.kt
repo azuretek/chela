@@ -48,8 +48,10 @@ import org.json.JSONObject
  * milestones ([LoadingCover.reached]), and a reconnect the wake rule asks for makes the
  * page's own transport recheck its socket ([resumed]).
  *
- * Not here yet, by the parity work's order: notices and banners and render-ready arrive
- * with the next step of #208, and push with #212.
+ * A failed load is reported to the shell ([Hooks.connectionFailed]), which raises the
+ * connection notice the banner draws, and a load that arrives clears it.
+ *
+ * Not here yet, by the parity work's order: render-ready, and push with #212.
  */
 @SuppressLint("SetJavaScriptEnabled")
 class GatewaySession(
@@ -76,6 +78,12 @@ class GatewaySession(
 
         /** The page's session socket opened and stayed open: the page is the surface, signed in. */
         fun signedIn()
+
+        /** The page could not be reached or loaded; [failure] is what the platform said. */
+        fun connectionFailed(failure: Connection.Failure)
+
+        /** The page's document loaded, so whatever a failure said is no longer true. */
+        fun connectionRecovered()
     }
 
     private val gatewayUrl: String = gateway.url
@@ -158,6 +166,7 @@ class GatewaySession(
                     Log.w(LOG, verdict.message)
                     state.failed()
                     fail(verdict.message)
+                    hooks.connectionFailed(Connection.Failure(null, verdict.message))
                 } else {
                     load()
                 }
@@ -424,6 +433,7 @@ class GatewaySession(
             if (!loadFailed && originOf(url ?: "") == origin) {
                 cover.reached("dom")
                 connection.connected(gateway.id)
+                hooks.connectionRecovered()
                 if (frame != 0.0 to 0.0) view?.evaluateJavascript(frameInset.setStatement(frame.first, frame.second), null)
             }
         }
@@ -443,7 +453,9 @@ class GatewaySession(
             if (request?.isForMainFrame == true) {
                 loadFailed = true
                 state.failed()
-                fail(error?.description?.toString() ?: "the page did not load")
+                val description = error?.description?.toString()
+                fail(description ?: "the page did not load")
+                hooks.connectionFailed(Connection.Failure(Connection.netCode(description), description))
             }
         }
 
@@ -453,11 +465,13 @@ class GatewaySession(
             loadFailed = true
             state.failed()
             fail("the gateway's certificate is not one this device trusts")
+            hooks.connectionFailed(Connection.Failure(null, "The gateway's certificate is not one this device trusts."))
         }
 
         override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
             renderGone = true
             fail("the page stopped")
+            hooks.connectionFailed(Connection.Failure(null, "The page stopped responding. Try connecting again."))
             return true
         }
     }
