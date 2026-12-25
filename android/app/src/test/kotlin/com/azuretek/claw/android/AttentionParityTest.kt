@@ -99,7 +99,8 @@ class AttentionParityTest {
         val read = Attention.Spec(spec)
         assertEquals(spec.getString("observerScript"), read.observerScript)
         assertTrue("the observer posts to the handler the app listens on", read.observerScript.contains("handlers." + read.messageName))
-        assertFalse("no shell declares clear notices while the relay sends every push as an alert", read.acceptsClear)
+        assertTrue("every shell asks for clear notices, which the relay sends as a silent push", read.acceptsClear)
+        assertTrue("the observer adds accepts by the same flag", read.observerScript.contains("var ACCEPTS_CLEAR = " + read.acceptsClear + ";"))
         assertEquals(spec.getString("timeSensitive"), Attention.TIME_SENSITIVE)
         assertEquals(strings(spec.getJSONArray("blockingCategories")).toSet(), Attention.BLOCKING)
     }

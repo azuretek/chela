@@ -224,8 +224,10 @@ Android the way they reach the iPhone, through the same push relay (#205):
   with `visible: false`, so the page reports itself hidden and the gateway notifies.
 - **Settings, Notifications** shows the push row (`PushStatus`), with the way to
   Android's notification settings when they are off.
-- **Clear notices** are not asked for (`acceptsClear` in `core/spec/attention.json`):
-  the relay sends every push as a visible alert, so the page's own report clears.
+- **Clear notices** are asked for (`acceptsClear` in `core/spec/attention.json`): the
+  shared observer adds `accepts: ["clear"]` to the page's registration, the relay
+  sends a clear as a data-only message, and `Notifier.receive` cancels that thread's
+  notification (`PushClearParityTest` holds it to `core/fixtures/push-clear.json`).
 
 ## Where Android runs
 

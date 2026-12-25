@@ -104,8 +104,9 @@ object Push {
      * What the page registers with the gateway, `{ token, platform, key }`, or null where
      * push cannot work here: no Firebase settings in this build, notifications not
      * allowed, no token within the wait, or no key. It names the notices beyond alerts
-     * this device handles (`accepts`) only once the spec's acceptsClear is on, which it
-     * is not yet. Blocks, so it runs off the UI thread.
+     * this device handles (`accepts`) when the spec's acceptsClear is on (the page drops
+     * it, so the shared observer adds it to the page's own registration frame). Blocks,
+     * so it runs off the UI thread.
      */
     fun registration(context: Context, store: SecureStore, acceptsClear: Boolean, waitSeconds: Long = 15): JSONObject? {
         if (!configure(context)) return null
@@ -174,6 +175,27 @@ object Push {
 }
 
 /**
+ * A clear notice: `{ v: 1, kind: "clear", thread }`, sealed exactly as an alert is (issue
+ * 212). The Gateway sends one when a thread's session was viewed elsewhere, to a device
+ * that asked for them (the spec's acceptsClear), and the relay delivers it as a data-only
+ * message, so the app tells it from an alert only by what the bytes open to.
+ * core/fixtures/push-clear.json holds the cases this and the JavaScript test open.
+ */
+object SealedClear {
+    /** The thread [sealed] clears, or null when it is not a clear this build reads. */
+    fun thread(sealed: String?, key: String?): String? {
+        val text = SealedNotice.plaintext(sealed, key) ?: return null
+        return try {
+            val json = JSONObject(text)
+            if (json.optInt("v") != 1 || json.optString("kind") != "clear" || json.isNull("thread")) null
+            else json.optString("thread").takeIf { it.isNotEmpty() }
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
+/**
  * A notice the gateway sealed for this device: its category, the title (the session),
  * an optional subtitle (the agent, when it is not the gateway's default), the text, a
  * tag, the Control UI path a tap opens, the session it belongs to, its thread and how
@@ -203,7 +225,10 @@ data class SealedNotice(
          * which is Java's own layout once the nonce is split off. Nothing half-read is
          * ever returned.
          */
-        fun open(sealed: String?, key: String?): SealedNotice? {
+        fun open(sealed: String?, key: String?): SealedNotice? = plaintext(sealed, key)?.let { parse(it) }
+
+        /** The JSON inside [sealed], or null when it does not open with [key]. */
+        fun plaintext(sealed: String?, key: String?): String? {
             if (sealed.isNullOrEmpty() || key.isNullOrEmpty()) return null
             return try {
                 val k = Base64.getUrlDecoder().decode(key.trimEnd('='))
@@ -211,7 +236,7 @@ data class SealedNotice(
                 if (k.size != 32 || b.size <= 28) return null
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(k, "AES"), GCMParameterSpec(128, b, 0, 12))
-                parse(String(cipher.doFinal(b, 12, b.size - 12), Charsets.UTF_8))
+                String(cipher.doFinal(b, 12, b.size - 12), Charsets.UTF_8)
             } catch (e: Exception) {
                 null
             }
@@ -244,6 +269,7 @@ data class SealedNotice(
     }
 
     /** The thread this notice belongs to: the tag Android holds its one notification under. */
+
     val threadKey: String
         get() = Attention.thread(thread, sessionKey, category)
 

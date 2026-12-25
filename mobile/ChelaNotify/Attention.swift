@@ -27,12 +27,11 @@ enum Attention {
 
     /// Whether this phone asks the Gateway for clear notices (`accepts: ["clear"]`).
     ///
-    /// OFF, and the one place to turn it on: the push relay still sends every push
-    /// as a visible alert, so a clear would arrive as the relay's placeholder rather
-    /// than silently. The app clears a viewed session itself instead, from the page's
-    /// presence report. `core/spec/attention.json` says the same, and
-    /// `AttentionParityTests` holds the two together.
-    static let acceptsClear = false
+    /// On: the push relay delivers a clear as a silent background push, which the app
+    /// opens and applies (`AppDelegate`, `SealedClear`). `core/spec/attention.json`
+    /// holds the same value, which the shared observer applies to the page's
+    /// registration, and `AttentionParityTests` holds the two together.
+    static let acceptsClear = true
 
     /// What the page reported with `push.presence.set`, as the observer posts it.
     struct Report: Equatable, Sendable {
@@ -90,6 +89,11 @@ enum Attention {
     static func cleared(_ delivered: [Delivered], by report: Report?) -> [String] {
         guard let thread = viewedThread(report) else { return [] }
         return delivered.filter { $0.thread == thread }.map(\.id)
+    }
+
+    /// The delivered notifications a clear notice for `thread` removes: that thread's, and only those.
+    static func cleared(_ delivered: [Delivered], byClearOf thread: String) -> [String] {
+        delivered.filter { $0.thread == thread }.map(\.id)
     }
 
     /// The delivered notifications a new alert in `thread` replaces.

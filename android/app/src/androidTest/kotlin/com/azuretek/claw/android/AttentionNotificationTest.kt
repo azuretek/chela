@@ -81,6 +81,23 @@ class AttentionNotificationTest {
     }
 
     @Test
+    fun aSealedClearCancelsItsThreadsNotificationOnly() {
+        val clears = JSONObject(BundledSpec.text(context.assets, "fixtures/push-clear.json"))
+        val first = clears.getJSONArray("cases").getJSONObject(0)
+        val a = first.getString("thread")
+        val b = "agent:main:dashboard:session-b"
+        for (thread in listOf(a, b)) {
+            assertTrue(Notifier.show(context, SealedNotice(1, "agent-finished", "t", null, "Reply ready", "tag-" + thread, "chat", thread, thread, "active")))
+        }
+        Launch.waitFor("both sessions' notifications", 5_000) { shown().keys == setOf(a, b) }
+        // A clear shows nothing and applies whether the app is in front or not.
+        Foreground.inFront = true
+        Notifier.receive(context, first.getString("sealed"), clears.getString("key"))
+        Launch.waitFor("the cleared session's notification to go", 5_000) { !shown().containsKey(a) }
+        assertEquals("the other session's stays, and nothing new was posted", setOf(b), shown().keys)
+    }
+
+    @Test
     fun nothingIsPostedWhileTheAppIsInFront() {
         Foreground.inFront = true
         assertFalse(Notifier.show(context, notices().first()))

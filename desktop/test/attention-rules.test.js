@@ -26,6 +26,7 @@ import { createAttention, installNotificationShim, notificationOptions } from '.
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(readFileSync(path.join(HERE, '..', '..', 'core', 'fixtures', 'attention.json'), 'utf8'));
+const clears = JSON.parse(readFileSync(path.join(HERE, '..', '..', 'core', 'fixtures', 'push-clear.json'), 'utf8'));
 
 function desktop(platform = 'linux') {
   const made = [];
@@ -54,10 +55,14 @@ function desktop(platform = 'linux') {
       byThread.set(thread, n);
       return n;
     },
+    // The Control UI's clearAttentionThread: every notification of a thread, closed.
+    clearThread(thread) {
+      byThread.get(thread)?.close();
+      byThread.delete(thread);
+    },
     viewed(report) {
       if (!report || report.visible !== true || !report.sessionKey) return;
-      byThread.get(report.sessionKey)?.close();
-      byThread.delete(report.sessionKey);
+      page.clearThread(report.sessionKey);
     },
   };
   const open = () => made.filter((n) => !n.closed).map((n) => n.options.title);
@@ -103,6 +108,20 @@ test('★ rule 3: in the app on another session the OS is shown nothing, and the
 test('★ rule 4: with the window not in front the OS shows the notification, and a hidden page clears nothing', () => {
   presentation(4);
   clearing(4);
+});
+
+// A phone is sent a sealed clear for a thread its person viewed elsewhere. The desktop is
+// sent none: the Control UI closes a thread's notifications itself when the thread is
+// cleared, and the shim carries each close to the OS. So the substitution is the
+// transport, and the outcome is the clear's: that thread's notifications go, the rest stay.
+test('★ a cleared thread\'s notifications are removed from the OS, and every other one stays', () => {
+  assert.ok(clears.cases.length > 0);
+  for (const c of clears.cases) {
+    const { page, open } = desktop();
+    for (const d of c.delivered) page.raise(d.id, d.thread);
+    page.clearThread(c.thread);
+    assert.deepEqual(open(), c.remaining, c.name);
+  }
 });
 
 test('★ rule 5: one notification per thread, replaced rather than stacked, and an approval or question kept on screen', () => {

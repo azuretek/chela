@@ -35,14 +35,21 @@ struct SealedNotice: Decodable, Equatable, Sendable {
     /// wrong key, a tampered or truncated message, or a version this build does
     /// not read. Nothing half-read is ever returned.
     static func open(_ sealed: String, key: String) -> SealedNotice? {
-        guard let keyData = base64url(key), keyData.count == 32,
-              let bytes = base64url(sealed), bytes.count > 28,
-              let box = try? AES.GCM.SealedBox(combined: bytes),
-              let plain = try? AES.GCM.open(box, using: SymmetricKey(data: keyData)),
+        guard let plain = plaintext(sealed, key: key),
               let notice = try? JSONDecoder().decode(SealedNotice.self, from: plain),
               notice.v == 1
         else { return nil }
         return notice
+    }
+
+    /// The JSON inside `sealed`, or nil when it does not open with `key`.
+    static func plaintext(_ sealed: String, key: String) -> Data? {
+        guard let keyData = base64url(key), keyData.count == 32,
+              let bytes = base64url(sealed), bytes.count > 28,
+              let box = try? AES.GCM.SealedBox(combined: bytes),
+              let plain = try? AES.GCM.open(box, using: SymmetricKey(data: keyData))
+        else { return nil }
+        return plain
     }
 
     /// Shows this notice in `content`, the relay's placeholder alert: its title,
@@ -77,6 +84,30 @@ struct SealedNotice: Decodable, Equatable, Sendable {
         var standard = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         while standard.count % 4 != 0 { standard += "=" }
         return Data(base64Encoded: standard)
+    }
+}
+
+/// A clear notice: `{ v: 1, kind: "clear", thread }`, sealed exactly as an alert is.
+///
+/// The Gateway sends one when a thread's session was viewed elsewhere, to a phone that
+/// asked for them (`Attention.acceptsClear`), and the relay delivers it as a silent
+/// background push, so the app tells it from an alert only by what the bytes open to.
+/// `core/fixtures/push-clear.json` holds the cases this and the JavaScript test open.
+enum SealedClear {
+    private struct Notice: Decodable {
+        let v: Int
+        let kind: String
+        let thread: String?
+    }
+
+    /// The thread `sealed` clears, or nil when it is not a clear this build reads.
+    static func thread(_ sealed: String, key: String) -> String? {
+        guard let plain = SealedNotice.plaintext(sealed, key: key),
+              let notice = try? JSONDecoder().decode(Notice.self, from: plain),
+              notice.v == 1, notice.kind == "clear",
+              let thread = notice.thread, !thread.isEmpty
+        else { return nil }
+        return thread
     }
 }
 

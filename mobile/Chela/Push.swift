@@ -116,8 +116,9 @@ final class Push: NSObject {
     /// What the page registers with the gateway: the push token, the platform and
     /// the key, or nil when push cannot work here (no Firebase config, notifications
     /// not allowed, or no token within the wait). Asks for permission the first time.
-    /// It names the notices beyond alerts this phone handles (`accepts`) only once
-    /// `Attention.acceptsClear` is on, which it is not yet.
+    /// It names the notices beyond alerts this phone handles (`accepts`) when
+    /// `Attention.acceptsClear` is on; the page drops it, so the shared observer adds
+    /// it to the page's own registration frame.
     func registration() async -> [String: Any]? {
         guard configured else { return nil }
         let center = UNUserNotificationCenter.current()
@@ -203,6 +204,22 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Push.shared.apnsToken(deviceToken)
+    }
+
+    /// A silent background push: a clear notice (issue 212). The relay sends one as
+    /// `content-available` with the sealed bytes and nothing to show, and this removes
+    /// the delivered notifications of the thread it names (`ClearNotice`). Anything
+    /// that does not open as a clear is left alone.
+    func application(
+        _ application: UIApplication,
+        didReceiveRemoteNotification userInfo: [AnyHashable: Any]
+    ) async -> UIBackgroundFetchResult {
+        guard let sealed = userInfo["sealed"] as? String,
+              let key = PushKey.read(service: Push.keyService),
+              let thread = SealedClear.thread(sealed, key: key)
+        else { return .noData }
+        let removed = await ClearNotice.apply(thread, to: SystemAttentionCenter())
+        return removed.isEmpty ? .noData : .newData
     }
 
     /// Nothing is shown while the app is in front (issue 212, rules 1 to 3): the
