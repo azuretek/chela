@@ -200,6 +200,24 @@ export function capability({ platform, packaged, macSigned = MAC_SIGNED, appImag
     };
   }
 
+  // Android installs its own update, and the person confirms it: the app downloads
+  // the release's APK, checks it against the release's manifest and its own
+  // signature, and hands it to the system installer, which asks before it replaces
+  // anything (android/.../ApkUpdate.kt). So it is INSTALL, and canInstall is true.
+  //
+  // autoDownload is false because the fetch waits for the person's yes. The
+  // install step asks them anyway, and so may Android's "allow from this source"
+  // setting, so a download started on its own would only put a dialog in front of
+  // someone who never asked, and spend their data on a file they may decline.
+  if (platform === 'android') {
+    return {
+      action: INSTALL,
+      check: true,
+      autoDownload: false,
+      reason: 'Android installs a verified update through its package installer once the person confirms it',
+    };
+  }
+
   return { action: NOTIFY, check: true, autoDownload: false, reason: 'no tested install path on this platform' };
 }
 

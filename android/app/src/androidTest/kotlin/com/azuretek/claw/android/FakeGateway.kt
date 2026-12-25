@@ -35,6 +35,8 @@ class FakeGateway(
     private val openSocket: Boolean = false,
     private val probe: String? = null,
     private val onSocketOpen: String? = null,
+    /** The page's markup: empty paints nothing, so a cover waiting on a paint is let go by its backstop. */
+    private val body: String = "",
 ) : AutoCloseable {
     enum class SocketAnswer { REFUSE_PAIRING, ACCEPT }
 
@@ -87,7 +89,7 @@ class FakeGateway(
             (if (openSocket) "  window.__socket = new WebSocket('ws://' + location.host + '/ws');\n" else "") +
             (if (openSocket && onSocketOpen != null) "  window.__socket.addEventListener('open', function () { var socket = window.__socket; " + onSocketOpen + " });\n" else "") +
             (if (probe != null) "  document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { var value; try { value = (" + probe + "); } catch (e) { value = { error: String(e) }; } fetch('/report', { method: 'POST', body: JSON.stringify({ probe: value }) }); }, 0); });\n" else "") +
-            "})();\n</script></head><body></body></html>\n"
+            "})();\n</script></head><body>" + body + "</body></html>\n"
     }
 
     private fun serve(socket: Socket) {

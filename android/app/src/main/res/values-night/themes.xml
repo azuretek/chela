@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      The same theme on a dark configuration. A web view's prefers-color-scheme follows
+      its context's theme, so this is what lets the device's dark mode reach our own
+      pages, and what Appearance.context pins a surface to when the Control UI resolved
+      dark. The window background stays the light one for the reason values/themes.xml
+      gives.
+    -->
+    <style name="Theme.Chela" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

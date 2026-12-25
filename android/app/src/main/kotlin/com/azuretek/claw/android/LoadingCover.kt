@@ -27,12 +27,15 @@ import org.json.JSONObject
  * The bar is computed here and pushed, as the desktop's main process and the iPhone's
  * LoadingSurface do: [Progress], the shared curve, over the furthest load milestone the
  * session has reported ([reached]) and the time since, four times a second while the
- * cover is up. The quips are not pushed yet (quips is a gap in core/spec/platforms.json),
- * so the line under the bar keeps the page's own.
+ * cover is up. The line under the bar is pushed with it: [Quips], read from the bundled
+ * core/spec/quips.json and rotated on the wall clock from a seeded start, as the desktop's
+ * tick and the iPhone's LoadingSurface rotate it.
  */
 @SuppressLint("SetJavaScriptEnabled")
 class LoadingCover(context: Context, private val label: String, private val url: String, private val reconnect: () -> Unit) {
     private val curve = Progress.bundled(context.assets)
+    private val quips = Quips.bundled(context.assets)
+    private val quipOffset = quips.startAt()
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
     private var lastPushed: String? = null
 
@@ -41,11 +44,15 @@ class LoadingCover(context: Context, private val label: String, private val url:
         private set
     private var milestoneAt: Long = android.os.SystemClock.uptimeMillis()
 
-    /** The bar's value now, as the page reads it. */
-    fun progress(): JSONObject = JSONObject().put(
-        "percent",
-        curve.percent(milestone, (android.os.SystemClock.uptimeMillis() - milestoneAt).toDouble(), failed),
-    )
+    /** The bar's value and the line under it now, as the page reads them. */
+    fun progress(): JSONObject {
+        val value = JSONObject().put(
+            "percent",
+            curve.percent(milestone, (android.os.SystemClock.uptimeMillis() - milestoneAt).toDouble(), failed),
+        )
+        quips.lineAt(System.currentTimeMillis(), quipOffset)?.let { value.put("quip", it) }
+        return value
+    }
 
     /** A milestone the load reached; one that is not further along than the last is ignored. */
     fun reached(name: String) {

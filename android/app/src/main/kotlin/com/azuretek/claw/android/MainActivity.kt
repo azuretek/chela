@@ -40,7 +40,10 @@ class MainActivity : Activity() {
     }
 
     private lateinit var root: FrameLayout
-    private lateinit var about: AboutHost
+
+    /** About's host; its live gateway read is read by the instrumented tests. */
+    lateinit var about: AboutHost
+        private set
     private lateinit var connection: Connection
     private var identityScript: String = ""
     private var product: String = "Chela"
@@ -97,10 +100,15 @@ class MainActivity : Activity() {
         notices = NoticeStore.bundled(assets)
         checkBoot()
 
+        // What this build may do about a new version: the shared policy's answer for
+        // Android (core/updates.js). A release build checks at launch; a debug build is
+        // the source run, and checks only when asked.
+        val updatePlan = UpdatePolicy.bundled(assets).forThisBuild(release = !BuildConfig.DEBUG)
+
         // About's host, and the updater that reports to it.
         about = AboutHost(this, versionName(), notify = {
             aboutSurface?.evaluate("window.__chelaAboutChanged && window.__chelaAboutChanged()")
-        }, onClose = { closeAbout() })
+        }, onClose = { closeAbout() }, plan = updatePlan)
         updater = ApkUpdater(this, versionName(), about::report).also {
             ApkUpdater.live = it
             about.updater = it
@@ -153,7 +161,7 @@ class MainActivity : Activity() {
         // A release build looks for a newer release once at launch and offers it if
         // there is one; a debug build only checks when asked, so a test run or the boot
         // proof never meets an offer it did not ask for.
-        if (!BuildConfig.DEBUG) updater?.check(asked = false)
+        if (updatePlan.check) updater?.check(asked = false)
     }
 
     @Suppress("DEPRECATION")
@@ -310,7 +318,7 @@ class MainActivity : Activity() {
                 Push.status(this, PushStatus.origin(gateway?.url), gateway?.label).payload()
             },
         )
-        settings = SettingsSurface(this, host, asPage, tab).also {
+        settings = SettingsSurface(Appearance.context(this, pageScheme()), host, asPage, tab).also {
             it.onLoaded = { booted() }
             root.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
@@ -331,13 +339,7 @@ class MainActivity : Activity() {
 
         override fun connect() = show()
 
-        override fun openAbout() {
-            if (aboutSurface != null) return
-            aboutSurface = AboutSurface(this@MainActivity, about, identityScript).also {
-                root.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            }
-            noticeLayer.raise()
-        }
+        override fun openAbout() = this@MainActivity.openAbout()
 
         override fun openControlUiSettings() {
             val page = session ?: return closeSettings()
@@ -354,6 +356,24 @@ class MainActivity : Activity() {
                 android.util.Log.w("ChelaPush", "no settings screen for this app's notifications: " + e.message)
             }
         }
+    }
+
+    /** The appearance the gateway page resolved, which our surfaces are drawn in; the device's without a page. */
+    private fun pageScheme(): String = session?.pageScheme ?: Appearance.SYSTEM
+
+    /**
+     * Open About over Settings. The gateway it names is read live off the gateway page as
+     * it opens, and the page is told to draw again when the read lands; with no page
+     * there is no gateway to name, and none is remembered.
+     */
+    fun openAbout() {
+        if (aboutSurface != null) return
+        about.gateway = null
+        session?.gatewayIdentity { about.gatewayRead(it) }
+        aboutSurface = AboutSurface(Appearance.context(this, pageScheme()), about, identityScript).also {
+            root.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        }
+        noticeLayer.raise()
     }
 
     private fun closeAbout() {

@@ -177,6 +177,20 @@ enum UpdatePolicy {
             )
         }
 
+        // Android installs its own update, and the person confirms it: the APK is
+        // checked against the release's manifest and the app's own signature, then
+        // handed to the system installer, which asks first. autoDownload is false
+        // because the fetch waits for that yes. Mirrored so a fixture case for
+        // Android is answered here exactly as `core/updates.js` answers it.
+        if platform == "android" {
+            return Capability(
+                action: .install,
+                check: true,
+                autoDownload: false,
+                reason: "Android installs a verified update through its package installer once the person confirms it"
+            )
+        }
+
         return Capability(action: .notify, check: true, autoDownload: false, reason: "no tested install path on this platform")
     }
 

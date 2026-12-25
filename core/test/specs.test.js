@@ -104,6 +104,9 @@ const ANDROID_BUNDLED = {
   'native-control-auth.json': 'read at runtime for the global the token is handed over on and the operator scopes',
   'pairing.json': 'holds the pairing observer script, and its rules, cadence and copy',
   'tokens.json': 'imported by core/ui/motion.js, so the shared pages cannot paint without it',
+  'quips.json': 'read at runtime for the lines the shared loading page rotates, which the host computes and pushes with the bar',
+  'render-ready.json': 'holds the probe that says a loaded page has painted, which the loading cover waits on, and its backstop',
+  'updates.json': 'read at runtime for the action names the shared update policy answers in for this client',
 };
 
 // Read by nothing in this repo's clients.

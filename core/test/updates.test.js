@@ -60,7 +60,7 @@ test('the fixture cases cover every platform the policy branches on', () => {
   // afford.
   const { cases } = load('updates.json');
   const covered = new Set(cases.map((c) => c.input.platform));
-  for (const platform of ['win32', 'darwin', 'linux', 'ios']) {
+  for (const platform of ['win32', 'darwin', 'linux', 'ios', 'android']) {
     assert.ok(covered.has(platform), `no fixture for ${platform}`);
   }
   assert.ok(cases.some((c) => c.input.packaged === false), 'no fixture for a source run');
@@ -83,6 +83,20 @@ test('ios is NOTIFY on purpose, not by falling through the unknown-platform bran
   assert.match(ios.reason, /iOS/);
   assert.match(ios.reason, /install its own update/);
   assert.notEqual(ios.reason, unknown.reason);
+});
+
+test('android installs its own update, on its own branch, and only fetches once asked', () => {
+  // Android hands a verified APK to the system installer, which asks the person
+  // first, so it can install: a branch of its own rather than the unknown
+  // platform's notify. It does not fetch before the person says yes.
+  const android = capability({ platform: 'android', packaged: true });
+  const unknown = capability({ platform: 'freebsd', packaged: true });
+  assert.equal(android.action, INSTALL);
+  assert.equal(android.check, true);
+  assert.equal(android.autoDownload, false, 'a download nobody asked for would put the installer in front of them');
+  assert.match(android.reason, /Android/);
+  assert.notEqual(android.reason, unknown.reason);
+  assert.equal(policy({ platform: 'android', packaged: true, autoUpdate: false }).action, MANUAL);
 });
 
 test('the ios reason names no distribution channel', () => {

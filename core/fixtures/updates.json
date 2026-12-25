@@ -124,6 +124,46 @@
       }
     },
     {
+      "name": "android installs its own update, and waits for the person's yes before fetching it",
+      "input": {
+        "platform": "android",
+        "packaged": true
+      },
+      "output": {
+        "action": "install",
+        "check": true,
+        "autoDownload": false,
+        "canInstall": true
+      }
+    },
+    {
+      "name": "android with automatic updates turned off narrows install to manual",
+      "input": {
+        "platform": "android",
+        "packaged": true,
+        "autoUpdate": false
+      },
+      "output": {
+        "action": "manual",
+        "check": true,
+        "autoDownload": false,
+        "canInstall": true
+      }
+    },
+    {
+      "name": "android from source, a debug build, does not check at all",
+      "input": {
+        "platform": "android",
+        "packaged": false
+      },
+      "output": {
+        "action": "none",
+        "check": false,
+        "autoDownload": false,
+        "canInstall": false
+      }
+    },
+    {
       "name": "win32 with automatic updates turned off narrows install to manual",
       "input": {
         "platform": "win32",

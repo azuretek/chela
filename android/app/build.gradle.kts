@@ -114,10 +114,13 @@ val androidSpecs = listOf(
     "outbox-reconcile.json", // the stuck-outbox reconcile, installed at document start by OutboxReconcile.kt
     "pairing.json",    // the pairing observer, its rules, cadence and copy, read by Pairing.kt
     "progress.json",   // the loading bar's milestones and curve, read by Progress.kt for the cover
+    "quips.json",      // the lines the loading page rotates, read by Quips.kt for the cover
     "reconnect-resume-shim.json", // the chat.send marker shim, installed at document start by ReconnectResumeShim.kt
     "release.json",    // the Android release asset names and the tag prefix, read by Releases.kt
+    "render-ready.json", // the paint probe and its backstop the cover waits on, read by RenderReady.kt
     "settings.json",   // the settings surface split, handed to the shared page by SettingsHost.kt
     "tokens.json",     // imported by ui/motion.js, so the page cannot paint without it
+    "updates.json",    // the update actions the shared policy answers in, read by UpdatePolicy.kt
     "wake.json",       // the wake and reconnect rule, read by WakeRule.kt
 )
 

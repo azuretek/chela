@@ -33,8 +33,9 @@ import org.json.JSONObject
  * native global, the device identity's seed and capture, the pairing observer and the
  * login gate's watcher) over this client's transport; load the gateway's own address,
  * with no token on it; and read what the page reports. The cover comes down once the
- * page's session socket has opened and stayed open for the pairing settle window, the
- * pairing screen goes up on a pairing close and drives the reconnect cadence, and the
+ * page's session socket has opened and stayed open for the pairing settle window AND the
+ * page has painted ([CoverGate], the shared probe in core/spec/render-ready.json, with its
+ * backstop), the pairing screen goes up on a pairing close and drives the reconnect cadence, and the
  * page's own login gate is never the surface: it holds the cover and lands it on Try
  * again.
  *
@@ -57,7 +58,9 @@ import org.json.JSONObject
  * so its notification is cancelled (#212). [visibility] tells the page when the app
  * leaves the screen, so the gateway notifies this device while nobody is looking.
  *
- * Not here yet, by the parity work's order: render-ready.
+ * Once the page has painted, the appearance it resolved is read off it ([pageScheme],
+ * [Appearance]) for the surfaces this app opens over it, and About reads the gateway's
+ * live identity off it each time About opens ([gatewayIdentity]).
  */
 @SuppressLint("SetJavaScriptEnabled")
 class GatewaySession(
@@ -106,6 +109,8 @@ class GatewaySession(
     val outbox = OutboxReconcile.bundled(assets)
     val affordance = AppSettingsAffordance.bundled(assets, product)
     val attention = Attention.Spec.bundled(assets)
+    private val renderReady = RenderReady.bundled(assets)
+    private val gatewayRead = ClientIdentity.gatewayRead(assets)
     private val executor = Executors.newSingleThreadExecutor()
     private val origin: String? = originOf(gatewayUrl)
 
@@ -131,6 +136,31 @@ class GatewaySession(
 
     private var perLoad: List<ScriptHandler> = emptyList()
     private var settle: Scheduler.Pending? = null
+    private var settling = false
+
+    /**
+     * The cover is held until the loaded page has painted: the shared probe, evaluated on
+     * the page, answers over the transport ([RenderReady.MESSAGE_NAME]), or the backstop
+     * lets go. A load of ours holds it again.
+     */
+    val paint = CoverGate(
+        scheduler,
+        renderReady.backstopMs,
+        probe = { generation ->
+            val statement = renderReady.installation(generation)
+            if (statement != null) gatewayView.evaluateJavascript(statement, null)
+            statement != null
+        },
+        lift = { why ->
+            if (why != "rendered") Log.i(LOG, "the page reported no paint (" + why + "); the cover may lift anyway")
+            readScheme()
+            liftIfSignedIn()
+        },
+    )
+
+    /** The appearance the page resolved for its palette (core/appearance.js), read once it painted. */
+    @Volatile var pageScheme: String = Appearance.SYSTEM
+        private set
     private var deadline: Scheduler.Pending? = null
     private var loaded = false
     private var closed = false
@@ -162,6 +192,7 @@ class GatewaySession(
             return
         }
         cover.connecting()
+        paint.hold()
         gateCover.cancel()
         state.connecting()
         connection.connecting(gateway.id)
@@ -185,7 +216,8 @@ class GatewaySession(
     fun close() {
         closed = true
         state.stop()
-        settle?.cancel()
+        paint.hold()
+        cancelSettle()
         deadline?.cancel()
         gateCover.cancel()
         executor.shutdownNow()
@@ -211,6 +243,7 @@ class GatewaySession(
         if (closed || renderGone) return
         state.connecting()
         connection.connecting(gateway.id)
+        paint.hold()
         installPerLoad()
         gatewayView.reload()
     }
@@ -221,14 +254,23 @@ class GatewaySession(
     private fun fail(why: String) {
         lastFailure = why
         if (!state.isPairing) connection.failed(gateway.id)
-        settle?.cancel()
+        cancelSettle()
         deadline?.cancel()
         if (!state.isPairing) cover.fail()
     }
 
-    /** Lift once the session is signed in and the page is not sitting on its own gate. */
+    private fun cancelSettle() {
+        settle?.cancel()
+        settle = null
+        settling = false
+    }
+
+    /**
+     * Lift once the session is signed in, its open has outlived the settle window, the page
+     * has painted, and it is not sitting on its own gate.
+     */
     private fun liftIfSignedIn() {
-        if (state.phase == Pairing.Phase.AUTHENTICATED && !gateCover.onGate && !gateCover.active) {
+        if (state.phase == Pairing.Phase.AUTHENTICATED && !settling && paint.rendered && !gateCover.onGate && !gateCover.active) {
             deadline?.cancel()
             val wasUp = cover.isUp
             cover.lift()
@@ -295,6 +337,22 @@ class GatewaySession(
         PushBridge.open(path, if (closed) null else gatewayView)
     }
 
+    /** Read the appearance the page resolved for its palette, for the surfaces opened over it. */
+    private fun readScheme() {
+        if (closed || renderGone || !loaded) return
+        gatewayView.evaluateJavascript(Appearance.pageModeRead) { answer -> pageScheme = Appearance.schemeFromRead(answer) }
+    }
+
+    /**
+     * The gateway's live identity, read off this page with the shared read; null for every
+     * non-answer (no page yet, a page that throws, a gateway that published none), and
+     * About then draws no gateway row rather than a remembered one.
+     */
+    fun gatewayIdentity(done: (JSONObject?) -> Unit) {
+        if (closed || renderGone || !loaded || gatewayRead.isEmpty()) return done(null)
+        gatewayView.evaluateJavascript(gatewayRead) { answer -> done(ClientIdentity.parseGateway(ClientIdentity.evaluated(answer))) }
+    }
+
     /** Move the frame the app's chrome takes off the page, through the setter the shared script left. */
     fun setFrame(top: Double, bottom: Double) {
         if (frame == top to bottom) return
@@ -344,6 +402,10 @@ class GatewaySession(
             AppSettingsAffordance.MESSAGE_NAME -> hooks.openAppSettings()
             PushBridge.MESSAGE_NAME -> message.optJSONObject("body")?.let { push.receive(it) }
             attention.messageName -> Notifier.clear(activity, Attention.Report.from(message.optJSONObject("body")))
+            RenderReady.MESSAGE_NAME -> {
+                val body = message.optJSONObject("body") ?: return
+                paint.painted(body.optInt("generation", -1), body.optString("how", "rendered"))
+            }
             device.messageName -> {
                 val identity = message.opt("body") as? String ?: return
                 deviceStore.write(identity)
@@ -354,7 +416,7 @@ class GatewaySession(
                 when (kind) {
                     pairing.name(Pairing.Phase.AUTHENTICATED) -> opened()
                     pairing.name(Pairing.Phase.PAIRING_REQUIRED) -> {
-                        settle?.cancel()
+                        cancelSettle()
                         gateCover.cancel()
                         val reason = if (body.isNull("reason")) null else body.optString("reason")
                         val requestId = if (body.isNull("requestId")) null else body.optString("requestId")
@@ -372,9 +434,11 @@ class GatewaySession(
         val wasPairing = state.isPairing
         state.opened()
         if (wasPairing) return
-        settle?.cancel()
+        cancelSettle()
+        settling = true
         settle = scheduler.schedule(pairing.confirmMillis) {
             settle = null
+            settling = false
             liftIfSignedIn()
         }
     }
@@ -401,7 +465,7 @@ class GatewaySession(
 
     /** The scripts every load carries, in the order they must run, the transport first. */
     private fun persistent(): List<String> = listOfNotNull(
-        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, AppSettingsAffordance.MESSAGE_NAME)),
+        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, RenderReady.MESSAGE_NAME, AppSettingsAffordance.MESSAGE_NAME)),
         frameInset.installation(0.0, 0.0),
         identityScript.ifEmpty { null },
         device.captureScript,
@@ -459,6 +523,8 @@ class GatewaySession(
             // device is served this page too, so the reducer holds pending through it.
             if (!loadFailed && originOf(url ?: "") == origin) {
                 cover.reached("dom")
+                // The load finishing is not the page on screen: the cover waits for its paint.
+                paint.loaded()
                 connection.connected(gateway.id)
                 hooks.connectionRecovered()
                 if (frame != 0.0 to 0.0) view?.evaluateJavascript(frameInset.setStatement(frame.first, frame.second), null)

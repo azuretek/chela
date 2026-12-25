@@ -21,16 +21,38 @@ import org.json.JSONObject
  *
  * What it says about updating is this app's own answer: [ApkUpdater] reads the releases
  * feed, offers a newer build, and verifies and installs it on yes, and every step it
- * reports lands on the status line here.
+ * reports lands on the status line here. Whether this build can install, and whether it
+ * looks on its own, is the shared update policy's answer for Android ([UpdatePolicy]).
+ *
+ * The gateway rows name the gateway in front of the reader, read live off the gateway
+ * page each time About opens ([gateway], the shared read in
+ * core/spec/client-identity.json), never a bundled pin: this client does not ship
+ * core/spec/upstream-reference.json, and AboutHostTest holds it to that.
  */
 class AboutHost(
     private val context: Context,
     private val version: String,
     private val notify: () -> Unit,
     private val onClose: () -> Unit = {},
+    private val plan: UpdatePolicy.Plan? = null,
 ) {
     companion object {
         const val INTERFACE_NAME = "chelaAbout"
+
+        /**
+         * The state the page draws, the keys the desktop's aboutState() and the iPhone's
+         * AboutHost.state carry. [gateway] is the identity last read off the gateway page,
+         * or null, and the page then draws no gateway row rather than a remembered one.
+         */
+        fun state(version: String, updateStatus: String, facts: JSONArray, gateway: JSONObject?, plan: UpdatePolicy.Plan?): JSONObject =
+            JSONObject()
+                .put("build", "Version $version")
+                .put("updateStatus", updateStatus)
+                .put("updateReady", JSONObject.NULL)
+                .put("canInstall", plan?.canInstall ?: true)
+                .put("autoUpdate", plan?.let { it.action != "manual" } ?: true)
+                .put("facts", facts)
+                .put("gateway", gateway ?: JSONObject.NULL)
 
         /** The page's `window.clawDesktop`, over this interface, merged into nothing the page already has. */
         val script: String = """
@@ -73,6 +95,15 @@ class AboutHost(
     /** Set by MainActivity once the updater exists, so a press reaches it. */
     @Volatile var updater: ApkUpdater? = null
 
+    /** The connected gateway's live identity, as last read off its page; null before a read or with no page. */
+    @Volatile var gateway: JSONObject? = null
+
+    /** A fresh read of the gateway arrived: the page is told to draw again. */
+    fun gatewayRead(identity: JSONObject?) {
+        gateway = identity
+        notify()
+    }
+
     @JavascriptInterface
     fun state(): String {
         val facts = JSONArray()
@@ -80,15 +111,7 @@ class AboutHost(
             .put(JSONObject().put("label", "Channel").put("value", Releases.channelOf(version) ?: "stable"))
             .put(JSONObject().put("label", "System").put("value", "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"))
             .put(JSONObject().put("label", "Device").put("value", (Build.MANUFACTURER + " " + Build.MODEL).trim()))
-        return JSONObject()
-            .put("build", "Version $version")
-            .put("updateStatus", updateStatus)
-            .put("updateReady", JSONObject.NULL)
-            .put("canInstall", true)
-            .put("autoUpdate", true)
-            .put("facts", facts)
-            .put("gateway", JSONObject.NULL)
-            .toString()
+        return state(version, updateStatus, facts, gateway, plan).toString()
     }
 
     @JavascriptInterface

@@ -3,6 +3,7 @@ package com.azuretek.claw.android
 import android.content.res.AssetManager
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 
 /**
  * The client's identity, published to every page this app hosts so the Control UI
@@ -62,6 +63,55 @@ object ClientIdentity {
         if (script.isEmpty()) "" else script + "(" + identityJson(product, client, buildVersion, fields) + ");"
     } catch (e: Exception) {
         ""
+    }
+
+    /**
+     * The expression evaluated on the gateway page to read its live identity, the same
+     * bytes the desktop and the iPhone evaluate (core/spec/client-identity.json,
+     * gatewayRead). It answers a JSON string, or the string null.
+     */
+    fun gatewayRead(spec: JSONObject): String = spec.optJSONArray("gatewayRead")?.strings()?.joinToString("\n").orEmpty()
+
+    fun gatewayRead(assets: AssetManager): String = try {
+        gatewayRead(JSONObject(BundledSpec.text(assets, "spec/client-identity.json")))
+    } catch (e: Exception) {
+        ""
+    }
+
+    private val GATEWAY_FIELDS = listOf("product", "version", "commit", "openclawVersion")
+
+    /**
+     * The gateway's identity out of the read's answer, or null: parseGatewayIdentity in
+     * core/client-identity.js. Every field is a non-empty string or null, and an identity
+     * that names neither version is no identity, so About draws no row rather than an
+     * empty one.
+     */
+    fun parseGateway(answer: String?): JSONObject? {
+        val raw = try {
+            JSONTokener(answer ?: return null).nextValue() as? JSONObject
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        val identity = JSONObject()
+        for (key in GATEWAY_FIELDS) {
+            val value = raw.opt(key)
+            identity.put(key, if (value is String && value.isNotEmpty()) value else JSONObject.NULL)
+        }
+        return if (identity.isNull("version") && identity.isNull("openclawVersion")) null else identity
+    }
+
+    /**
+     * The read's answer as evaluateJavascript hands it back: the expression's value, a
+     * string, encoded as a JSON literal. Unwrapped once here so [parseGateway] reads what
+     * the desktop's executeJavaScript and the iPhone's evaluateJavaScript read.
+     */
+    fun evaluated(result: String?): String? {
+        if (result == null) return null
+        return try {
+            JSONTokener(result).nextValue() as? String
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }

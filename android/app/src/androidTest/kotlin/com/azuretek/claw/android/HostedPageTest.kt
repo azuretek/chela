@@ -115,6 +115,102 @@ class HostedPageTest {
         }
     }
 
+    /**
+     * The cover is held until the page has PAINTED, on the shared probe
+     * (core/spec/render-ready.json): a page that draws something is revealed on its
+     * paint, and one that draws nothing is let go by the spec's backstop rather than held
+     * forever. The iPhone's PageCoverTests assert the same two paths on its gate.
+     */
+    @Test
+    fun theCoverWaitsForThePagesFirstPaint() {
+        val backstop = RenderReady(JSONObject(BundledSpec.text(assets, "spec/render-ready.json"))).backstopMs
+        FakeGateway(payloadAttribute = marker, openSocket = true, body = "<main>The gateway page</main>").use { gateway ->
+            gateway.socketAnswer = FakeGateway.SocketAnswer.ACCEPT
+            Launch.gateway(gateway.url, "hosted-token").use { scenario ->
+                signedIn(gateway, scenario)
+                assertEquals("the cover lifted on the page's paint", "rendered", Launch.onMain(scenario) { it.session!!.paint.lastLift })
+            }
+        }
+        FakeGateway(payloadAttribute = marker, openSocket = true).use { gateway ->
+            gateway.socketAnswer = FakeGateway.SocketAnswer.ACCEPT
+            Launch.gateway(gateway.url, "hosted-token").use { scenario ->
+                Launch.waitFor("the session to open", 30_000) { Launch.onMain(scenario) { a -> a.session?.state?.phase == Pairing.Phase.AUTHENTICATED } }
+                assertTrue("a page that has drawn nothing is still covered", Launch.onMain(scenario) { it.session!!.cover.isUp })
+                Launch.waitFor("the backstop to let go", backstop + 10_000) { Launch.onMain(scenario) { it.session!!.cover.isUp == false } }
+                assertEquals("backstop", Launch.onMain(scenario) { it.session!!.paint.lastLift })
+            }
+        }
+    }
+
+    /** The line under the bar is pushed by the host, one of the spec's own (core/spec/quips.json). */
+    @Test
+    fun theLineUnderTheBarIsOneOfTheSpecsQuips() {
+        val quips = Quips(JSONObject(BundledSpec.text(assets, "spec/quips.json")))
+        FakeGateway(payloadAttribute = marker).use { gateway ->
+            Launch.gateway(gateway.url, "hosted-token").use { scenario ->
+                var shown: String? = null
+                Launch.waitFor("a quip under the bar", 10_000) {
+                    shown = Launch.evaluate(scenario, { it.session!!.cover.view }, "document.getElementById('quip').textContent")
+                    shown != null && quips.all.any { JsonText.quote(it) == shown }
+                }
+                assertTrue(Launch.onMain(scenario) { it.session!!.cover.isUp })
+            }
+        }
+    }
+
+    /**
+     * Settings is drawn in the appearance the gateway page resolved for its palette
+     * (core/fixtures/appearance.json's rule): a page that resolved dark gives Settings a
+     * dark prefers-color-scheme, and one that resolved light a light one, whatever the
+     * device is in. Substitutes the web view's context configuration for the iPhone's
+     * overrideUserInterfaceStyle.
+     */
+    @Test
+    fun settingsIsDrawnInTheAppearanceThePageResolved() {
+        val cases = JSONObject(Launch.context.assets.open("fixtures/appearance.json").bufferedReader().use { it.readText() }).getJSONArray("cases")
+        for (mode in listOf("dark", "light")) {
+            val expected = (0 until cases.length()).map { cases.getJSONObject(it) }.first { it.getJSONObject("input").optString("mode") == mode }.getString("output")
+            val markup = "<script>document.documentElement.setAttribute('data-theme-mode', " + JsonText.quote(mode) + ");</script><main>The gateway page</main>"
+            FakeGateway(payloadAttribute = marker, openSocket = true, body = markup).use { gateway ->
+                gateway.socketAnswer = FakeGateway.SocketAnswer.ACCEPT
+                Launch.gateway(gateway.url, "hosted-token").use { scenario ->
+                    signedIn(gateway, scenario)
+                    Launch.waitFor("the page's appearance to be read", 10_000) { Launch.onMain(scenario) { it.session!!.pageScheme == expected } }
+                    Launch.evaluate(scenario, { it.session!!.gatewayView }, "window." + affordance.global + ".open(); true")
+                    Launch.waitFor("Settings over the gateway page", 10_000) { Launch.onMain(scenario) { it.settings != null } }
+                    Launch.waitFor("Settings drawn in " + expected, 10_000) {
+                        Launch.evaluate(scenario, { it.settings!!.view }, "matchMedia('(prefers-color-scheme: dark)').matches") == (if (expected == "dark") "true" else "false")
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * About names the gateway in front of the reader, read live off its page (the shared
+     * read in core/spec/client-identity.json), not the bundled pin the iPhone's
+     * AboutHostTests keeps out of its bundle. Substitutes a fake gateway's published
+     * identity for a live one.
+     */
+    @Test
+    fun aboutNamesTheGatewayReadLiveOffItsPage() {
+        val read = ClientIdentity.gatewayRead(JSONObject(BundledSpec.text(assets, "spec/client-identity.json")))
+        assertTrue("the shared read is bundled", read.contains("__NUCLEO_GATEWAY_IDENTITY__"))
+        val identity = "window.__NUCLEO_GATEWAY_IDENTITY__ = { product: 'Nucleo', gateway: { version: '0.0.1-dev.150', commit: '9be44ce0d5', openclawVersion: '2026.12.20' } };"
+        FakeGateway(payloadAttribute = marker, openSocket = true, body = "<script>" + identity + "</script><main>The gateway page</main>").use { gateway ->
+            gateway.socketAnswer = FakeGateway.SocketAnswer.ACCEPT
+            Launch.gateway(gateway.url, "hosted-token").use { scenario ->
+                signedIn(gateway, scenario)
+                assertTrue("nothing is read before About opens", Launch.onMain(scenario) { it.about.gateway == null })
+                Launch.onMain(scenario) { it.openSettings(tab = null); it.openAbout() }
+                Launch.waitFor("About's gateway rows", 15_000) {
+                    Launch.evaluate(scenario, { it.aboutSurface!!.view }, "document.body.innerText.indexOf('0.0.1-dev.150') >= 0 && document.body.innerText.indexOf('2026.12.20') >= 0") == "true"
+                }
+                assertEquals("0.0.1-dev.150", Launch.onMain(scenario) { it.about.gateway?.optString("version") })
+            }
+        }
+    }
+
     @Test
     fun theLoadingBarFollowsTheLoadsMilestones() {
         // A page whose session never opens holds the cover up past the document load, so
