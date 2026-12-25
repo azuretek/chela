@@ -47,7 +47,7 @@ final class AttentionBridge: NSObject, WKScriptMessageHandler {
     static var specAcceptsClear: Bool? { spec?.acceptsClear }
 
     /// Where a report's removals go; Notification Center unless a test says otherwise.
-    var center: AttentionCenter = SystemAttentionCenter()
+    var center: any AttentionCenter = SystemAttentionCenter()
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         clear(for: Attention.Report(message.body))

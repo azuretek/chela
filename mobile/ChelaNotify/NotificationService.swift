@@ -42,15 +42,14 @@ final class NotificationService: UNNotificationServiceExtension {
         // so handing them to the completion is a hand-off rather than shared state.
         nonisolated(unsafe) let deliver = contentHandler
         nonisolated(unsafe) let shown = mutable
-        let center = UNUserNotificationCenter.current()
         let own = request.identifier
-        center.getDeliveredNotifications { delivered in
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
             let earlier = Attention.replaced(
                 delivered.map { Attention.Delivered(id: $0.request.identifier, thread: $0.request.content.threadIdentifier) },
                 by: thread,
                 except: own
             )
-            if !earlier.isEmpty { center.removeDeliveredNotifications(withIdentifiers: earlier) }
+            if !earlier.isEmpty { UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: earlier) }
             deliver(shown)
         }
     }
