@@ -28,11 +28,8 @@
     },
     {
       "id": "behaviour",
-      "clients": ["desktop", "ios"],
-      "note": "The app's own configuration rather than the gateway's. Both clients show the tab; only one setting on it means the same thing on both, so the rest is listed under `settings` below and is absent on iOS.",
-      "absent": {
-        "android": "The tab's one shared setting is promptMetadata, and it does something only through the client-context hook on the gateway page, which the Android app does not install yet (prompt-metadata is a gap in core/spec/platforms.json). Shown before that, the tab would hold one switch that changes nothing. Queued as androidParity below."
-      }
+      "clients": ["desktop", "ios", "android"],
+      "note": "The app's own configuration rather than the gateway's. Every client shows the tab, and each shows only the settings below that apply to it, so the rest is listed under `settings` with its reason: on iOS promptMetadata is the one, and on Android the icon choice, with promptMetadata queued as androidParity below."
     },
     {
       "id": "notifications",
@@ -127,10 +124,9 @@
     {
       "id": "appIcon",
       "tab": "behaviour",
-      "clients": ["desktop"],
-      "note": "The app icon to DRAW: a bucket chosen by hand, or the shared theme choice that follows the Control UI's accent. The value is either the auto choice or one bucket id, and the bucket NAMES are not repeated here: core/app-icons.js owns the buckets and writes core/spec/app-icons.json, and the desktop hands the page the ids, the names and the auto value in its state, so a bucket added upstream is offered with no change to the page or to this file.",
+      "clients": ["desktop", "android"],
+      "note": "The app icon to DRAW: a bucket chosen by hand, or the shared theme choice that follows the Control UI's accent. The value is either the auto choice or one bucket id, and the bucket NAMES are not repeated here: core/app-icons.js owns the buckets and writes core/spec/app-icons.json, and the desktop hands the page the ids, the names and the auto value in its state, so a bucket added upstream is offered with no change to the page or to this file. Android hands over the same list read from that spec, which carries the colour that stands for each bucket, and switches its launcher entry (one activity alias per bucket and mode) to the choice as the app leaves the screen, because disabling the alias a task was started under can end that task.",
       "absent": {
-        "android": "Not offered on Android yet: a launcher icon is switched through activity aliases, a host and a command of its own (app-icons is a gap in core/spec/platforms.json). Queued as androidParity below.",
         "ios": "The choice is not offered on the phone yet: iOS sets its alternate icon through setAlternateIconName, and this item leaves that host and its own UI to separate work rather than half-building them. Nothing here blocks it, though: the value shape and bucketForChoice/accentFor in core/app-icons.js are platform-free and the buckets already ship as alternate icons, so turning it on is that host's command plus an 'ios' entry in the clients list here."
       }
     },
@@ -155,7 +151,7 @@
     { "id": "removeGateway", "clients": ["desktop", "ios", "android"] },
     { "id": "setCredentials", "clients": ["desktop", "ios", "android"], "note": "Write-only on both clients: the page can set or clear a credential and learn whether one exists, and can never read one back. The fields it serves are ONE section with ONE Save, on the create form and in the editor alike (gatewayFields in core/ui/settings.js), where a field left EMPTY is kept as it is rather than cleared, so that a partial save cannot delete a credential nobody touched. That is why the removal of a stored credential is a control of its own beside the field it empties, and why it calls this command with an empty string on its own press rather than waiting for a Save." },
     { "id": "connect", "clients": ["desktop", "ios", "android"] },
-    { "id": "saveSettings", "clients": ["desktop", "ios"] },
+    { "id": "saveSettings", "clients": ["desktop", "ios", "android"], "note": "One preference per call (commitSetting in core/ui/settings.js), answered with the new state. Android stores the one preference it shows, appIcon, through AppIconHost.kt." },
     { "id": "closeSettings", "clients": ["desktop", "ios", "android"], "note": "Where the sheet goes. The desktop closes the overlay it opened the page in; iOS dismisses the sheet." },
     { "id": "openControlUiSettings", "clients": ["desktop", "ios", "android"], "note": "Takes the reader to the CONTROL UI's own settings, which is a different surface from this one and the reason this surface offers the way there. The card that carries it sits with the About footer, outside every panel, so it is on screen whichever tab is showing rather than only on the gateways tab: someone looking for the gateway's own settings can be on any tab when they realise it is not this one. The host closes this surface and then presses the Control UI's own footer control, so that route stays the Control UI's: the shared affordance (core/spec/app-settings-affordance.json) carries the one script that does the pressing, and a client only has to close its own surface and run it. Distinct from `closeSettings`, which leaves the reader on whatever the Control UI was showing: right for a dismissal, wrong for a link whose whole promise is where it lands." },
     { "id": "openNotificationSettings", "clients": ["ios", "android"], "note": "Opens this app's notification settings in iOS Settings (on Android, the app's page in Android Settings), from the Notifications row while iOS refuses notifications. Only the person can allow them again there, so the row offers the way rather than a switch. The row re-reads when the app comes back to the front." },
@@ -179,8 +175,8 @@
     {
       "id": "androidParity",
       "clients": ["android"],
-      "what": "The rest of this surface on Android: the Behaviour tab with promptMetadata, the Problems tab's on-disk record, and the icon choice.",
-      "hook": "Each one arrives with the shared behaviour it reports on, which core/spec/platforms.json lists as an Android gap: prompt-metadata for the Behaviour tab, a notice log for Problems, app-icons for the icon. Each then adds android to its entry here and its command to SettingsHost.kt.",
+      "what": "The rest of this surface on Android: promptMetadata on the Behaviour tab, and the Problems tab's on-disk record.",
+      "hook": "Each one arrives with the shared behaviour it reports on, which core/spec/platforms.json lists as an Android gap: prompt-metadata for promptMetadata, a notice log for Problems. Each then adds android to its entry here and its command to SettingsHost.kt.",
       "why": "Named here so that the Android absences above that say not yet are read as queued work with an owner, not as decisions that Android should never have them."
     },
     {

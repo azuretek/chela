@@ -89,6 +89,7 @@ const ANDROID_BUNDLED = {
   'settings.json': 'read at runtime for the surface split the shared Settings page is handed, which names the commands this client answers',
   'connection.json': 'read at runtime for the connection phases, the pending row copy and the error hints the Settings rows draw',
   'app-frame-inset.json': 'holds the injected script that publishes the frame the gateway page is clamped inside',
+  'app-icons.json': 'read at runtime for the icon buckets the launcher alias is chosen from, the auto choice and the colour that stands for each bucket in the Settings picker',
   'app-settings-affordance.json': 'holds the injected App settings control, its anchors and its handoff timing',
   'reconnect-resume-shim.json': 'holds the injected script that strips the reconnect marker from a chat.send',
   'outbox-reconcile.json': 'holds the injected script that settles a queued message stuck on a live connection',

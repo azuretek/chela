@@ -109,6 +109,29 @@
             "core/spec/app-icons.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AppIconsParityTest.kt",
+          "test": "everySampleChoosesTheBucketTheDesktopChose",
+          "loads": [
+            "core/spec/app-icons.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "one activity alias per bucket and mode, enabled through PackageManager with DONT_KILL_APP as the app leaves the screen, for the iPhone's setAlternateIconName; proven on a device by the accent a hosted page publishes being read by the app's probe and the launcher then listing that bucket's alias alone",
+          "file": "android/app/src/androidTest/kotlin/<package>/AppIconsTest.kt",
+          "test": "theLauncherListsTheIconThePagesAccentCalledFor",
+          "loads": [
+            "core/spec/app-icons.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/AppIcons.kt",
+            "symbol": "AppIcons"
+          }
+        }
       ]
     },
     "app-settings-affordance": {
@@ -1736,16 +1759,10 @@
   },
   "gaps": [
     {
-      "behaviour": "app-icons",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page and Settings, but has no themed icon switching: a launcher icon is switched through activity aliases, which is its own host and command (queued as androidParity in core/spec/settings.json)."
-    },
-    {
       "behaviour": "prompt-metadata",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but does not install the client-context hook yet, so its prompts carry no client-context block and Settings has no Behaviour tab for it."
+      "why": "Android hosts the gateway page, but does not install the client-context hook yet, so its prompts carry no client-context block and the Behaviour tab in Settings does not offer promptMetadata."
     }
   ],
   "ruleGaps": [

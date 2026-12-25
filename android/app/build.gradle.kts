@@ -97,6 +97,7 @@ android {
 // assertion with nothing to hold.
 val androidSpecs = listOf(
     "app-frame-inset.json", // the frame the page is clamped inside, installed at document start by AppFrameInset.kt
+    "app-icons.json",  // the icon buckets, the auto choice and the colour per bucket, read by AppIcons.kt
     "app-settings-affordance.json", // the injected App settings control and its handoff, installed by AppSettingsAffordance.kt
     "attention.json", // the presence observer that tells Notifier which session is viewed, installed by GatewaySession
     "banner.json",     // the notice banner's controls, words and icons, handed to ui/banner.html and ui/sweep.html by BannerSpec.kt

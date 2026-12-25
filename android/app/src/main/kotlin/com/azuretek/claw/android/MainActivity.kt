@@ -80,6 +80,10 @@ class MainActivity : Activity() {
     lateinit var noticeLayer: NoticeLayer
         private set
 
+    /** The launcher icon and its choice (core/spec/app-icons.json); read by the instrumented tests. */
+    lateinit var appIcons: AppIconHost
+        private set
+
     /** The boot-attempt marker, for the crash-loop check (core/spec/bootstrap-health.json). */
     lateinit var bootMarker: BootMarker
         private set
@@ -115,6 +119,7 @@ class MainActivity : Activity() {
         }
 
         store = GatewayStore(this).also { it.seedFromLaunch(intent) }
+        appIcons = AppIconHost(this, AppIcons.bundled(assets))
         connectionState = ConnectionState(connection) { settings?.host?.emit("state") }
         store.onChange = {
             settings?.host?.emit("state")
@@ -202,6 +207,7 @@ class MainActivity : Activity() {
 
         override fun signedIn() {
             wake.report("page:rendered")
+            readTheme {}
         }
 
         override fun connectionFailed(failure: Connection.Failure) {
@@ -313,6 +319,7 @@ class MainActivity : Activity() {
             product,
             versionName(),
             SettingsActions(),
+            appIcons,
             push = {
                 val gateway = store.activeGateway
                 Push.status(this, PushStatus.origin(gateway?.url), gateway?.label).payload()
@@ -324,6 +331,17 @@ class MainActivity : Activity() {
         }
         aboutSurface?.view?.bringToFront()
         if (::noticeLayer.isInitialized) noticeLayer.raise()
+        // The icon picker previews in the mode in force, so the page is read as Settings opens.
+        readTheme { changed -> if (changed) settings?.host?.emit("state") }
+    }
+
+    /**
+     * Read the live accent and mode off the gateway page into [appIcons], then [done] with
+     * whether they changed. No page is no answer, and leaves the last one read.
+     */
+    fun readTheme(done: (Boolean) -> Unit) {
+        val page = session ?: return done(false)
+        page.gatewayView.evaluateJavascript(AppIconHost.PROBE) { result -> done(appIcons.read(result)) }
     }
 
     /** Take Settings away, which only happens when there is a gateway page behind it to reveal. */
@@ -403,6 +421,14 @@ class MainActivity : Activity() {
         Foreground.inFront = false
         session?.visibility(false)
         wake.report("lifecycle:stop")
+        // The launcher icon is switched as the app leaves the screen, never while it is in
+        // use: the alias being disabled can be the one this task was started under. A theme
+        // changed while the app was open, or an icon picked in Settings, lands here. An
+        // activity that is finishing may not get the probe's answer back, so it switches
+        // on the last one read.
+        if (!isChangingConfigurations) {
+            if (isFinishing) appIcons.leaving() else readTheme { appIcons.leaving() }
+        }
         super.onStop()
     }
 
