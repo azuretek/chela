@@ -13,11 +13,18 @@
 
 import test from 'node:test';
 import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 import {
   ALLOW, FREE_TEXT, KINDS, STAGES, CHANNELS, MAX_FIELD_LENGTH,
-  scrub, buildReport, reportKeys, minidumpsOnByDefault, minidumpConsentWarning,
+  MAX_QUEUED, scrub, buildReport, reportKeys, minidumpsOnByDefault, minidumpConsentWarning,
 } from '../issue-report.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SPEC = JSON.parse(readFileSync(path.join(HERE, '..', 'spec', 'issue-report.json'), 'utf8'));
+const FIXTURE = JSON.parse(readFileSync(path.join(HERE, '..', 'fixtures', 'issue-report.json'), 'utf8'));
 
 // A realistic gateway token: a long base64 run, which is the shape the real one
 // takes and the shape the scrubber has to catch.
@@ -83,7 +90,7 @@ test('a token-shaped string inside an error message is redacted', () => {
   ]) {
     const report = buildReport({ kind: 'updateFailure', errorMessage: `failed with ${secret} in header` });
     assert.ok(!report.errorMessage.includes(secret), `the secret survived: ${secret.slice(0, 12)}...`);
-    assert.match(report.errorMessage, /<redacted>|Bearer <redacted>/, 'nothing was redacted');
+    assert.match(report.errorMessage, /<secret>|Bearer <secret>/, 'nothing was redacted');
   }
 });
 
@@ -145,4 +152,26 @@ test('the allowlist and the forbidden set do not overlap', () => {
   }
   assert.ok(KINDS.length > 0 && STAGES.length > 0 && CHANNELS.length === 2);
   assert.ok(FREE_TEXT.every((f) => ALLOW.includes(f)), 'a free-text field is not in the allowlist');
+});
+
+// The golden cases the phone's reporter asserts too (ChelaTests/IssueReportParityTests.swift).
+// Generated from this module, so a rule that changes here without the fixture
+// being regenerated fails on both sides rather than drifting on one.
+test('scrub() and buildReport() reproduce every golden case the phone asserts', () => {
+  assert.strictEqual(FIXTURE.maxFieldLength, MAX_FIELD_LENGTH);
+  assert.ok(FIXTURE.scrub.length >= 10, 'expected scrub cases in core/fixtures/issue-report.json');
+  assert.ok(FIXTURE.reports.length >= 5, 'expected report cases in core/fixtures/issue-report.json');
+  for (const c of FIXTURE.scrub) assert.strictEqual(scrub(c.input), c.output, c.name);
+  for (const c of FIXTURE.reports) assert.deepStrictEqual(buildReport(c.facts), c.report, c.name);
+});
+
+test('the redaction rules and the queue bound are the spec\'s, so both clients read one owner', () => {
+  assert.ok(Array.isArray(SPEC.redactions) && SPEC.redactions.length >= 10, 'the spec lists the redaction rules');
+  for (const rule of SPEC.redactions) {
+    assert.ok(/^i?$/.test(rule.flags), rule.pattern + ': a rule carries only the flags both engines honour');
+    assert.ok(typeof rule.why === 'string' && rule.why.length > 10, rule.pattern + ' says why it is there');
+    assert.doesNotThrow(() => new RegExp(rule.pattern, 'g' + rule.flags));
+  }
+  assert.strictEqual(MAX_QUEUED, SPEC.maxQueued);
+  assert.ok(Number.isInteger(MAX_QUEUED) && MAX_QUEUED > 0);
 });

@@ -14,9 +14,15 @@
 import test from 'node:test';
 import assert from 'node:assert';
 
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
 import {
   DEFAULT_THRESHOLD, STAGES, beginAttempt, reachedStage, assess, brokenBuildBanner, rollbackPlan,
 } from '../bootstrap-health.js';
+
+const FIXTURE = JSON.parse(readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'bootstrap-health.json'), 'utf8'));
 
 const V = '1.0.1-dev.139.7d21fe49cd';
 const OTHER = '1.0.0-dev.100.aaaaaaaaaa';
@@ -197,4 +203,28 @@ test('a suppression for a DIFFERENT reason or version does not block the rollbac
   assert.strictEqual(rollbackPlan({ version: V, verdict: BAD, lastKnownGood: GOOD_PIN, canInstall: true, suppression: stalled }).rollBack, true);
   const otherVersion = { version: OTHER, reason: 'broken', at: 1 };
   assert.strictEqual(rollbackPlan({ version: V, verdict: BAD, lastKnownGood: GOOD_PIN, canInstall: true, suppression: otherVersion }).rollBack, true);
+});
+
+// The golden decisions the phone asserts too (ChelaTests/BootstrapHealthParityTests.swift).
+// Generated from this module, so a rule that changes here without the fixture
+// being regenerated fails on both sides rather than drifting on one.
+// The JSON form, which is what the fixture and the phone hold: a field the module
+// leaves undefined is a field the wire does not carry.
+const wire = (value) => JSON.parse(JSON.stringify(value ?? null));
+
+test('every golden decision the phone asserts is the one this module makes', () => {
+  for (const key of ['assess', 'beginAttempt', 'reachedStage', 'banner', 'rollbackPlan']) {
+    assert.ok(Array.isArray(FIXTURE[key]) && FIXTURE[key].length > 0, 'expected ' + key + ' cases in core/fixtures/bootstrap-health.json');
+  }
+  for (const c of FIXTURE.assess) {
+    const options = c.threshold === undefined ? { version: c.version } : { version: c.version, threshold: c.threshold };
+    assert.deepStrictEqual(wire(assess(c.marker, options)), c.verdict, c.name);
+  }
+  for (const c of FIXTURE.beginAttempt) assert.deepStrictEqual(wire(beginAttempt(c.previous, c.version, c.stage ?? undefined, c.now)), c.marker, c.name);
+  for (const c of FIXTURE.reachedStage) assert.deepStrictEqual(wire(reachedStage(c.marker, c.stage)), c.result, c.name);
+  for (const c of FIXTURE.banner) {
+    const options = c.reinstallFrom ? { canRollback: c.canRollback, reinstallFrom: c.reinstallFrom } : { canRollback: c.canRollback };
+    assert.deepStrictEqual(wire(brokenBuildBanner(c.verdict, options)), c.banner, c.name);
+  }
+  for (const c of FIXTURE.rollbackPlan) assert.deepStrictEqual(wire(rollbackPlan(c.input)), c.plan, c.name);
 });

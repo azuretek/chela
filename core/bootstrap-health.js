@@ -96,14 +96,18 @@ export function assess(marker, { version = null, threshold = DEFAULT_THRESHOLD }
  * verdict is not bad, so the caller has one thing to check. The stage is named
  * when it is known, because "it kept failing to start" is more actionable with
  * WHERE it failed, and left out rather than guessed when it is not.
+ *
+ * `reinstallFrom` names where a reader gets an earlier build when this install
+ * cannot roll back: the release page for the desktop, TestFlight for the phone,
+ * which lists a build's earlier versions and is the one place iOS installs from.
  */
-export function brokenBuildBanner(verdict, { canRollback = false } = {}) {
+export function brokenBuildBanner(verdict, { canRollback = false, reinstallFrom = 'the release page' } = {}) {
   if (!verdict || !verdict.bad) return null;
   const where = verdict.stage ? ` while it was still coming up (${verdict.stage})` : '';
   const message = 'This version keeps failing to start.';
   const detail = canRollback
     ? `It failed to finish starting ${verdict.attempts} times in a row${where}, so it can be rolled back to the last version that worked.`
-    : `It failed to finish starting ${verdict.attempts} times in a row${where}. There is no earlier version to roll back to on this install, so reinstall from the release page.`;
+    : `It failed to finish starting ${verdict.attempts} times in a row${where}. There is no earlier version to roll back to on this install, so reinstall from ${reinstallFrom}.`;
   return { message, detail, attempts: verdict.attempts, stage: verdict.stage };
 }
 

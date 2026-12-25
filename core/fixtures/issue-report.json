@@ -1,0 +1,264 @@
+{
+  "_comment": "Golden issue reports generated from core/issue-report.js: what scrub() makes of a free-text value, and what buildReport() emits for a set of facts, forbidden fields included. core/test/issue-report.test.js and ChelaTests/IssueReportParityTests.swift assert the same cases, so the two reporters agree about what leaves. Regenerate from the module when a rule changes.",
+  "maxFieldLength": 2048,
+  "scrub": [
+    {
+      "name": "a macOS home path",
+      "input": "at readCredentials (/Users/example-user/Library/Application Support/Chela/credentials.json:12:3)",
+      "output": "at readCredentials (<path> Support/Chela/credentials.json:12:3)"
+    },
+    {
+      "name": "a Linux home path",
+      "input": "ENOENT: open /home/example/.config/Chela/config.json",
+      "output": "ENOENT: open <path>"
+    },
+    {
+      "name": "a Windows home path",
+      "input": "at C:\\Users\\example-user\\AppData\\Roaming\\Chela\\log.txt:1:1",
+      "output": "at <path>"
+    },
+    {
+      "name": "a gateway URL with a token in the query",
+      "input": "fetch failed: https://my-gateway.example.ts.net:18789/?token=abc123",
+      "output": "fetch failed: <url>"
+    },
+    {
+      "name": "a socket URL",
+      "input": "WebSocket closed: wss://gateway.example/ws (1006)",
+      "output": "WebSocket closed: <url> (1006)"
+    },
+    {
+      "name": "a bearer header",
+      "input": "request failed with Authorization: Bearer abc.def-ghi",
+      "output": "request failed with Authorization: Bearer <secret>"
+    },
+    {
+      "name": "a secret key prefix",
+      "input": "invalid key sk-ABCDEFGH12345678",
+      "output": "invalid key <secret>"
+    },
+    {
+      "name": "a chat token prefix",
+      "input": "token xoxb-1234567890-abcdef rejected",
+      "output": "token <secret> rejected"
+    },
+    {
+      "name": "a secret reference",
+      "input": "could not read op://Vault/gateway/token",
+      "output": "could not read <secret>"
+    },
+    {
+      "name": "a JWT",
+      "input": "expired eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl",
+      "output": "expired <secret>"
+    },
+    {
+      "name": "a tailnet host",
+      "input": "connect ECONNREFUSED host-1.example.ts.net",
+      "output": "connect ECONNREFUSED host-1.<secret>"
+    },
+    {
+      "name": "a token glued to a prefix",
+      "input": "auth failed for gk_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0",
+      "output": "auth failed for gk_<secret>"
+    },
+    {
+      "name": "a long hex run",
+      "input": "digest deadbeefdeadbeefdeadbeefdeadbeefdeadbeef mismatch",
+      "output": "digest <secret> mismatch"
+    },
+    {
+      "name": "plain text is left alone",
+      "input": "TypeError: Cannot read properties of undefined (reading 'x')",
+      "output": "TypeError: Cannot read properties of undefined (reading 'x')"
+    },
+    {
+      "name": "a field over the cap is cut to it",
+      "input": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word ",
+      "output": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word wor"
+    }
+  ],
+  "reports": [
+    {
+      "name": "a crash that swept up the token, the URL and a home path carries none of them",
+      "facts": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "at": "2026-12-24T12:00:00.000Z",
+        "kind": "uncaughtException",
+        "errorName": "Error",
+        "errorMessage": "connect to https://my-gateway.example.ts.net:18789/ with gk_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0 failed",
+        "stack": "Error\n    at readCredentials (/Users/example-user/Library/Chela/credentials.json:12:3)",
+        "gatewayUrl": "https://my-gateway.example.ts.net:18789/",
+        "token": "gk_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0",
+        "hostname": "example-host",
+        "messageContent": "the reader wrote this",
+        "deviceName": "Example Phone"
+      },
+      "report": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "kind": "uncaughtException",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "errorName": "Error",
+        "errorMessage": "connect to <url> with gk_<secret> failed",
+        "stack": "Error\n    at readCredentials (<path>",
+        "at": "2026-12-24T12:00:00.000Z"
+      }
+    },
+    {
+      "name": "a boot failure carries the count and the stage",
+      "facts": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "at": "2026-12-24T12:00:00.000Z",
+        "kind": "bootFailure",
+        "bootAttempts": 3,
+        "stage": "window-create"
+      },
+      "report": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "kind": "bootFailure",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "bootAttempts": 3,
+        "stage": "window-create",
+        "at": "2026-12-24T12:00:00.000Z"
+      }
+    },
+    {
+      "name": "a missing or null field is left out rather than sent empty",
+      "facts": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "at": "2026-12-24T12:00:00.000Z",
+        "kind": "rendererGone",
+        "stage": null,
+        "electronVersion": null
+      },
+      "report": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "kind": "rendererGone",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "at": "2026-12-24T12:00:00.000Z"
+      }
+    },
+    {
+      "name": "a non-string free-text field is passed through unscrubbed",
+      "facts": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "at": "2026-12-24T12:00:00.000Z",
+        "kind": "updateFailure",
+        "errorMessage": 42
+      },
+      "report": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "kind": "updateFailure",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "errorMessage": 42,
+        "at": "2026-12-24T12:00:00.000Z"
+      }
+    },
+    {
+      "name": "a rollback names both builds",
+      "facts": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "at": "2026-12-24T12:00:00.000Z",
+        "kind": "rollback",
+        "rolledBackFrom": "1.0.1-dev.139.7d21fe49cd",
+        "rolledBackTo": "1.0.1-dev.138.0123456789"
+      },
+      "report": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "kind": "rollback",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "ios",
+        "arch": "arm64",
+        "osVersion": "26.1",
+        "rolledBackFrom": "1.0.1-dev.139.7d21fe49cd",
+        "rolledBackTo": "1.0.1-dev.138.0123456789",
+        "at": "2026-12-24T12:00:00.000Z"
+      }
+    },
+    {
+      "name": "the desktop runtime fields ride when the client has them",
+      "facts": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "linux",
+        "arch": "x64",
+        "osVersion": "26.1",
+        "at": "2026-12-24T12:00:00.000Z",
+        "electronVersion": "44.1.1",
+        "nodeVersion": "24.21.0",
+        "kind": "unhandledRejection",
+        "errorName": "Error",
+        "errorMessage": "read op://Vault/item/field"
+      },
+      "report": {
+        "reportId": "00000000-0000-4000-8000-000000000001",
+        "installId": "00000000-0000-4000-8000-000000000002",
+        "kind": "unhandledRejection",
+        "appVersion": "1.0.1-dev.139.7d21fe49cd",
+        "channel": "dev",
+        "platform": "linux",
+        "arch": "x64",
+        "osVersion": "26.1",
+        "electronVersion": "44.1.1",
+        "nodeVersion": "24.21.0",
+        "errorName": "Error",
+        "errorMessage": "read <secret>",
+        "at": "2026-12-24T12:00:00.000Z"
+      }
+    }
+  ]
+}

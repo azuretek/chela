@@ -1,0 +1,566 @@
+{
+  "_comment": "Golden crash-loop decisions generated from core/bootstrap-health.js: assess(), beginAttempt(), reachedStage(), brokenBuildBanner() and rollbackPlan() on the same inputs. core/test/bootstrap-health.test.js and ChelaTests/BootstrapHealthParityTests.swift assert the same cases, so the phone and the desktop agree about when a build is in a crash loop and what that means. Regenerate from the module when a rule changes.",
+  "assess": [
+    {
+      "name": "no marker is a clean build",
+      "marker": null,
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "verdict": {
+        "attempts": 0,
+        "stage": null,
+        "version": null,
+        "threshold": 3,
+        "bad": false
+      }
+    },
+    {
+      "name": "one dirty boot is not a loop",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 1,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "verdict": {
+        "attempts": 1,
+        "stage": "main-init",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": false
+      }
+    },
+    {
+      "name": "two dirty boots are not a loop",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "verdict": {
+        "attempts": 2,
+        "stage": "main-init",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": false
+      }
+    },
+    {
+      "name": "three dirty boots are the loop",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 3,
+        "stage": "window-create",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "verdict": {
+        "attempts": 3,
+        "stage": "window-create",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": true
+      }
+    },
+    {
+      "name": "a marker from another build is not a loop of this build",
+      "marker": {
+        "version": "1.0.0-dev.100.aaaaaaaaaa",
+        "attempts": 5,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "verdict": {
+        "attempts": 0,
+        "stage": null,
+        "version": null,
+        "threshold": 3,
+        "bad": false
+      }
+    },
+    {
+      "name": "a marker with no version counts against this build",
+      "marker": {
+        "attempts": 3,
+        "stage": "renderer-ready",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "verdict": {
+        "attempts": 3,
+        "stage": "renderer-ready",
+        "threshold": 3,
+        "bad": true
+      }
+    },
+    {
+      "name": "a custom threshold moves the boundary",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 4,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "threshold": 5,
+      "verdict": {
+        "attempts": 4,
+        "stage": "main-init",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 5,
+        "bad": false
+      }
+    },
+    {
+      "name": "a custom threshold is met exactly",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 5,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "threshold": 5,
+      "verdict": {
+        "attempts": 5,
+        "stage": "main-init",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 5,
+        "bad": true
+      }
+    },
+    {
+      "name": "an unusable threshold falls back to the default",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 3,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "threshold": 0,
+      "verdict": {
+        "attempts": 3,
+        "stage": "main-init",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": true
+      }
+    },
+    {
+      "name": "a marker whose count is not a number is no marker",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": "3",
+        "stage": "main-init"
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "verdict": {
+        "attempts": 0,
+        "stage": null,
+        "version": null,
+        "threshold": 3,
+        "bad": false
+      }
+    }
+  ],
+  "beginAttempt": [
+    {
+      "name": "a first boot starts at one",
+      "previous": null,
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "stage": null,
+      "now": 5000,
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 1,
+        "stage": "main-init",
+        "at": 5000
+      }
+    },
+    {
+      "name": "a boot after two dirty ones is the third",
+      "previous": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "stage": null,
+      "now": 5000,
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 3,
+        "stage": "main-init",
+        "at": 5000
+      }
+    },
+    {
+      "name": "a new build starts over",
+      "previous": {
+        "version": "1.0.0-dev.100.aaaaaaaaaa",
+        "attempts": 5,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "stage": null,
+      "now": 5000,
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 1,
+        "stage": "main-init",
+        "at": 5000
+      }
+    },
+    {
+      "name": "a named stage is kept",
+      "previous": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 1,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "stage": "window-create",
+      "now": 5000,
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "window-create",
+        "at": 5000
+      }
+    },
+    {
+      "name": "an unknown stage falls back to the first",
+      "previous": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 1,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "version": "1.0.1-dev.139.7d21fe49cd",
+      "stage": "somewhere-else",
+      "now": 5000,
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "main-init",
+        "at": 5000
+      }
+    },
+    {
+      "name": "a version that is not a string is recorded as none",
+      "previous": null,
+      "version": null,
+      "stage": null,
+      "now": 5000,
+      "marker": {
+        "version": null,
+        "attempts": 1,
+        "stage": "main-init",
+        "at": 5000
+      }
+    }
+  ],
+  "reachedStage": [
+    {
+      "name": "a later stage is recorded",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "stage": "renderer-ready",
+      "result": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "renderer-ready",
+        "at": 1000
+      }
+    },
+    {
+      "name": "an unknown stage changes nothing",
+      "marker": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "main-init",
+        "at": 1000
+      },
+      "stage": "somewhere-else",
+      "result": {
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "attempts": 2,
+        "stage": "main-init",
+        "at": 1000
+      }
+    },
+    {
+      "name": "no marker stays none",
+      "marker": null,
+      "stage": "renderer-ready",
+      "result": null
+    }
+  ],
+  "banner": [
+    {
+      "name": "a healthy build raises nothing",
+      "verdict": {
+        "attempts": 1,
+        "stage": "main-init",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": false
+      },
+      "canRollback": false,
+      "reinstallFrom": null,
+      "banner": null
+    },
+    {
+      "name": "a loop where rollback is possible offers it",
+      "verdict": {
+        "attempts": 3,
+        "stage": "gateway-connect",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": true
+      },
+      "canRollback": true,
+      "reinstallFrom": null,
+      "banner": {
+        "message": "This version keeps failing to start.",
+        "detail": "It failed to finish starting 3 times in a row while it was still coming up (gateway-connect), so it can be rolled back to the last version that worked.",
+        "attempts": 3,
+        "stage": "gateway-connect"
+      }
+    },
+    {
+      "name": "a loop with no rollback points at the release page",
+      "verdict": {
+        "attempts": 3,
+        "stage": "main-init",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": true
+      },
+      "canRollback": false,
+      "reinstallFrom": null,
+      "banner": {
+        "message": "This version keeps failing to start.",
+        "detail": "It failed to finish starting 3 times in a row while it was still coming up (main-init). There is no earlier version to roll back to on this install, so reinstall from the release page.",
+        "attempts": 3,
+        "stage": "main-init"
+      }
+    },
+    {
+      "name": "a loop on the phone points at TestFlight",
+      "verdict": {
+        "attempts": 3,
+        "stage": "window-create",
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": true
+      },
+      "canRollback": false,
+      "reinstallFrom": "TestFlight",
+      "banner": {
+        "message": "This version keeps failing to start.",
+        "detail": "It failed to finish starting 3 times in a row while it was still coming up (window-create). There is no earlier version to roll back to on this install, so reinstall from TestFlight.",
+        "attempts": 3,
+        "stage": "window-create"
+      }
+    },
+    {
+      "name": "an unknown stage is left out",
+      "verdict": {
+        "attempts": 4,
+        "stage": null,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "threshold": 3,
+        "bad": true
+      },
+      "canRollback": false,
+      "reinstallFrom": "TestFlight",
+      "banner": {
+        "message": "This version keeps failing to start.",
+        "detail": "It failed to finish starting 4 times in a row. There is no earlier version to roll back to on this install, so reinstall from TestFlight.",
+        "attempts": 4,
+        "stage": null
+      }
+    }
+  ],
+  "rollbackPlan": [
+    {
+      "name": "a healthy build does not roll back",
+      "input": {
+        "suppression": null,
+        "auto": true,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "verdict": {
+          "attempts": 1,
+          "stage": "main-init",
+          "version": "1.0.1-dev.139.7d21fe49cd",
+          "threshold": 3,
+          "bad": false
+        },
+        "lastKnownGood": {
+          "version": "1.0.1-dev.138.0123456789"
+        },
+        "canInstall": true
+      },
+      "plan": {
+        "rollBack": false,
+        "skip": "not-bad"
+      }
+    },
+    {
+      "name": "a platform that cannot install never rolls back",
+      "input": {
+        "suppression": null,
+        "auto": true,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "verdict": {
+          "attempts": 3,
+          "stage": "main-init",
+          "version": "1.0.1-dev.139.7d21fe49cd",
+          "threshold": 3,
+          "bad": true
+        },
+        "lastKnownGood": {
+          "version": "1.0.1-dev.138.0123456789"
+        },
+        "canInstall": false
+      },
+      "plan": {
+        "rollBack": false,
+        "skip": "cannot-install"
+      }
+    },
+    {
+      "name": "nothing pinned is nothing to roll back to",
+      "input": {
+        "suppression": null,
+        "auto": true,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "verdict": {
+          "attempts": 3,
+          "stage": "main-init",
+          "version": "1.0.1-dev.139.7d21fe49cd",
+          "threshold": 3,
+          "bad": true
+        },
+        "lastKnownGood": null,
+        "canInstall": true
+      },
+      "plan": {
+        "rollBack": false,
+        "skip": "no-good"
+      }
+    },
+    {
+      "name": "the pinned good is the running build",
+      "input": {
+        "suppression": null,
+        "auto": true,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "verdict": {
+          "attempts": 3,
+          "stage": "main-init",
+          "version": "1.0.1-dev.139.7d21fe49cd",
+          "threshold": 3,
+          "bad": true
+        },
+        "lastKnownGood": {
+          "version": "1.0.1-dev.139.7d21fe49cd"
+        },
+        "canInstall": true
+      },
+      "plan": {
+        "rollBack": false,
+        "skip": "good-is-current"
+      }
+    },
+    {
+      "name": "the automatic attempt already ran",
+      "input": {
+        "suppression": {
+          "reason": "broken",
+          "version": "1.0.1-dev.139.7d21fe49cd"
+        },
+        "auto": true,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "verdict": {
+          "attempts": 3,
+          "stage": "main-init",
+          "version": "1.0.1-dev.139.7d21fe49cd",
+          "threshold": 3,
+          "bad": true
+        },
+        "lastKnownGood": {
+          "version": "1.0.1-dev.138.0123456789"
+        },
+        "canInstall": true
+      },
+      "plan": {
+        "rollBack": false,
+        "skip": "already-tried"
+      }
+    },
+    {
+      "name": "a press may retry it",
+      "input": {
+        "suppression": {
+          "reason": "broken",
+          "version": "1.0.1-dev.139.7d21fe49cd"
+        },
+        "auto": false,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "verdict": {
+          "attempts": 3,
+          "stage": "main-init",
+          "version": "1.0.1-dev.139.7d21fe49cd",
+          "threshold": 3,
+          "bad": true
+        },
+        "lastKnownGood": {
+          "version": "1.0.1-dev.138.0123456789"
+        },
+        "canInstall": true
+      },
+      "plan": {
+        "rollBack": true,
+        "from": "1.0.1-dev.139.7d21fe49cd",
+        "to": "1.0.1-dev.138.0123456789"
+      }
+    },
+    {
+      "name": "a loop with a pinned good rolls back to it",
+      "input": {
+        "suppression": null,
+        "auto": true,
+        "version": "1.0.1-dev.139.7d21fe49cd",
+        "verdict": {
+          "attempts": 3,
+          "stage": "main-init",
+          "version": "1.0.1-dev.139.7d21fe49cd",
+          "threshold": 3,
+          "bad": true
+        },
+        "lastKnownGood": {
+          "version": "1.0.1-dev.138.0123456789"
+        },
+        "canInstall": true
+      },
+      "plan": {
+        "rollBack": true,
+        "from": "1.0.1-dev.139.7d21fe49cd",
+        "to": "1.0.1-dev.138.0123456789"
+      }
+    }
+  ]
+}
