@@ -152,15 +152,6 @@ enum PromptMetadata {
 
     // MARK: - Gathering
 
-    /// Whether this client puts the block on its prompts.
-    ///
-    /// Off, which is the desktop's default too: the facts include a device name
-    /// and an OS account, so the honest default is opt-in. This constant is the
-    /// ONE place the switch lives; a settings surface (Phase 3) is what turns it
-    /// into a stored preference, and until then nothing on the phone can differ
-    /// from this line.
-    static let contextInPrompts = false
-
     /// This device's facts, which is the only part of the block that is honestly
     /// platform-specific: the desktop gathers its own with Node's `os`.
     ///
@@ -240,12 +231,20 @@ enum PromptMetadata {
 
     /// What the web view installs: this device's facts, then the shared hook.
     /// The desktop's `clientScript()` composes the same pair.
+    ///
+    /// `enabled` is the Behaviour tab's switch as `GatewayStore` holds it, which
+    /// `ContentView` hands the web view. Off is the stored default, as it is the
+    /// desktop's: the facts include a device name, so the honest default is opt-in.
     @MainActor
-    static func installation(
-        enabled: Bool = PromptMetadata.contextInPrompts,
-        appVersion: String = Naming.buildVersion
-    ) -> String {
-        let block = formatBlock(collect(appVersion: appVersion))
-        return "\(configuration(enabled: enabled, block: block))\n\(script)"
+    static func installation(enabled: Bool, appVersion: String = Naming.buildVersion) -> String {
+        "\(switchStatement(enabled: enabled, appVersion: appVersion))\n\(script)"
+    }
+
+    /// The configuration alone, with this device's block, for a switch that moved:
+    /// the hook re-reads it on every send, so setting it on a live page is the whole
+    /// change, and nothing is reloaded or installed twice.
+    @MainActor
+    static func switchStatement(enabled: Bool, appVersion: String = Naming.buildVersion) -> String {
+        configuration(enabled: enabled, block: formatBlock(collect(appVersion: appVersion)))
     }
 }
