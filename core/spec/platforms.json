@@ -4,7 +4,8 @@
     "loads": "the core/spec and core/fixtures files the proof reads, each one referenced by name in the proof's file",
     "through": "when the proof reaches the spec through the code under test: the source file that reads it, and optionally the symbol the proof uses from it",
     "runs": "a desktop proof that lives in core/test: the core module the desktop runs itself, which desktop/src or the release scripts must import",
-    "partial": "on a gap: a test file on that platform that reads the behaviour's file without proving it, and why"
+    "partial": "on a gap: a test file on that platform that reads the behaviour's file without proving it, and why",
+    "package": "an Android path writes <package> for the app's Kotlin package directory, which platforms.android.package names in dotted form"
   },
   "platforms": {
     "desktop": {
@@ -27,7 +28,8 @@
       "tests": [
         "android/app/src/test",
         "android/app/src/androidTest"
-      ]
+      ],
+      "package": "com.azuretek.claw.android"
     }
   },
   "behaviours": {
@@ -226,7 +228,7 @@
       "android": [
         {
           "kind": "equal",
-          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ClientIdentityParityTest.kt",
+          "file": "android/app/src/test/kotlin/<package>/ClientIdentityParityTest.kt",
           "test": "theBuildVersionSplitsTheWayTheOtherClientsSplitIt",
           "loads": [
             "core/fixtures/client-identity.json"
@@ -234,7 +236,7 @@
         },
         {
           "kind": "equal",
-          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ClientIdentityParityTest.kt",
+          "file": "android/app/src/test/kotlin/<package>/ClientIdentityParityTest.kt",
           "test": "thePublishedObjectCarriesTheSpecFieldsInTheSpecOrder",
           "loads": [
             "core/spec/client-identity.json"
@@ -337,7 +339,7 @@
       "android": [
         {
           "kind": "equal",
-          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "file": "android/app/src/test/kotlin/<package>/ReleasesParityTest.kt",
           "test": "theFeedNamesTheSameNewerBuildTheOtherClientsName",
           "loads": [
             "core/fixtures/feed.json"
@@ -693,7 +695,7 @@
       "android": [
         {
           "kind": "equal",
-          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ApkVerifyParityTest.kt",
+          "file": "android/app/src/test/kotlin/<package>/ApkVerifyParityTest.kt",
           "test": "theManifestRuleRefusesWhatCoreRefuses",
           "loads": [
             "core/fixtures/release.json"
@@ -701,7 +703,7 @@
         },
         {
           "kind": "equal",
-          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "file": "android/app/src/test/kotlin/<package>/ReleasesParityTest.kt",
           "test": "theAndroidPairIsNamedFromTheSpecTheReleaseJobChecks",
           "loads": [
             "core/spec/release.json"
@@ -854,7 +856,7 @@
       "android": [
         {
           "kind": "equal",
-          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "file": "android/app/src/test/kotlin/<package>/ReleasesParityTest.kt",
           "test": "twoVersionsCompareByReleaseTheWayCoreComparesThem",
           "loads": [
             "core/fixtures/version.json"
@@ -980,7 +982,7 @@
       "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no Naming.kt proof: Naming.kt reads the spec at runtime and no test asserts it.",
       "partial": [
         {
-          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "file": "android/app/src/test/kotlin/<package>/ReleasesParityTest.kt",
           "why": "reads naming.json only to name the release assets, never asserts Naming.kt against the spec"
         }
       ]

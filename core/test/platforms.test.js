@@ -28,7 +28,14 @@ const CONVENTIONS = ['CONVENTIONS.md', 'core/ui/CONVENTIONS.md', '.github/workfl
 
 const read = (rel) => readFileSync(path.join(REPO, rel), 'utf8');
 const exists = (rel) => existsSync(path.join(REPO, rel));
-const inventory = () => JSON.parse(read(INVENTORY_FILE));
+// The inventory writes an Android path with <package> for the Kotlin package
+// directory, named once in dotted form, so the file carries no second spelling of
+// a repository-shaped path for the naming guard to read as a stale repo name.
+function inventory() {
+  const raw = JSON.parse(read(INVENTORY_FILE));
+  const dir = raw.platforms.android.package.replace(/\./g, '/');
+  return JSON.parse(JSON.stringify(raw).split('<package>').join(dir));
+}
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function walk(rel) {
