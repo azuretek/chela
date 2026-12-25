@@ -38,22 +38,47 @@ import org.json.JSONObject
  * page's own login gate is never the surface: it holds the cover and lands it on Try
  * again.
  *
- * What this does NOT do yet, by design of the parity work's order: the connection row,
- * notices and banners, the progress bar, render-ready, the reconnect on resume and the
- * rest of the hosted page's scripts arrive with the step that hosts the gateway page in
- * full. This is what sign-in needs and no more.
+ * Hosting the page in full adds the rest of what the other clients install on it: the
+ * app frame inset ([AppFrameInset]), the reconnect-resume shim ([ReconnectResumeShim]),
+ * the outbox reconcile ([OutboxReconcile]) and the injected App settings control
+ * ([AppSettingsAffordance]), whose bridge is this app's one way into Settings. The
+ * connection row's phase ([ConnectionState]) moves with the load and the pairing state,
+ * a pairing close on a session that had signed in (a revocation) routes the reader to
+ * Settings on its gateways tab as the iPhone does, the cover's bar follows the load's
+ * milestones ([LoadingCover.reached]), and a reconnect the wake rule asks for makes the
+ * page's own transport recheck its socket ([resumed]).
+ *
+ * Not here yet, by the parity work's order: notices and banners and render-ready arrive
+ * with the next step of #208, and push with #212.
  */
 @SuppressLint("SetJavaScriptEnabled")
 class GatewaySession(
     private val activity: Activity,
-    private val gatewayUrl: String,
-    private val config: GatewayConfig,
+    val gateway: Gateway,
+    private val store: GatewayStore,
     private val identityScript: String,
+    private val connection: ConnectionState,
+    private val hooks: Hooks,
+    product: String,
     private val scheduler: Scheduler = MainScheduler(),
 ) {
     companion object {
         private const val LOG = "ChelaGateway"
     }
+
+    /** What the page asks of the shell around it. */
+    interface Hooks {
+        /** The page's own App settings control was pressed. */
+        fun openAppSettings()
+
+        /** A pairing close sent the reader somewhere: Settings, on [tab], for a revoked session. */
+        fun route(route: String, tab: String)
+
+        /** The page's session socket opened and stayed open: the page is the surface, signed in. */
+        fun signedIn()
+    }
+
+    private val gatewayUrl: String = gateway.url
 
     private val assets = activity.assets
     val pairing = Pairing.bundled(assets)
@@ -62,11 +87,15 @@ class GatewaySession(
     private val device = DeviceIdentity.bundled(assets)
     private val deviceStore = DeviceIdentityStore(SecureStore(activity))
     private val probe = GatewayProbe(GatewayIdentity.bundled(assets))
+    val frameInset = AppFrameInset.bundled(assets)
+    val shim = ReconnectResumeShim.bundled(assets)
+    val outbox = OutboxReconcile.bundled(assets)
+    val affordance = AppSettingsAffordance.bundled(assets, product)
     private val executor = Executors.newSingleThreadExecutor()
     private val origin: String? = originOf(gatewayUrl)
 
     val gatewayView: WebView = WebView(activity)
-    val cover = LoadingCover(activity, gatewayUrl, gatewayUrl) { connect() }
+    val cover = LoadingCover(activity, gateway.label, gatewayUrl) { connect() }
     val pairingScreen = PairingScreen(activity, pairing)
     val state = PairingState(pairing, scheduler, onChange = { render() }, onRetry = { reload() })
     private val gateCover = LoginGateCover(
@@ -91,6 +120,9 @@ class GatewaySession(
     private var closed = false
     private var renderGone = false
     private var wasPairing = false
+    private var routed = false
+    private var loadFailed = false
+    private var frame: Pair<Double, Double> = 0.0 to 0.0
 
     /** The last verdict or failure, for a test or a log to read. */
     @Volatile var lastFailure: String? = null
@@ -116,6 +148,7 @@ class GatewaySession(
         cover.connecting()
         gateCover.cancel()
         state.connecting()
+        connection.connecting(gateway.id)
         lastFailure = null
         executor.execute {
             val verdict = probe.run(gatewayUrl)
@@ -140,6 +173,7 @@ class GatewaySession(
         gateCover.cancel()
         executor.shutdownNow()
         gatewayView.destroy()
+        cover.lift()
         cover.view.destroy()
     }
 
@@ -158,15 +192,17 @@ class GatewaySession(
     private fun reload() {
         if (closed || renderGone) return
         state.connecting()
+        connection.connecting(gateway.id)
         installPerLoad()
         gatewayView.reload()
     }
 
     /** The gateway's own address; only a debug run seeded with a setup code carries it on the fragment. */
-    private fun loadUrl(): String = config.bootstrapToken?.let { GatewayUrl.withBootstrapHandoff(gatewayUrl, it) } ?: gatewayUrl
+    private fun loadUrl(): String = store.bootstrapToken?.let { GatewayUrl.withBootstrapHandoff(gatewayUrl, it) } ?: gatewayUrl
 
     private fun fail(why: String) {
         lastFailure = why
+        if (!state.isPairing) connection.failed(gateway.id)
         settle?.cancel()
         deadline?.cancel()
         if (!state.isPairing) cover.fail()
@@ -176,7 +212,9 @@ class GatewaySession(
     private fun liftIfSignedIn() {
         if (state.phase == Pairing.Phase.AUTHENTICATED && !gateCover.onGate && !gateCover.active) {
             deadline?.cancel()
+            val wasUp = cover.isUp
             cover.lift()
+            if (wasUp) hooks.signedIn()
         }
     }
 
@@ -196,7 +234,73 @@ class GatewaySession(
         // the pairing screen down, so the session is signed in. A first open is lifted by
         // [opened] after the same window instead, never here at once.
         if (wasPairing && state.phase == Pairing.Phase.AUTHENTICATED) liftIfSignedIn()
+        // The row follows the pairing contract: pending while the gateway holds the
+        // session, and connected only once an open survived the settle window.
+        if (state.isPairing && !wasPairing) connection.pending(gateway.id)
+        if (wasPairing && state.phase == Pairing.Phase.AUTHENTICATED) {
+            connection.confirm()
+            hooks.signedIn()
+        }
         wasPairing = state.isPairing
+        // A revocation (a pairing close on a session that had signed in) goes to Settings,
+        // on its gateways tab, once per stay in pairing-required.
+        val route = state.route
+        if (route == null) routed = false
+        if (route == pairing.routeSettingsGateways && !routed) {
+            routed = true
+            hooks.route(route, pairing.routeSettingsTab)
+        }
+    }
+
+    /**
+     * Back at the front: ask the page's own transport to recheck its socket, without
+     * replacing the document. The Control UI coalesces this with visibility and checks the
+     * socket's health, so a healthy connection is left alone; the iPhone's
+     * GatewayPage.resumeConnection sends the same signal.
+     */
+    fun resumed(done: () -> Unit = {}) {
+        if (closed || renderGone || !loaded) return done()
+        gatewayView.evaluateJavascript("window.dispatchEvent(new Event('online'))") { done() }
+    }
+
+    /** Move the frame the app's chrome takes off the page, through the setter the shared script left. */
+    fun setFrame(top: Double, bottom: Double) {
+        if (frame == top to bottom) return
+        frame = top to bottom
+        if (loaded) gatewayView.evaluateJavascript(frameInset.setStatement(top, bottom), null)
+    }
+
+    /**
+     * Ask the Control UI to open its own settings and tell [done] once that page has
+     * painted, bounded by the spec's deadline, so the Settings surface over it is taken
+     * away onto the destination rather than onto the page it was leaving. [done] runs on
+     * every path.
+     */
+    fun openControlUiSettings(done: () -> Unit) {
+        if (closed || !loaded) return done()
+        gatewayView.evaluateJavascript(affordance.controlUiSettingsSource()) { pressed ->
+            val ready = affordance.controlUiSettingsReadySource()
+            if (pressed != "true" || ready == null) {
+                if (pressed != "true") Log.w(LOG, "the Control UI has no settings control to press")
+                done()
+                return@evaluateJavascript
+            }
+            val until = android.os.SystemClock.uptimeMillis() + affordance.readyTimeoutMs
+            fun ask() {
+                if (closed) return done()
+                gatewayView.evaluateJavascript(ready) { answer ->
+                    when {
+                        answer == "true" -> done()
+                        android.os.SystemClock.uptimeMillis() >= until -> {
+                            Log.w(LOG, "the Control UI did not paint its settings within the deadline")
+                            done()
+                        }
+                        else -> scheduler.schedule(affordance.pollMs) { ask() }
+                    }
+                }
+            }
+            ask()
+        }
     }
 
     // MARK: what the page says
@@ -205,6 +309,7 @@ class GatewaySession(
         val message = try { JSONObject(json) } catch (e: Exception) { return }
         val name = message.optString("name")
         when (name) {
+            AppSettingsAffordance.MESSAGE_NAME -> hooks.openAppSettings()
             device.messageName -> {
                 val identity = message.opt("body") as? String ?: return
                 deviceStore.write(identity)
@@ -262,16 +367,20 @@ class GatewaySession(
 
     /** The scripts every load carries, in the order they must run, the transport first. */
     private fun persistent(): List<String> = listOfNotNull(
-        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName)),
+        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, AppSettingsAffordance.MESSAGE_NAME)),
+        frameInset.installation(0.0, 0.0),
         identityScript.ifEmpty { null },
         device.captureScript,
         pairing.observerScript,
         gate.script,
+        shim.script,
+        outbox.script,
+        affordance.installation(),
     )
 
     /** The scripts rebuilt for every load: the token, read fresh from the Keystore, and the persisted identity. */
     private fun perLoadScripts(): List<String> = listOf(
-        auth.installation(config.token()),
+        auth.installation(store.token(gateway.id)),
         device.seedInstallation(deviceStore.read()),
     )
 
@@ -300,10 +409,22 @@ class GatewaySession(
 
     private inner class Client : WebViewClient() {
         override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+            loadFailed = false
+            cover.reached("navigated")
             // The weaker path, for a web view with no document-start scripts: the same
             // scripts, as early as this delegate can run them.
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
                 for (script in persistent() + perLoadScripts()) view?.evaluateJavascript(script, null)
+            }
+        }
+
+        override fun onPageFinished(view: WebView?, url: String?) {
+            // The page's document loaded, which is not the session opening: an unapproved
+            // device is served this page too, so the reducer holds pending through it.
+            if (!loadFailed && originOf(url ?: "") == origin) {
+                cover.reached("dom")
+                connection.connected(gateway.id)
+                if (frame != 0.0 to 0.0) view?.evaluateJavascript(frameInset.setStatement(frame.first, frame.second), null)
             }
         }
 
@@ -320,6 +441,7 @@ class GatewaySession(
 
         override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
             if (request?.isForMainFrame == true) {
+                loadFailed = true
                 state.failed()
                 fail(error?.description?.toString() ?: "the page did not load")
             }
@@ -328,6 +450,7 @@ class GatewaySession(
         @SuppressLint("WebViewClientOnReceivedSslError")
         override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
             handler?.cancel()
+            loadFailed = true
             state.failed()
             fail("the gateway's certificate is not one this device trusts")
         }

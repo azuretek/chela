@@ -27,6 +27,7 @@ class AboutHost(
     private val context: Context,
     private val version: String,
     private val notify: () -> Unit,
+    private val onClose: () -> Unit = {},
 ) {
     companion object {
         const val INTERFACE_NAME = "chelaAbout"
@@ -112,8 +113,8 @@ class AboutHost(
                     }
                 }
             }
-            // About is this app's first screen, so there is nothing under it to go back to.
-            "closeOverlay" -> Unit
+            // About opens over Settings; closing it goes back there.
+            "closeOverlay" -> android.os.Handler(android.os.Looper.getMainLooper()).post { onClose() }
         }
     }
 }

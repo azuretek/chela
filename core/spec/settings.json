@@ -14,25 +14,32 @@
     },
     "ios": {
       "host": "window.clawSettings, installed by mobile/Chela/SettingsHost.swift over a WKScriptMessageHandler"
+    },
+    "android": {
+      "host": "window.clawSettings, installed by SettingsHost.kt in the Android app over a JavascriptInterface"
     }
   },
 
   "tabs": [
     {
       "id": "gateways",
-      "clients": ["desktop", "ios"],
+      "clients": ["desktop", "ios", "android"],
       "note": "The gateway configuration itself, and the one tab that is on both clients in full: the list, add, edit, remove, connect, test connection, and the token and password."
     },
     {
       "id": "behaviour",
       "clients": ["desktop", "ios"],
-      "note": "The app's own configuration rather than the gateway's. Both clients show the tab; only one setting on it means the same thing on both, so the rest is listed under `settings` below and is absent on iOS."
+      "note": "The app's own configuration rather than the gateway's. Both clients show the tab; only one setting on it means the same thing on both, so the rest is listed under `settings` below and is absent on iOS.",
+      "absent": {
+        "android": "The tab's one shared setting is promptMetadata, and it does something only through the client-context hook on the gateway page, which the Android app does not install yet (prompt-metadata is a gap in core/spec/platforms.json). Shown before that, the tab would hold one switch that changes nothing. Queued as androidParity below."
+      }
     },
     {
       "id": "notifications",
       "clients": ["ios"],
       "note": "Whether this device can be notified while the app is closed, in plain words: push not in this build, notifications not allowed (with the way to iOS Settings), waiting for a push token, registering, registered with the active gateway and when, the gateway's refusal, or native push switched off on the gateway. Every state is derived from the push path itself (mobile/Chela/Push.swift and PushBridge.swift), which records the gateway's answer to push.native.register; mobile/Chela/PushStatus.swift maps those facts to the row. Which alerts the device gets is the Control UI's own Settings, Notifications, and is not repeated here. There is no test notification: the gateway's push.test reaches an APNs node by its node id, and it has no method that sends to a native push registration.",
       "absent": {
+        "android": "Android's push path is FCM, registered through the hosted page, and it is not built yet, so there is no token, no registration and no gateway answer for the row to derive a state from. Queued as androidParity below.",
         "desktop": "The desktop registers no native push. Its attention alerts are the Control UI's own notifications in a window that is running, so there is no push token, no relay registration and no gateway answer for a row to report."
       }
     },
@@ -40,6 +47,7 @@
       "id": "certificates",
       "clients": ["desktop"],
       "absent": {
+        "android": "Pinning is decided where the handshake is refused, which on Android is the web view client's onReceivedSslError. The Android app cancels there today rather than offering a decision, so the tab would list a pin store nothing reads. The rules are already shared (trustCert in core/config-model.js and ConfigModel.kt), so turning this on is that callback's work plus android in this list.",
         "ios": "Pinning is decided where the handshake is refused, which on the desktop is Electron's certificate-error event and on iOS is the web view's navigation delegate. That delegate does not evaluate trust yet, so the tab would list an empty pin store and offer a decision nothing reads: present and doing nothing, which is worse than absent. The pin store's rules are already shared and already ported (trustCert in core/config-model.js and mobile/Chela/ConfigModel.swift), so turning this on is the delegate's work plus `ios` in this list."
       }
     },
@@ -47,6 +55,7 @@
       "id": "problems",
       "clients": ["desktop"],
       "absent": {
+        "android": "This tab is the on-disk record of notices, and the Android app has no notice store yet (notices is a gap in core/spec/platforms.json), so the tab would have nothing to read. Queued as androidParity below.",
         "ios": "This tab is the on-disk record: a raise and its clear paired into one row, a file per month, three months kept, with the folder offered for the rest. iOS has the live conditions (NoticeBoard, the same keyed store the desktop raises into) but nothing writes them down, so the tab would either show live conditions under a heading that promises three months of history or show nothing at all. The live half is already shared, and `liveNotices` is declared below, because it is the tab that is absent here rather than the data."
       }
     }
@@ -58,6 +67,7 @@
       "tab": "gateways",
       "clients": ["desktop"],
       "absent": {
+        "android": "Headers have to reach every request the gateway's page makes, not only the first. An Android web view takes headers on the top-level load only: a subresource request can be observed in shouldInterceptRequest but not given headers and let through, short of the app fetching every request itself, so a proxy header would work for the first request and silently fail for the rest, the iPhone's reason.",
         "ios": "Headers have to be added to every request the gateway's page makes, not only the first. The desktop does that in the session, before each request leaves. A WKWebView exposes no such hook: the top-level load can carry headers and every subresource the page then fetches cannot, so a proxy header would work for the first request and silently fail for the rest. A setting that half works is the case this list exists to keep off the screen."
       }
     },
@@ -66,6 +76,7 @@
       "tab": "behaviour",
       "clients": ["desktop"],
       "absent": {
+        "android": "There is no window to keep running behind and no tray to hide into. Android stops and resumes an activity for its own reasons.",
         "ios": "There is no window to keep running behind and no tray to hide into. iOS suspends an app when it leaves the screen, and that is the operating system's decision rather than a preference."
       }
     },
@@ -74,6 +85,7 @@
       "tab": "behaviour",
       "clients": ["desktop"],
       "absent": {
+        "android": "Android does not open an app when the device starts. A boot broadcast wakes a receiver in the background, not the app's screen, so there is no window for this setting to bring up.",
         "ios": "iOS does not start an app when the device starts. An app is opened by the person using it, or woken by the system for the system's own reasons, and neither is something a setting can ask for."
       }
     },
@@ -82,6 +94,7 @@
       "tab": "behaviour",
       "clients": ["desktop"],
       "absent": {
+        "android": "There is no tray to start into, so the state this setting describes cannot exist on Android.",
         "ios": "There is no tray to start into, so the state this setting describes cannot exist on iOS."
       }
     },
@@ -90,6 +103,7 @@
       "tab": "behaviour",
       "clients": ["desktop"],
       "absent": {
+        "android": "The Android app checks at launch and offers a release, and Android asks the person to confirm every install in its own installer (ApkUpdate.kt), so there is no unattended install for a switch to turn on or off.",
         "ios": "iOS installs its own apps. UpdatePolicy already answers `notify` with `canInstall: false` on this platform, so there is nothing for this switch to switch on, and the one thing the client may do about a release, say that it exists, is not a preference."
       }
     },
@@ -98,6 +112,7 @@
       "tab": "behaviour",
       "clients": ["desktop"],
       "absent": {
+        "android": "Android gives an app no global keyboard shortcut.",
         "ios": "iOS gives an app no global keyboard shortcut. Hardware keys belong to the system, and the on-screen keyboard exists only while something is being typed into."
       }
     },
@@ -105,7 +120,10 @@
       "id": "promptMetadata",
       "tab": "behaviour",
       "clients": ["desktop", "ios"],
-      "note": "The one Behaviour setting that means the same thing on both clients, and therefore the one they have in common there. The facts gathered differ (a phone has no home folder worth naming and no global shortcut), and that difference belongs to core/spec/prompt-metadata.json rather than to this tab."
+      "note": "The one Behaviour setting that means the same thing on both clients, and therefore the one they have in common there. The facts gathered differ (a phone has no home folder worth naming and no global shortcut), and that difference belongs to core/spec/prompt-metadata.json rather than to this tab.",
+      "absent": {
+        "android": "It does something only through the client-context hook on the gateway page, which the Android app does not install yet (prompt-metadata is a gap in core/spec/platforms.json). Queued as androidParity below."
+      }
     },
     {
       "id": "appIcon",
@@ -113,6 +131,7 @@
       "clients": ["desktop"],
       "note": "The app icon to DRAW: a bucket chosen by hand, or the shared theme choice that follows the Control UI's accent. The value is either the auto choice or one bucket id, and the bucket NAMES are not repeated here: core/app-icons.js owns the buckets and writes core/spec/app-icons.json, and the desktop hands the page the ids, the names and the auto value in its state, so a bucket added upstream is offered with no change to the page or to this file.",
       "absent": {
+        "android": "Not offered on Android yet: a launcher icon is switched through activity aliases, a host and a command of its own (app-icons is a gap in core/spec/platforms.json). Queued as androidParity below.",
         "ios": "The choice is not offered on the phone yet: iOS sets its alternate icon through setAlternateIconName, and this item leaves that host and its own UI to separate work rather than half-building them. Nothing here blocks it, though: the value shape and bucketForChoice/accentFor in core/app-icons.js are platform-free and the buckets already ship as alternate icons, so turning it on is that host's command plus an 'ios' entry in the clients list here."
       }
     },
@@ -122,6 +141,7 @@
       "clients": ["ios"],
       "note": "A status, not a preference: the host composes the tone, label and detail in `state.push` (mobile/Chela/PushStatus.swift), the way it composes a gateway's connection badge, and the page draws them. `action` names the one command the row may offer, which is the way to iOS Settings when notifications are refused.",
       "absent": {
+        "android": "There is no native push registration on Android yet; see the notifications tab.",
         "desktop": "The desktop has no native push registration to report; see the notifications tab."
       }
     }
@@ -130,18 +150,18 @@
   "firstRunTabs": ["gateways", "certificates"],
 
   "commands": [
-    { "id": "state", "clients": ["desktop", "ios"], "note": "Everything the page renders from, including `client` and the copy of this file that client is reading." },
-    { "id": "testGateway", "clients": ["desktop", "ios"] },
-    { "id": "addGateway", "clients": ["desktop", "ios"], "note": "Creates a gateway and answers with it in \"added\", so the page can keep the credential typed into the SAME form against the id this host just assigned. A credential is stored against a gateway's id, so this order is the store's rather than a choice, and it is what lets one press create a gateway complete rather than half-configured. A host that refuses the address answers without \"added\" and in \"saved\", the shape setCredentials already uses, and the page then reports the refusal instead of a gateway that does not exist. The page's add form and its editor render ONE field set (gatewayFields in core/ui/settings.js), so the two cannot come to offer different things." },
-    { "id": "updateGateway", "clients": ["desktop", "ios"] },
-    { "id": "removeGateway", "clients": ["desktop", "ios"] },
-    { "id": "setCredentials", "clients": ["desktop", "ios"], "note": "Write-only on both clients: the page can set or clear a credential and learn whether one exists, and can never read one back. The fields it serves are ONE section with ONE Save, on the create form and in the editor alike (gatewayFields in core/ui/settings.js), where a field left EMPTY is kept as it is rather than cleared, so that a partial save cannot delete a credential nobody touched. That is why the removal of a stored credential is a control of its own beside the field it empties, and why it calls this command with an empty string on its own press rather than waiting for a Save." },
-    { "id": "connect", "clients": ["desktop", "ios"] },
+    { "id": "state", "clients": ["desktop", "ios", "android"], "note": "Everything the page renders from, including `client` and the copy of this file that client is reading." },
+    { "id": "testGateway", "clients": ["desktop", "ios", "android"] },
+    { "id": "addGateway", "clients": ["desktop", "ios", "android"], "note": "Creates a gateway and answers with it in \"added\", so the page can keep the credential typed into the SAME form against the id this host just assigned. A credential is stored against a gateway's id, so this order is the store's rather than a choice, and it is what lets one press create a gateway complete rather than half-configured. A host that refuses the address answers without \"added\" and in \"saved\", the shape setCredentials already uses, and the page then reports the refusal instead of a gateway that does not exist. The page's add form and its editor render ONE field set (gatewayFields in core/ui/settings.js), so the two cannot come to offer different things." },
+    { "id": "updateGateway", "clients": ["desktop", "ios", "android"] },
+    { "id": "removeGateway", "clients": ["desktop", "ios", "android"] },
+    { "id": "setCredentials", "clients": ["desktop", "ios", "android"], "note": "Write-only on both clients: the page can set or clear a credential and learn whether one exists, and can never read one back. The fields it serves are ONE section with ONE Save, on the create form and in the editor alike (gatewayFields in core/ui/settings.js), where a field left EMPTY is kept as it is rather than cleared, so that a partial save cannot delete a credential nobody touched. That is why the removal of a stored credential is a control of its own beside the field it empties, and why it calls this command with an empty string on its own press rather than waiting for a Save." },
+    { "id": "connect", "clients": ["desktop", "ios", "android"] },
     { "id": "saveSettings", "clients": ["desktop", "ios"] },
-    { "id": "closeSettings", "clients": ["desktop", "ios"], "note": "Where the sheet goes. The desktop closes the overlay it opened the page in; iOS dismisses the sheet." },
-    { "id": "openControlUiSettings", "clients": ["desktop", "ios"], "note": "Takes the reader to the CONTROL UI's own settings, which is a different surface from this one and the reason this surface offers the way there. The card that carries it sits with the About footer, outside every panel, so it is on screen whichever tab is showing rather than only on the gateways tab: someone looking for the gateway's own settings can be on any tab when they realise it is not this one. The host closes this surface and then presses the Control UI's own footer control, so that route stays the Control UI's: the shared affordance (core/spec/app-settings-affordance.json) carries the one script that does the pressing, and a client only has to close its own surface and run it. Distinct from `closeSettings`, which leaves the reader on whatever the Control UI was showing: right for a dismissal, wrong for a link whose whole promise is where it lands." },
+    { "id": "closeSettings", "clients": ["desktop", "ios", "android"], "note": "Where the sheet goes. The desktop closes the overlay it opened the page in; iOS dismisses the sheet." },
+    { "id": "openControlUiSettings", "clients": ["desktop", "ios", "android"], "note": "Takes the reader to the CONTROL UI's own settings, which is a different surface from this one and the reason this surface offers the way there. The card that carries it sits with the About footer, outside every panel, so it is on screen whichever tab is showing rather than only on the gateways tab: someone looking for the gateway's own settings can be on any tab when they realise it is not this one. The host closes this surface and then presses the Control UI's own footer control, so that route stays the Control UI's: the shared affordance (core/spec/app-settings-affordance.json) carries the one script that does the pressing, and a client only has to close its own surface and run it. Distinct from `closeSettings`, which leaves the reader on whatever the Control UI was showing: right for a dismissal, wrong for a link whose whole promise is where it lands." },
     { "id": "openNotificationSettings", "clients": ["ios"], "note": "Opens this app's notification settings in iOS Settings, from the Notifications row while iOS refuses notifications. Only the person can allow them again there, so the row offers the way rather than a switch. The row re-reads when the app comes back to the front." },
-    { "id": "openAbout", "clients": ["desktop", "ios"], "note": "Opens the shared About page (core/ui/about.html), which the menu bar can no longer reach on a platform without one: iOS has no menu bar, and the Windows desktop hides its behind Alt. The desktop reuses showAbout(), the same overlay path the menu and tray already open; iOS presents the same page in a sheet. It adds a route to About rather than a second copy of it, and it does not remove the macOS menu route, where a menu bar does exist." },
+    { "id": "openAbout", "clients": ["desktop", "ios", "android"], "note": "Opens the shared About page (core/ui/about.html), which the menu bar can no longer reach on a platform without one: iOS has no menu bar, and the Windows desktop hides its behind Alt. The desktop reuses showAbout(), the same overlay path the menu and tray already open; iOS presents the same page in a sheet. It adds a route to About rather than a second copy of it, and it does not remove the macOS menu route, where a menu bar does exist." },
     { "id": "addHeader", "clients": ["desktop"] },
     { "id": "removeHeader", "clients": ["desktop"] },
     { "id": "trustCert", "clients": ["desktop"] },
@@ -153,11 +173,18 @@
   ],
 
   "events": [
-    { "id": "state", "clients": ["desktop", "ios"], "note": "The app's state changed: a connect finished, a credential was stored, a certificate was refused. A host that never raises this leaves the page showing whatever it read at load." },
+    { "id": "state", "clients": ["desktop", "ios", "android"], "note": "The app's state changed: a connect finished, a credential was stored, a certificate was refused. A host that never raises this leaves the page showing whatever it read at load." },
     { "id": "notices", "clients": ["desktop", "ios"], "note": "A notice went up or came down. The Problems tab re-reads its log on this, so a host that never raises it leaves that tab stale rather than wrong." }
   ],
 
   "queued": [
+    {
+      "id": "androidParity",
+      "clients": ["android"],
+      "what": "The rest of this surface on Android: the Behaviour tab with promptMetadata, the Notifications tab with pushStatus, the Problems tab, the icon choice, and the notices event the Problems tab re-reads on.",
+      "hook": "Each one arrives with the shared behaviour it reports on, which core/spec/platforms.json lists as an Android gap: prompt-metadata for the Behaviour tab, push-notice and the FCM path (#212) for Notifications, notices for Problems and the event, app-icons for the icon. Each then adds android to its entry here and its command to SettingsHost.kt.",
+      "why": "Named here so that the Android absences above that say not yet are read as queued work with an owner, not as decisions that Android should never have them."
+    },
     {
       "id": "updateBanner",
       "clients": ["ios"],

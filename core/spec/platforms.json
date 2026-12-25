@@ -61,6 +61,29 @@
             "symbol": "AppFrameInset"
           }
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AppFrameInsetParityTest.kt",
+          "test": "theInstallationHandsOverTheSpecThenTheNumbersThenTheScript",
+          "loads": [
+            "core/spec/app-frame-inset.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the system-bar insets this client lays its page out inside, so the published band is the chrome drawn over the page, as on the desktop; proven on a device by the value the page's root carries before and after the setter moves it, for the iPhone's safe-area numbers",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "theFrameThePagePublishesMovesWithTheAppsChrome",
+          "loads": [
+            "core/spec/app-frame-inset.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/AppFrameInset.kt",
+            "symbol": "AppFrameInset"
+          }
+        }
       ]
     },
     "app-icons": {
@@ -110,6 +133,29 @@
           "loads": [
             "core/spec/app-settings-affordance.json"
           ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AppSettingsAffordanceParityTest.kt",
+          "test": "theInstalledScriptIsTheFileTheDesktopReads",
+          "loads": [
+            "core/spec/app-settings-affordance.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the handler GatewayTransport defines over this app's one door to the page, for the iPhone's WKScriptMessageHandler, proven by the page's own call opening Settings on a device",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "thePagesOwnAppSettingsControlOpensSettingsOverIt",
+          "loads": [
+            "core/spec/app-settings-affordance.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/AppSettingsAffordance.kt",
+            "symbol": "AppSettingsAffordance"
+          }
         }
       ]
     },
@@ -266,6 +312,24 @@
             "core/fixtures/config-model.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ConfigModelParityTest.kt",
+          "test": "theModelReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/config-model.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ConfigModelParityTest.kt",
+          "test": "blankReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/config-model.json"
+          ]
+        }
       ]
     },
     "connection": {
@@ -294,6 +358,41 @@
           "kind": "equal",
           "file": "mobile/ChelaTests/ConnectionStateTests.swift",
           "test": "testThePendingCopyMirrorsTheSpec",
+          "loads": [
+            "core/spec/connection.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ConnectionParityTest.kt",
+          "test": "nextPhaseReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/connection.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ConnectionParityTest.kt",
+          "test": "statusReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/connection.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ConnectionParityTest.kt",
+          "test": "thePendingCopyMirrorsTheSpec",
+          "loads": [
+            "core/spec/connection.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a device run of the shared Settings page against a gateway served from inside the instrumented test, which revokes the signed-in session with the pairing close, for the row a real revocation would leave on screen",
+          "file": "android/app/src/androidTest/kotlin/<package>/SettingsTest.kt",
+          "test": "aRevokedSessionOpensSettingsOnTheGatewaysTab",
           "loads": [
             "core/spec/connection.json"
           ]
@@ -618,6 +717,24 @@
             "core/spec/outbox-reconcile.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/OutboxReconcileParityTest.kt",
+          "test": "theInstalledScriptIsTheFileTheOtherClientsRead",
+          "loads": [
+            "core/spec/outbox-reconcile.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/OutboxReconcileParityTest.kt",
+          "test": "theScriptIsInstalledAtDocumentStartOnTheGatewayPage",
+          "loads": [
+            "core/spec/outbox-reconcile.json"
+          ]
+        }
       ]
     },
     "pairing": {
@@ -692,6 +809,29 @@
           "loads": [
             "core/fixtures/progress.json"
           ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ProgressParityTest.kt",
+          "test": "percentReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/progress.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a gateway served from inside the instrumented test whose session never opens, holding the cover up past the document load, for a slow real gateway; the bar the shared loading page draws is read off the page",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "theLoadingBarFollowsTheLoadsMilestones",
+          "loads": [
+            "core/spec/progress.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/Progress.kt",
+            "symbol": "Progress"
+          }
         }
       ]
     },
@@ -792,6 +932,29 @@
             "core/spec/reconnect-resume-shim.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ReconnectResumeShimParityTest.kt",
+          "test": "theInstalledScriptIsTheFileTheOtherClientsRead",
+          "loads": [
+            "core/spec/reconnect-resume-shim.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a WebSocket served from inside the instrumented test, which records the frames the page sends, for the fake socket core/test/reconnect-resume-shim.test.js drives and a real gateway's chat.send validation",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "aChatSendAfterAReconnectLeavesWithoutTheMarkerTheGatewayRefuses",
+          "loads": [
+            "core/spec/reconnect-resume-shim.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/ReconnectResumeShim.kt",
+            "symbol": "ReconnectResumeShim"
+          }
+        }
       ]
     },
     "release": {
@@ -891,6 +1054,33 @@
           "kind": "equal",
           "file": "mobile/ChelaTests/SettingsSpecTests.swift",
           "test": "testThisClientsCommandsAreExactlyWhatTheHostImplements",
+          "loads": [
+            "core/spec/settings.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/SettingsSpecParityTest.kt",
+          "test": "thisClientsCommandsAreExactlyWhatTheHostImplements",
+          "loads": [
+            "core/spec/settings.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/SettingsSpecParityTest.kt",
+          "test": "everyAbsenceOnThisClientHasAReason",
+          "loads": [
+            "core/spec/settings.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a device run of the shared Settings page with nothing configured and no launch seam, adding a gateway and its token through the page's own form and connecting to a gateway served from inside the instrumented test, for a person doing the same on a real gateway",
+          "file": "android/app/src/androidTest/kotlin/<package>/SettingsTest.kt",
+          "test": "aBuildWithNothingConfiguredIsPointedAtAGatewayFromSettingsAndSignsIn",
           "loads": [
             "core/spec/settings.json"
           ]
@@ -1030,69 +1220,76 @@
             "symbol": "WakeMonitor"
           }
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/WakeRuleParityTest.kt",
+          "test": "backgroundThenForegroundReconnectsOnce",
+          "loads": [
+            "core/spec/wake.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/WakeRuleParityTest.kt",
+          "test": "everyRuleEventHasAnAndroidNameAndEveryNameIsTheRules",
+          "loads": [
+            "core/spec/wake.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the activity stopping and starting again under the instrumented test, for the iPhone's scene phase going to the background and back",
+          "file": "android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt",
+          "test": "comingBackToTheFrontAsksThePageToRecheckItsSocket",
+          "loads": [
+            "core/spec/wake.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/WakeRule.kt",
+            "symbol": "WakeMonitor"
+          }
+        }
       ]
     }
   },
   "gaps": [
     {
-      "behaviour": "app-frame-inset",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page to publish a frame to."
-    },
-    {
       "behaviour": "app-icons",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no themed icon switching."
-    },
-    {
-      "behaviour": "app-settings-affordance",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page to inject the Settings control into."
+      "why": "Android hosts the gateway page and Settings, but has no themed icon switching: a launcher icon is switched through activity aliases, which is its own host and command (queued as androidParity in core/spec/settings.json)."
     },
     {
       "behaviour": "appearance",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page whose colour scheme it follows."
+      "why": "Android hosts the gateway page, but does not read its colour scheme yet, so its own surfaces do not follow the page's theme."
     },
     {
       "behaviour": "banner",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no notice banner."
+      "why": "Android hosts the gateway page and Settings, but has no notice banner yet; it arrives with the notice store in the next step of #208."
     },
     {
       "behaviour": "bootstrap-health",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no crash-loop rollback, although it now installs its own updates (#207), so it needs the same rule."
-    },
-    {
-      "behaviour": "config-model",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it keeps one gateway address rather than the stored gateway list."
-    },
-    {
-      "behaviour": "connection",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no connection row to show a phase on, and no test reads the phase fixture."
+      "why": "Android hosts the gateway page and installs its own updates (#207), but does not count a crash loop yet; it arrives with the notice that reports it in the next step of #208."
     },
     {
       "behaviour": "issue-report",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no issue reporter."
+      "why": "Android hosts the gateway page and Settings, but has no issue reporter."
     },
     {
       "behaviour": "naming",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no Naming.kt proof: Naming.kt reads the spec at runtime and no test asserts it.",
+      "why": "Android reads the spec at runtime (Naming.kt) to name the app and the client, but no test asserts Naming.kt against it.",
       "partial": [
         {
           "file": "android/app/src/test/kotlin/<package>/ReleasesParityTest.kt",
@@ -1104,79 +1301,49 @@
       "behaviour": "notices",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no notice store."
-    },
-    {
-      "behaviour": "outbox-reconcile",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page to reconcile a queued message on."
-    },
-    {
-      "behaviour": "progress",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no loading bar."
+      "why": "Android hosts the gateway page and Settings, but has no notice store yet; it is the next step of #208."
     },
     {
       "behaviour": "prompt-metadata",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no prompts to carry a client-context block."
+      "why": "Android hosts the gateway page, but does not install the client-context hook yet, so its prompts carry no client-context block and Settings has no Behaviour tab for it."
     },
     {
       "behaviour": "push-notice",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no push path; FCM will stand in for APNs (#205)."
+      "why": "Android hosts the gateway page, but has no push path yet; FCM will stand in for APNs (#205, #212)."
     },
     {
       "behaviour": "quips",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no loading page to rotate lines on."
-    },
-    {
-      "behaviour": "reconnect-resume-shim",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page whose chat.send needs the shim."
+      "why": "Android hosts the loading cover, but computes and pushes no lines for it to rotate yet."
     },
     {
       "behaviour": "render-ready",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no loading cover to hold until a paint."
-    },
-    {
-      "behaviour": "settings",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no Settings host: HostBridge reads the command vocabulary and no test asserts it against the spec."
+      "why": "Android lifts the loading cover once the page's session socket has held open for the pairing settle window, not on the shared paint probe yet."
     },
     {
       "behaviour": "tokens",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no test that its shared pages read the token spec they ship."
+      "why": "Android ships the token spec its shared pages import, but no test asserts that its pages read the file they ship."
     },
     {
       "behaviour": "updates",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no test of the update policy fixture, although its in-place update shipped in #207."
+      "why": "Android installs its own updates (#207), but has no test of the update policy fixture."
     },
     {
       "behaviour": "upstream-reference",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no About test that reads the live gateway instead of a pin."
-    },
-    {
-      "behaviour": "wake",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no reconnect on resume."
+      "why": "Android hosts About, but About draws no live gateway identity yet, so there is nothing to test against the pin."
     },
     {
       "behaviour": "bootstrap-health",
@@ -1194,38 +1361,31 @@
   "ruleGaps": [
     {
       "doc": "core/ui/CONVENTIONS.md",
-      "rule": "★ The rule: a view change never shows a view the reader did not ask for",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
-    },
-    {
-      "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The third rule: nothing takes focus unless by rule",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
+      "why": "Android hosts About, Settings, the loading cover and the gateway page, but nothing proves this rule on them yet."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The sixth rule: colour is not ours to choose",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
+      "why": "Android hosts About, Settings, the loading cover and the gateway page, but nothing proves this rule on them yet."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The seventh rule: the colour flows into the strips, from ONE source",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
+      "why": "Android hosts About, Settings, the loading cover and the gateway page, but nothing proves this rule on them yet."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The eighth rule: a transient state is held long enough to read",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
+      "why": "Android hosts About, Settings, the loading cover and the gateway page, but nothing proves this rule on them yet."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
@@ -1239,7 +1399,7 @@
       "rule": "★ The ninth rule: no surface scrolls sideways",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
+      "why": "Android hosts About, Settings, the loading cover and the gateway page, but nothing proves this rule on them yet."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
@@ -1253,14 +1413,14 @@
       "rule": "★ The tenth rule: a fixed pixel box never clips scaled text",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
+      "why": "Android hosts About, Settings, the loading cover and the gateway page, but nothing proves this rule on them yet."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ What counts as a transition",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
+      "why": "Android hosts About, Settings, the loading cover and the gateway page, but nothing proves this rule on them yet."
     }
   ]
 }

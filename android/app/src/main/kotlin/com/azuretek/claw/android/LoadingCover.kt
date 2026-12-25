@@ -24,11 +24,52 @@ import org.json.JSONObject
  * (getState, progress, onStateChanged, onProgress, reconnect), and this answers it over
  * a JavascriptInterface installed at document start, the way AboutHost answers About.
  *
- * The bar's milestones and the quips are the progress work of a later step; until then
- * progress answers nothing and the page keeps its own empty bar.
+ * The bar is computed here and pushed, as the desktop's main process and the iPhone's
+ * LoadingSurface do: [Progress], the shared curve, over the furthest load milestone the
+ * session has reported ([reached]) and the time since, four times a second while the
+ * cover is up. The quips are not pushed yet (quips is a gap in core/spec/platforms.json),
+ * so the line under the bar keeps the page's own.
  */
 @SuppressLint("SetJavaScriptEnabled")
 class LoadingCover(context: Context, private val label: String, private val url: String, private val reconnect: () -> Unit) {
+    private val curve = Progress.bundled(context.assets)
+    private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+    private var lastPushed: String? = null
+
+    /** The furthest load milestone reached, and when, for the shared curve. */
+    var milestone: String = curve.start
+        private set
+    private var milestoneAt: Long = android.os.SystemClock.uptimeMillis()
+
+    /** The bar's value now, as the page reads it. */
+    fun progress(): JSONObject = JSONObject().put(
+        "percent",
+        curve.percent(milestone, (android.os.SystemClock.uptimeMillis() - milestoneAt).toDouble(), failed),
+    )
+
+    /** A milestone the load reached; one that is not further along than the last is ignored. */
+    fun reached(name: String) {
+        if (!curve.isAhead(name, milestone)) return
+        milestone = name
+        milestoneAt = android.os.SystemClock.uptimeMillis()
+        push()
+    }
+
+    private fun push() {
+        val value = progress().toString()
+        if (value == lastPushed) return
+        lastPushed = value
+        view.evaluateJavascript("window.__chelaLoadingProgress && window.__chelaLoadingProgress($value)", null)
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            if (!isUp) return
+            push()
+            ticker.postDelayed(this, 250)
+        }
+    }
+
     companion object {
         const val TAG = "loading-cover"
         const val INTERFACE_NAME = "chelaLoading"
@@ -40,13 +81,17 @@ class LoadingCover(context: Context, private val label: String, private val url:
               var host = window.$INTERFACE_NAME;
               if (!host || window.clawDesktop) { return; }
               var changed = [];
+              var progressed = [];
               window.__chelaLoadingChanged = function () {
                 for (var i = 0; i < changed.length; i += 1) { try { changed[i](); } catch (e) {} }
               };
+              window.__chelaLoadingProgress = function (value) {
+                for (var i = 0; i < progressed.length; i += 1) { try { progressed[i](value); } catch (e) {} }
+              };
               window.clawDesktop = {
                 getState: function () { return Promise.resolve(JSON.parse(host.state())); },
-                progress: function () { return Promise.resolve(null); },
-                onProgress: function () {},
+                progress: function () { return Promise.resolve(JSON.parse(host.progress())); },
+                onProgress: function (fn) { progressed.push(fn); },
                 onStateChanged: function (fn) { changed.push(fn); },
                 reconnect: function () { host.reconnect(); return Promise.resolve(); }
               };
@@ -75,8 +120,12 @@ class LoadingCover(context: Context, private val label: String, private val url:
     /** Waiting for the gateway. */
     fun connecting() {
         failed = false
+        milestone = curve.start
+        milestoneAt = android.os.SystemClock.uptimeMillis()
         view.visibility = View.VISIBLE
         changed()
+        ticker.removeCallbacks(tick)
+        ticker.post(tick)
     }
 
     /** Stopped waiting: the page shows Try again. */
@@ -84,10 +133,13 @@ class LoadingCover(context: Context, private val label: String, private val url:
         failed = true
         view.visibility = View.VISIBLE
         changed()
+        push()
     }
 
     /** The gateway page is the surface now. */
     fun lift() {
+        reached(curve.done)
+        ticker.removeCallbacks(tick)
         view.visibility = View.GONE
     }
 
@@ -107,6 +159,9 @@ class LoadingCover(context: Context, private val label: String, private val url:
                 .put("connection", JSONObject().put("phase", if (failed) "failed" else "connecting"))
                 .toString()
         }
+
+        @JavascriptInterface
+        fun progress(): String = this@LoadingCover.progress().toString()
 
         @JavascriptInterface
         fun reconnect() {
