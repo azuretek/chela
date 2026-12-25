@@ -41,7 +41,7 @@ surface the reader is on and reveal on a bounded deadline. A waiter that can onl
 succeed is a surface that never lets go, which is a worse fault than the one being
 avoided.
 
-Held by: desktop: `desktop/test/settings-surface.test.js` "the handoff reveals the destination only once it is ready"; iOS: `mobile/ChelaTests/AppSettingsAffordanceParityTests.swift` `testTheReadinessQuestionNeedsBothTheRouteAndThePaintedNode`, `mobile/ChelaUITests/SurfacesHandoffUITests.swift` `testAboutCoversSettingsAndComesBackToTheSameTab`; Android: gap (#208).
+Held by: desktop: `desktop/test/settings-surface.test.js` "the handoff reveals the destination only once it is ready"; iOS: `mobile/ChelaTests/AppSettingsAffordanceParityTests.swift` `testTheReadinessQuestionNeedsBothTheRouteAndThePaintedNode`, `mobile/ChelaUITests/SurfacesHandoffUITests.swift` `testAboutCoversSettingsAndComesBackToTheSameTab`; Android: `android/app/src/test/kotlin/<package>/AppSettingsAffordanceParityTest.kt` `theReadinessQuestionAsksAboutTheSpecsOwnSurfaceAndRoute`.
 
 ## ★ The second rule: a disconnected or failing client never presents a gateway view
 

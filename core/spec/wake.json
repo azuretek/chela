@@ -71,6 +71,30 @@
       "loadFailed": [
         "didFailNavigation"
       ]
+    },
+    "android": {
+      "sleep": [
+        "lifecycle:stop"
+      ],
+      "wake": [
+        "lifecycle:start"
+      ],
+      "offline": [
+        "ConnectivityManager:lost"
+      ],
+      "online": [
+        "ConnectivityManager:available",
+        "ConnectivityManager:network-changed"
+      ],
+      "heartbeatMissed": [
+        "page:socket-dropped"
+      ],
+      "rendered": [
+        "page:rendered"
+      ],
+      "loadFailed": [
+        "onReceivedError"
+      ]
     }
   },
   "transitions": {

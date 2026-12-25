@@ -33,6 +33,8 @@ class FakeGateway(
     private val identityKey: String? = null,
     private val mint: String? = null,
     private val openSocket: Boolean = false,
+    private val probe: String? = null,
+    private val onSocketOpen: String? = null,
 ) : AutoCloseable {
     enum class SocketAnswer { REFUSE_PAIRING, ACCEPT }
 
@@ -44,6 +46,10 @@ class FakeGateway(
     val reports: MutableList<JSONObject> = CopyOnWriteArrayList()
     @Volatile var sockets: Int = 0
         private set
+
+    /** Every text frame a held socket received from the page, unmasked. */
+    val frames: MutableList<String> = CopyOnWriteArrayList()
+    private val held = CopyOnWriteArrayList<OutputStream>()
 
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     private val open = CopyOnWriteArrayList<Socket>()
@@ -79,6 +85,8 @@ class FakeGateway(
             "  fetch('/report', { method: 'POST', body: JSON.stringify({ auth: auth === undefined ? null : auth, identityAtBoot: stored, href: String(location.href) }) });\n" +
             (if (gateMarkup != null) "  document.addEventListener('DOMContentLoaded', function () { var holder = document.createElement('div'); holder.innerHTML = " + q(gateMarkup) + "; document.body.appendChild(holder.firstChild); });\n" else "") +
             (if (openSocket) "  window.__socket = new WebSocket('ws://' + location.host + '/ws');\n" else "") +
+            (if (openSocket && onSocketOpen != null) "  window.__socket.addEventListener('open', function () { var socket = window.__socket; " + onSocketOpen + " });\n" else "") +
+            (if (probe != null) "  document.addEventListener('DOMContentLoaded', function () { setTimeout(function () { var value; try { value = (" + probe + "); } catch (e) { value = { error: String(e) }; } fetch('/report', { method: 'POST', body: JSON.stringify({ probe: value }) }); }, 0); });\n" else "") +
             "})();\n</script></head><body></body></html>\n"
     }
 
@@ -153,9 +161,59 @@ class FakeGateway(
             socket.close()
             return
         }
-        // Held open: read and discard until the page or the test closes it.
-        val sink = ByteArray(1024)
-        while (running && input.read(sink) >= 0) Unit
+        // Held open: read the page's frames until the page or the test closes it.
+        held.add(out)
+        try {
+            while (running) {
+                val text = readFrame(input) ?: break
+                frames.add(text)
+            }
+        } finally {
+            held.remove(out)
+        }
+    }
+
+    /**
+     * The operator revokes this device: every held socket gets the pairing close, and
+     * every later attempt is refused the same way until [socketAnswer] says otherwise.
+     */
+    fun revoke() {
+        socketAnswer = SocketAnswer.REFUSE_PAIRING
+        val reason = pairingReason.toByteArray(Charsets.UTF_8)
+        val payload = byteArrayOf((1008 shr 8).toByte(), (1008 and 0xff).toByte()) + reason
+        for (out in held) {
+            try {
+                synchronized(out) {
+                    out.write(byteArrayOf(0x88.toByte(), payload.size.toByte()) + payload)
+                    out.flush()
+                }
+            } catch (e: Exception) {}
+        }
+    }
+
+    /** One client frame: a text frame's payload, "" for a frame of another kind, null on a close or the end. */
+    private fun readFrame(input: InputStream): String? {
+        val first = input.read()
+        val second = input.read()
+        if (first < 0 || second < 0) return null
+        val opcode = first and 0x0f
+        var length = (second and 0x7f).toLong()
+        if (length == 126L) length = ((input.read() shl 8) or input.read()).toLong()
+        else if (length == 127L) { length = 0; repeat(8) { length = (length shl 8) or input.read().toLong() } }
+        val mask = if (second and 0x80 != 0) ByteArray(4) { input.read().toByte() } else null
+        val payload = ByteArray(length.toInt())
+        var read = 0
+        while (read < payload.size) {
+            val n = input.read(payload, read, payload.size - read)
+            if (n < 0) return null
+            read += n
+        }
+        if (mask != null) for (i in payload.indices) payload[i] = (payload[i].toInt() xor mask[i % 4].toInt()).toByte()
+        return when (opcode) {
+            0x8 -> null
+            0x1 -> String(payload, Charsets.UTF_8)
+            else -> ""
+        }
     }
 
     private fun readLine(input: InputStream): String? {

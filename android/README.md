@@ -99,9 +99,26 @@ in `docs/RELEASE.md`.
 The application id is `com.azuretek.claw.android` and never changes, because
 Android ties an installed app's updates to it and to the signing certificate.
 
+## Settings, and pointing the app at a gateway
+
+With nothing configured, the screen is the shared Settings page
+(`core/ui/settings.html`), the same file the desktop and the iPhone load, answered by
+`SettingsHost` over `window.clawSettings`. Which tabs and commands this client has is
+`core/spec/settings.json`'s `android` entry: the gateways tab in full (the list, add,
+edit, remove, Test connection, Connect, and the token and password), and the way to
+the Control UI's own settings and to About. Everything else is absent there with its
+reason. The list is `GatewayStore` (SharedPreferences, with the rules in
+`ConfigModel`, the port of `core/config-model.js`), and each gateway's token and
+password are kept against its id in the Keystore; the page can set or clear one and
+learn whether it exists, never read it back.
+
+Over the gateway page, Settings opens from the page's own App settings control (the
+injected affordance, this app's one way in), and on its own when a signed-in session is
+revoked, on the gateways tab, where the row says the device needs approval.
+
 ## Signing in
 
-With a gateway configured, the screen is `GatewaySession`: the Control UI in a
+With an active gateway that holds a credential, the screen is `GatewaySession`: the Control UI in a
 `WebView` under the shared loading cover (`core/ui/loading.html`), with the
 pairing screen over both while the device waits for approval. The order is the
 other clients':
@@ -127,10 +144,15 @@ other clients':
    the reconnect cadence underneath it until an approval lands. The page's own login
    gate is never the surface: it holds the cover and lands it on Try again.
 
-The Settings surface that edits the gateway and its token arrives with a later step
-of #208. Until then a DEBUG build takes them from its launch intent
-(`claw-gateway-url`, `claw-seed-token`, `claw-seed-bootstrap-token`), which is the
-seam the instrumented tests use; a release build ignores those extras.
+The page carries the rest of what the other clients install on it, each from its spec:
+the app frame inset, the reconnect-resume shim, the outbox reconcile and the App
+settings control. The wake rule (`core/spec/wake.json`) is told when the app leaves and
+comes back to the front and when the network goes and returns, and a reconnect it asks
+for makes the page's own transport recheck its socket without replacing the document.
+
+A DEBUG build may also be launched pointed at a gateway (`claw-gateway-url`,
+`claw-seed-token`, `claw-seed-bootstrap-token`), which is the seam most instrumented
+tests use; such a run keeps its list in memory, and a release build ignores the extras.
 
 A Keystore key is removed with the app, so the persisted device identity survives the
 web view's storage being cleared and an in-place update, but not an uninstall, where
@@ -138,7 +160,7 @@ the iPhone's Keychain item does survive.
 
 ## Updating in the app
 
-With no gateway configured, About is the app's first screen, and `AboutHost` answers the shared About page's
+About opens over Settings from its own About link, and `AboutHost` answers the shared About page's
 `window.clawDesktop` door. `ApkUpdater` (`ApkUpdate.kt`) reads the releases feed
 at launch in a release build and on Check for updates, offers a newer build in a
 dialog, and on Update downloads the release's manifest and APK, verifies them
@@ -171,7 +193,7 @@ host to be provisioned before it can be promised.
 |---|---|
 | `app/` | The app module: the activity and its web view host, the host bridge, the Keystore store and the spec loader. |
 | `app/src/test/` | JVM unit tests, including the parity suite against `core/fixtures/`. |
-| `app/src/androidTest/` | Instrumented tests, run in the emulator: sign-in, pairing, the login gate and the device identity, against a gateway the test serves itself on the loopback address. |
+| `app/src/androidTest/` | Instrumented tests, run in the emulator: Settings, sign-in, pairing, the login gate, the device identity and the hosted page's scripts, against a gateway the test serves itself on the loopback address. |
 | `app/src/debug/` | The debug build's loopback cleartext exception, which those tests need and a release build does not carry. |
 | `scripts/boot-proof.sh` | The capture the pipeline runs: build, install, launch, screenshot. |
 | `gradlew`, `gradle/wrapper/` | The wrapper a builder needs, so no Gradle install is required. |

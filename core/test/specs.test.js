@@ -75,14 +75,21 @@ const BUNDLED = {
 // test calls bundled that the build does not copy fails too.
 //
 // Only what this client genuinely reads at runtime is here. naming.json is read by
-// Naming.kt, settings.json by HostBridge for its command vocabulary, and
+// Naming.kt, settings.json by SettingsHost for the surface it hands the page, and
 // tokens.json is imported by ui/motion.js so the page cannot paint without it.
 const ANDROID_BUNDLED = {
   'naming.json': 'read at runtime for the product and client names',
   'client-identity.json': 'holds the injected script that publishes this client to every page it hosts',
   'feed.json': 'read at runtime for the releases feed path and the release notes path the update check reads',
   'release.json': 'read at runtime for the Android release asset names and the tag prefix the update downloads from',
-  'settings.json': 'read at runtime for the command vocabulary this client answers',
+  'settings.json': 'read at runtime for the surface split the shared Settings page is handed, which names the commands this client answers',
+  'connection.json': 'read at runtime for the connection phases, the pending row copy and the error hints the Settings rows draw',
+  'app-frame-inset.json': 'holds the injected script that publishes the frame the gateway page is clamped inside',
+  'app-settings-affordance.json': 'holds the injected App settings control, its anchors and its handoff timing',
+  'reconnect-resume-shim.json': 'holds the injected script that strips the reconnect marker from a chat.send',
+  'outbox-reconcile.json': 'holds the injected script that settles a queued message stuck on a live connection',
+  'progress.json': 'read at runtime for the loading bar milestones and curve the cover is pushed',
+  'wake.json': 'read at runtime for the wake and reconnect transition table this client reports its lifecycle and network events into',
   'device-identity.json': 'holds the seed and capture scripts that keep the page device keypair in the Keystore',
   'gateway-identity.json': 'read at runtime for what identifies an OpenClaw gateway before a web view is pointed at it',
   'login-gate-connect.json': 'holds the injected script that reports the Control UI login gate, and its deadlines',

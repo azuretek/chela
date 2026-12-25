@@ -15,8 +15,8 @@ object Launch {
 
     fun gateway(url: String, token: String? = null): ActivityScenario<MainActivity> {
         val intent = Intent(context, MainActivity::class.java)
-            .putExtra(GatewayConfig.EXTRA_GATEWAY_URL, url)
-        if (token != null) intent.putExtra(GatewayConfig.EXTRA_SEED_TOKEN, token)
+            .putExtra(GatewayStore.EXTRA_GATEWAY_URL, url)
+        if (token != null) intent.putExtra(GatewayStore.EXTRA_SEED_TOKEN, token)
         return ActivityScenario.launch(intent)
     }
 

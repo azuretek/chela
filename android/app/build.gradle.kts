@@ -84,17 +84,24 @@ android {
 // A blanket copy would ship specs this client never reads and would leave that
 // assertion with nothing to hold.
 val androidSpecs = listOf(
+    "app-frame-inset.json", // the frame the page is clamped inside, installed at document start by AppFrameInset.kt
+    "app-settings-affordance.json", // the injected App settings control and its handoff, installed by AppSettingsAffordance.kt
     "client-identity.json", // the identity script, installed at document start by ClientIdentity.kt
+    "connection.json", // the connection phases, the pending row's copy and the error hints, read by Connection.kt
     "device-identity.json", // the device keypair's seed and capture scripts, installed by GatewaySession
     "feed.json",       // the releases feed path and the release notes path, read by Releases.kt
     "gateway-identity.json", // what identifies an OpenClaw gateway, read by GatewayIdentity.kt before a load
     "login-gate-connect.json", // the login gate's watcher and its deadlines, read by LoginGateConnect.kt
     "naming.json",     // the product name, read at runtime by Naming.kt
     "native-control-auth.json", // the global the token is handed over on, read by NativeControlAuth.kt
+    "outbox-reconcile.json", // the stuck-outbox reconcile, installed at document start by OutboxReconcile.kt
     "pairing.json",    // the pairing observer, its rules, cadence and copy, read by Pairing.kt
+    "progress.json",   // the loading bar's milestones and curve, read by Progress.kt for the cover
+    "reconnect-resume-shim.json", // the chat.send marker shim, installed at document start by ReconnectResumeShim.kt
     "release.json",    // the Android release asset names and the tag prefix, read by Releases.kt
-    "settings.json",   // the settings surface split, read by HostBridge for its command vocabulary
+    "settings.json",   // the settings surface split, handed to the shared page by SettingsHost.kt
     "tokens.json",     // imported by ui/motion.js, so the page cannot paint without it
+    "wake.json",       // the wake and reconnect rule, read by WakeRule.kt
 )
 
 // Copy the shared tree beside the app before the asset merger runs, so the APK
