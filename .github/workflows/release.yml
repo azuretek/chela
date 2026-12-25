@@ -62,6 +62,11 @@ on:
 # what is waited on; `CONVENTIONS.md` in this directory owns the rule and where to
 # look when a release did not happen.
 #
+# ★ Since issue #205 there are three pipelines, and this one publishes for two of
+# them: the desktop installers and the signed Android APK (android-release.yml,
+# called below) go onto the same release, and the release job waits on the
+# Android pipeline (android.yml) through its own call of the same gate.
+#
 # ★ And the wait has no per-path escape left in it, which is the other half of
 # the same rule (2026-09-18): "do not publish until literally all platforms
 # are green and artifacts are ready and testflight release is ready". A commit
@@ -205,6 +210,50 @@ jobs:
       # invented. It costs nothing on a healthy push: the gate is idle waiting
       # either way, and measured 2026-09-17 it was 5 m 58 s in practice.
       window: 90
+
+  # ★ The third pipeline, the same way. The Android pipeline (android.yml) builds
+  # the debug app, boots it in an emulator and runs its instrumented tests on every
+  # commit; nothing is published while any job it lists is red, so a red Android leg
+  # holds back the desktop release exactly as a red iOS leg does. It is its own call
+  # of the gate rather than a second platform folded into the first, so a refusal
+  # names the one pipeline that is not green, in the run list, without anyone
+  # opening a log.
+  #
+  # Nothing is exempt: android.yml publishes nothing of its own (the signed APK is
+  # built and published by THIS workflow, below), so none of its jobs waits on
+  # this one and every one of them can conclude before this gate decides.
+  platforms-android:
+    name: every platform must be green (android)
+    needs: [version, changes]
+    if: needs.version.outputs.build == 'true' && needs.changes.outputs.release == 'true'
+    permissions:
+      actions: read
+    uses: ./.github/workflows/platforms-gate.yml
+    with:
+      platform: chela-android pipeline
+      exempt: ''
+
+  # ★ The signed Android APK and its manifest, built ONCE per shipping commit, in
+  # this run, so the release job attaches the APK this commit produced rather than
+  # one fetched from another run. android-release.yml owns the keystore, the
+  # version code, the signer check and the manifest. It runs beside the desktop
+  # build matrix and under the same condition the gates use: a commit that ships
+  # nothing builds no release APK, because it has no release to attach one to.
+  #
+  # The mobile pipeline's gate requires this job like every other job here, so a
+  # TestFlight upload never goes out from a commit whose APK did not sign.
+  android:
+    name: android APK
+    needs: [version, changes]
+    if: needs.version.outputs.build == 'true' && needs.changes.outputs.release == 'true'
+    uses: ./.github/workflows/android-release.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   # ★ The JS import lint, once, at the repo root. This is the off-the-shelf guard
   # for the boot-fatal class that shipped a green-tested build to a fatal dialog:
@@ -550,7 +599,7 @@ jobs:
             desktop/dist/*.blockmap
 
   release:
-    needs: [version, changes, build, platforms]
+    needs: [version, changes, build, android, platforms, platforms-android]
     # Everything that built gets published; `prerelease` is what separates a dev
     # build from a release, not whether it is published at all.
     #
@@ -575,7 +624,12 @@ jobs:
     # .github-only commit was not only unnecessary, it was the phantom update the
     # phone offered (v1.0.1-dev.279.9a58115cb1), so this is a correctness gate as
     # much as a cost one.
-    if: needs.changes.outputs.release == 'true' && needs.version.outputs.build == 'true' && needs.build.result == 'success' && needs.platforms.result == 'success'
+    #
+    # ★ Android is in it the same way: the signed APK leg (`android`) and the
+    # Android pipeline's gate (`platforms-android`) are both asserted here, so a
+    # release never goes out without its APK, and never from a commit whose Android
+    # pipeline was red.
+    if: needs.changes.outputs.release == 'true' && needs.version.outputs.build == 'true' && needs.build.result == 'success' && needs.android.result == 'success' && needs.platforms.result == 'success' && needs['platforms-android'].result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -612,6 +666,16 @@ jobs:
       # holds both readings to their sources.
       - name: Every platform must be in the release
         run: node desktop/scripts/check-release-artifacts.js artifacts
+
+      # The Android pair is checked again on the copy this job downloaded, by the
+      # same script that wrote it: the APK named for this version, the manifest
+      # that describes it, and the two agreeing on size and SHA-256. A pair that
+      # does not hold is refused here, before anything is uploaded, rather than met
+      # by a phone at install time.
+      - name: The Android APK and its manifest must agree
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: node scripts/release/android-artifact.mjs verify artifacts/chela-android-release "$VERSION" "$GITHUB_SHA"
 
       # ★ A release is created as a DRAFT and published by the last step of this
       # job, once its whole asset set is attached and verified. That ordering is

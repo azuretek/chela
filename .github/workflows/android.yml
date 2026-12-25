@@ -1,13 +1,17 @@
 name: chela-android pipeline
 
-# The Android half: build the debug app on every pull request, boot it in an
-# emulator, capture the proof and run the instrumented tests.
+# The Android half: build the debug app on every commit, boot it in an emulator,
+# capture the proof and run the instrumented tests.
 #
-# ★ This workflow deliberately has NO publish job yet. Android has no release
-# artifact until the release gate is generalised for a third pipeline, and a publish
-# job that nothing gates is exactly the fault the gate exists to prevent: a release
-# published from a commit whose other platform was red. The signing job lands with
-# that gate, not before it.
+# ★ This workflow publishes NOTHING, and that is what keeps it a peer in the release
+# gate rather than a fourth thing to coordinate. The signed release APK is built by
+# android-release.yml, which release.yml calls in the run that publishes it, and it
+# goes onto the same GitHub Release as the desktop installers. Both publishing
+# pipelines (release.yml and mobile-pipeline.yml) wait on EVERY job this one lists
+# through platforms-gate.yml, and the pull-request merge gate in ci.yml does too, so
+# a red Android leg stops the desktop release, the TestFlight upload and the merge.
+# Nothing here waits on either of them, so none of its jobs is exempt anywhere.
+# CONVENTIONS.md in this directory owns the rule.
 
 # CI runs the emulator on a standard GitHub Linux runner, which carries the
 # virtualization the emulator needs. No household host has an Android toolchain, so

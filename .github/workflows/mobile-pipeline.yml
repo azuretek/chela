@@ -224,6 +224,23 @@ jobs:
       platform: chela-desktop release
       exempt: '^release$|^every platform must be green'
 
+  # ★ The third pipeline, the same way: no TestFlight upload from a commit whose
+  # Android pipeline (android.yml) is red. Its own call of the gate, so a refusal
+  # names the one pipeline that is not green. Nothing is exempt, because android.yml
+  # publishes nothing of its own and none of its jobs waits on this pipeline. The
+  # signed APK itself is built in the desktop release run, so the desktop gate
+  # above already requires it.
+  platforms-android:
+    name: every platform must be green (android)
+    needs: [version, changes]
+    if: github.event_name != 'pull_request' && needs.version.outputs.build == 'true' && needs.changes.outputs.release == 'true'
+    permissions:
+      actions: read
+    uses: ./.github/workflows/platforms-gate.yml
+    with:
+      platform: chela-android pipeline
+      exempt: ''
+
   # ★ SwiftLint, the mobile platform's half of the root lint. It runs once, on
   # the oldest stable image, and it is the peer of the JS import lint in
   # release.yml: mobile lints with its own tool through its own config
@@ -898,7 +915,7 @@ jobs:
   # upload-artifact; the sharing that is real is inside the job, where the one
   # archive is verified, exported and uploaded without being rebuilt.
   release:
-    needs: [version, changes, lint, test, ui-tests, platforms]
+    needs: [version, changes, lint, test, ui-tests, platforms, platforms-android]
     # ★ `changes` is new here, and it is what makes a commit that ships nothing
     # produce no TestFlight build at all. The rule, 2026-09-18: "we only need a
     # release if something actually changed, so docs and other things like that
@@ -906,7 +923,7 @@ jobs:
     # build and upload a TestFlight build nobody asked for, and the release the
     # desktop published for it was the one the phone offered with nothing behind
     # it.
-    if: github.event_name != 'pull_request' && needs.changes.outputs.release == 'true' && needs.version.outputs.build == 'true' && needs.lint.result == 'success' && needs.test.result == 'success' && needs['ui-tests'].result == 'success' && needs.platforms.result == 'success'
+    if: github.event_name != 'pull_request' && needs.changes.outputs.release == 'true' && needs.version.outputs.build == 'true' && needs.lint.result == 'success' && needs.test.result == 'success' && needs['ui-tests'].result == 'success' && needs.platforms.result == 'success' && needs['platforms-android'].result == 'success'
     # Named rather than `macos-latest`, the same discipline the test matrix uses,
     # so the toolchain is a property of this file. macos-26 carries Xcode 26,
     # which is the oldest toolchain that can build the iOS 26 deployment target

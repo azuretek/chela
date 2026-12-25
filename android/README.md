@@ -85,11 +85,22 @@ builds the debug app, boots it in an emulator, captures
 only compiles is not a shell that runs, so the boot is the acceptance rather than
 the compile.
 
-**It has no publish job yet, on purpose.** Android has no release artifact until
-the release gate is generalised for a third pipeline, and a publish job that
-nothing gates is precisely the fault the gate exists to prevent: a release
-published from a commit whose other platform was red. The signing job lands with
-that gate, not before it.
+**It publishes nothing itself, on purpose.** The signed release APK is built by
+`.github/workflows/android-release.yml`, which the desktop release run
+(`release.yml`) calls once per shipping commit, and it goes onto the same GitHub
+Release as the desktop installers, with a manifest naming its size, SHA-256 and
+signer. The signer is read back out of the APK with `apksigner` and the job fails
+unless it is the keystore's certificate. Both publishing pipelines wait on every
+job this one lists, and so does the pull-request merge gate, so a red Android leg
+holds back every release and every merge. The rule is
+`.github/workflows/CONVENTIONS.md`; signing, the version code and the manifest are
+in `docs/RELEASE.md`.
+
+The application id is `com.azuretek.claw.android` and never changes, because
+Android ties an installed app's updates to it and to the signing certificate.
+
+A local `assembleRelease` without the keystore variables produces an unsigned APK
+(`app-release-unsigned.apk`), which is the expected result on any host but CI.
 
 ## Where Android runs
 

@@ -29,7 +29,20 @@ name: every platform
 #                        TestFlight upload and the wait for VALID live, is
 #                        required like every other job it lists)
 #   mobile-pipeline.yml  platform: chela-desktop release   exempt: the desktop
-#                        publish job and the desktop's own call of this gate
+#                        publish job and the desktop's own calls of this gate
+#   release.yml and      platform: chela-android pipeline  exempt: '' (android.yml
+#   mobile-pipeline.yml  publishes nothing of its own, so none of its jobs waits
+#                        on either of them; the signed APK is built and published
+#                        inside the desktop release run, where the mobile gate
+#                        already requires it)
+#   ci.yml               the same two platforms again, for a pull request's head
+#                        commit, with purpose merge
+#
+# ★ THREE PIPELINES, ONE CALL PER PAIR. Each publishing pipeline calls this gate
+# once for each other pipeline rather than once for a set, so a refusal names the
+# one platform that is not green in the gate job's own name. Every caller's gate
+# jobs are named "every platform must be green..." so the one exempt pattern in
+# mobile-pipeline.yml covers all of the desktop's calls of this gate at once.
 #
 # BOTH DIRECTIONS, deliberately. A red mobile leg must stop the desktop release and
 # a red desktop leg must stop the TestFlight upload, and there is no asymmetry to

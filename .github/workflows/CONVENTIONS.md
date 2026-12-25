@@ -2,7 +2,7 @@
 
 How the pipelines in this directory decide that a commit may be published. The workflow files own the mechanism; this file owns the RULE, so the next person changing a trigger does not have to reconstruct from YAML why publication waits on another workflow.
 
-Applies to both clients, because it is about the pair rather than either one. `release.yml` builds and publishes the desktop app (GitHub Releases, on the `dev` and `latest` update channels) and `mobile-pipeline.yml` builds and uploads the iOS client (TestFlight). `platforms-gate.yml` is the shared gate that couples them.
+Applies to every client, because it is about the set rather than any one of them. `release.yml` builds and publishes the desktop app (GitHub Releases, on the `dev` and `latest` update channels) and, through `android-release.yml`, the signed Android APK and its manifest onto the same release; `mobile-pipeline.yml` builds and uploads the iOS client (TestFlight); `android.yml` builds, boots and tests the Android app and publishes nothing itself. `platforms-gate.yml` is the shared gate that couples all three.
 
 ## ★ The rule: never release unless every build completes and every test passes, on every platform
 
@@ -39,12 +39,17 @@ That is what makes the gate a pair rather than two independent checks, and it is
 
 ## How the gate enforces it
 
-Both pipelines call `platforms-gate.yml`, and both publish jobs need it:
+Both publishing pipelines call `platforms-gate.yml` once for each OTHER pipeline, and both publish jobs need every one of those calls:
 
 | Pipeline | Waits on | Because |
 |---|---|---|
 | `release.yml` | `chela-mobile pipeline`, every job it lists | a desktop release must not ship a commit the phone failed, and must not go out before the TestFlight build is VALID |
-| `mobile-pipeline.yml` | `chela-desktop release`, every job it lists except the two that wait on this pipeline (its publish job and its own call of the gate) | a TestFlight upload must not ship a commit the desktop failed |
+| `release.yml` | `chela-android pipeline`, every job it lists | a release (desktop installers and the APK alike) must not ship a commit whose Android build, boot or tests failed |
+| `mobile-pipeline.yml` | `chela-desktop release`, every job it lists except the ones that wait on this pipeline (its publish job and its own calls of the gate) | a TestFlight upload must not ship a commit the desktop failed, or whose release APK did not sign: the APK leg is a job of the desktop run, so it is inside this wait |
+| `mobile-pipeline.yml` | `chela-android pipeline`, every job it lists | a TestFlight upload must not ship a commit the Android pipeline failed |
+| `ci.yml` (pull requests) | `chela-mobile pipeline` and `chela-android pipeline` on the head commit | a pull request does not merge while either is running or red |
+
+**Android publishes from the desktop release run, so it needs no gate of its own.** `android.yml` builds the debug app, boots it in an emulator and runs the tests, and publishes nothing. The signed APK is built by `android-release.yml`, which `release.yml` calls in the run that publishes, and its release job attaches the APK and its manifest to the same GitHub Release only when every gate above has passed. So the APK can never publish from a commit another platform failed, and `android.yml` has no job that waits on another pipeline, which is why nothing in it is exempt anywhere. One call of the gate per pair, rather than one call over a set, is what lets a refusal name the one pipeline that is not green.
 
 **Both directions, with no asymmetry.** Each client ships from its own pipeline, so a commit that broke one of them is not a commit to hand anyone either client from. There is nothing to weigh; the two directions are the same claim.
 
@@ -129,8 +134,10 @@ Named so it is not mistaken for coverage.
 
 | File | Owns |
 |---|---|
-| `platforms-gate.yml` | What "the other platform is green" means, and the refusal messages. Called by both pipelines. |
-| `release.yml` | The desktop build matrix, the artifact gate, the asset completeness check, and the desktop release. |
+| `platforms-gate.yml` | What "the other platform is green" means, and the refusal messages. Called by both publishing pipelines, once per other pipeline, and by the merge gate. |
+| `release.yml` | The desktop build matrix, the artifact gate, the asset completeness check, and the release that carries the desktop installers and the APK. |
+| `android-release.yml` | The signed release APK: the keystore, the version code, the signer read back out of the APK and compared with the keystore's, and the manifest. Called by `release.yml`. |
+| `android.yml` | The Android debug build, the emulator boot and the instrumented tests. Publishes nothing. |
 | `mobile-pipeline.yml` | The iOS test matrix, the archive, and the TestFlight upload. |
 | this file | The rule, the rationale for its two directions, and where to look. |
 
