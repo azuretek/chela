@@ -33,6 +33,9 @@ open class SharedPage(context: Context, page: String, scripts: List<String>, int
 
     val view: WebView = WebView(context)
 
+    /** Told when the page's document has loaded, which the boot marker counts as a boot that finished. */
+    var onLoaded: () -> Unit = {}
+
     init {
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
@@ -51,6 +54,10 @@ open class SharedPage(context: Context, page: String, scripts: List<String>, int
                 // The weaker path, for a web view with no document-start scripts: the same
                 // scripts, as early as this delegate can run them.
                 if (!strong) for (script in scripts) view?.evaluateJavascript(script, null)
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                onLoaded()
             }
         }
         view.loadUrl(url(page))

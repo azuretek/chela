@@ -120,6 +120,16 @@ class Connection(spec: JSONObject) {
         }
     }
 
+    /** What the connection notice says: failureNotice() in core/connection.js, the words the banner draws. */
+    data class FailureNotice(val tone: String, val message: String, val detail: String, val action: NoticeAction)
+
+    fun failureNotice(label: String?, failure: Failure?): FailureNotice = FailureNotice(
+        "error",
+        "Cannot connect to " + (label?.ifEmpty { null } ?: "the gateway"),
+        reason(failure),
+        NoticeAction("Open Settings", "settings"),
+    )
+
     /** The next phase, given the phase now and what just happened: the reducer in core/connection.js. */
     fun nextPhase(phase: Phase, event: Event): Phase = when (event) {
         Event.PENDING -> Phase.PENDING

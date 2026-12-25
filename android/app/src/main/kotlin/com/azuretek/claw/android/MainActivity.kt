@@ -32,6 +32,12 @@ import android.widget.FrameLayout
  */
 class MainActivity : Activity() {
 
+    companion object {
+        /** The ids the shell raises notices under, the same ids the other clients use. */
+        const val NOTICE_CONNECTION = "connection"
+        const val NOTICE_BOOTSTRAP = "bootstrap"
+    }
+
     private lateinit var root: FrameLayout
     private lateinit var about: AboutHost
     private lateinit var connection: Connection
@@ -64,6 +70,17 @@ class MainActivity : Activity() {
     var aboutSurface: AboutSurface? = null
         private set
 
+    /** The conditions on the bar (core/notices.js's store), and the bar that draws them. */
+    lateinit var notices: NoticeStore
+        private set
+    lateinit var noticeLayer: NoticeLayer
+        private set
+
+    /** The boot-attempt marker, for the crash-loop check (core/spec/bootstrap-health.json). */
+    lateinit var bootMarker: BootMarker
+        private set
+    private var booted = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -73,6 +90,8 @@ class MainActivity : Activity() {
         // so a Control UI hosted here names this client first, the same way on every client.
         identityScript = ClientIdentity.installation(assets, product, Naming.client(assets).ifEmpty { "chela-android" }, versionName())
         connection = Connection.bundled(assets)
+        notices = NoticeStore.bundled(assets)
+        checkBoot()
 
         // About's host, and the updater that reports to it.
         about = AboutHost(this, versionName(), notify = {
@@ -110,7 +129,15 @@ class MainActivity : Activity() {
             insets
         }
         setContentView(root)
+        bootMarker.read()?.let { marker -> bootHealth.reachedStage(marker, "window-create")?.let { bootMarker.write(it) } }
+        noticeLayer = NoticeLayer(this, notices, BannerSpec.bundled(assets)) { command -> noticeAction(command) }
+        notices.onChange = {
+            noticeLayer.changed()
+            settings?.host?.emit("notices")
+        }
         show()
+        noticeLayer.attach(root)
+        noticeLayer.changed()
 
         // A release build looks for a newer release once at launch and offers it if
         // there is one; a debug build only checks when asked, so a test run or the boot
@@ -157,6 +184,55 @@ class MainActivity : Activity() {
         override fun signedIn() {
             wake.report("page:rendered")
         }
+
+        override fun connectionFailed(failure: Connection.Failure) {
+            val label = session?.gateway?.label
+            val notice = connection.failureNotice(label, failure)
+            notices.set(NOTICE_CONNECTION, notice.message, tone = notice.tone, detail = notice.detail, action = notice.action)
+        }
+
+        override fun connectionRecovered() {
+            notices.clear(NOTICE_CONNECTION)
+            booted()
+        }
+    }
+
+    /** What a notice's button asks for. The connection notice's is the way to Settings. */
+    private fun noticeAction(command: String) {
+        when (command) {
+            "settings" -> openSettings(tab = null)
+            else -> android.util.Log.w("ChelaNotices", "no host command for a notice: $command")
+        }
+    }
+
+    private lateinit var bootHealth: BootstrapHealth
+
+    /**
+     * The crash-loop check, before anything is built: a marker still there from earlier
+     * launches of this build is a boot that never finished, and enough of them in a row is
+     * the broken-build notice. Then this boot's own attempt is written, and it is cleared
+     * once a page has loaded ([booted]).
+     */
+    private fun checkBoot() {
+        bootHealth = BootstrapHealth.bundled(assets)
+        bootMarker = BootMarker(this, bootHealth)
+        val version = versionName()
+        val previous = bootMarker.read()
+        val verdict = bootHealth.assess(previous, version)
+        bootHealth.brokenBuildBanner(verdict, canRollback = false)?.let { banner ->
+            notices.set(NOTICE_BOOTSTRAP, banner.message, detail = banner.detail)
+            // Android installs nothing lower than what is installed, so there is no rollback to plan.
+            val plan = bootHealth.rollbackPlan(version, verdict, lastKnownGood = null, canInstall = false)
+            android.util.Log.w("ChelaBoot", "this build failed to start " + verdict.attempts + " times; rollback: " + (plan.skip ?: "planned"))
+        }
+        bootMarker.write(bootHealth.beginAttempt(previous, version, bootHealth.stages.first()))
+    }
+
+    /** A page loaded: this boot finished, so nothing is left for the next launch to count. */
+    private fun booted() {
+        if (booted) return
+        booted = true
+        bootMarker.clear()
     }
 
     /**
@@ -218,9 +294,11 @@ class MainActivity : Activity() {
             SettingsActions(),
         )
         settings = SettingsSurface(this, host, asPage, tab).also {
+            it.onLoaded = { booted() }
             root.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         aboutSurface?.view?.bringToFront()
+        if (::noticeLayer.isInitialized) noticeLayer.raise()
     }
 
     /** Take Settings away, which only happens when there is a gateway page behind it to reveal. */
@@ -241,6 +319,7 @@ class MainActivity : Activity() {
             aboutSurface = AboutSurface(this@MainActivity, about, identityScript).also {
                 root.addView(it.view, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             }
+            noticeLayer.raise()
         }
 
         override fun openControlUiSettings() {
@@ -285,6 +364,7 @@ class MainActivity : Activity() {
         session?.close()
         settings?.destroy()
         aboutSurface?.destroy()
+        if (::noticeLayer.isInitialized) noticeLayer.destroy()
         super.onDestroy()
     }
 
