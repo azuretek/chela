@@ -99,14 +99,14 @@ class HostedPageTest {
                 // The switch is the shared Settings page's own, on this client's Behaviour tab.
                 val settings = { script: String -> Launch.evaluate(scenario, { it.settings!!.view }, script) }
                 Launch.onMain(scenario) { it.openSettings(tab = null) }
-                Launch.waitFor("Settings with its Behaviour tab", 15_000) {
-                    Launch.onMain(scenario) { it.settings != null } &&
-                        settings("!document.getElementById('tab-behaviour').hidden && !document.getElementById('close').hidden") == "true"
+                Launch.waitFor("Settings over the page", 15_000) { Launch.onMain(scenario) { it.settings != null } }
+                // The tab button is in the markup before the page has its first state, and a
+                // press then does nothing, so the press is repeated until the panel opens: it
+                // opens only once the surface this host hands over grants the tab.
+                Launch.waitFor("the Behaviour tab to open on its panel", 15_000) {
+                    settings("document.getElementById('tab-behaviour').click(); !document.getElementById('panel-behaviour').hidden") == "true"
                 }
-                settings("document.getElementById('tab-behaviour').click(); true")
-                Launch.waitFor("the Behaviour panel with its switch", 5_000) {
-                    settings("!document.getElementById('panel-behaviour').hidden && document.getElementById('promptMetadata').checked === false") == "true"
-                }
+                assertEquals("the switch starts off", "false", settings("document.getElementById('promptMetadata').checked"))
                 settings("document.getElementById('promptMetadata').click(); true")
                 Launch.waitFor("the switch to be stored", 10_000) { Launch.onMain(scenario) { it.store.config.promptMetadata } }
                 settings("document.getElementById('close').click(); true")
