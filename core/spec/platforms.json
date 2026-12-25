@@ -1,0 +1,1188 @@
+{
+  "description": "The parity inventory: every shared behaviour, the spec and fixture that define it, and the test that holds it on each platform. A proof is EQUAL when it is the same kind of test against the same file, and EQUIVALENT when the platform does the thing its own way, in which case it names what it substitutes (the Keystore for the Keychain, FCM for APNs) and proves the same observable outcome. A missing proof is never an accepted state: a behaviour a platform cannot prove yet is a gap, linked to the parity issue, and core/test/platforms.test.js fails on a behaviour with neither, on a gap whose proof now exists, on a named file or test that does not exist, and on a proof that does not reference the file it claims to load. Read by that test alone.",
+  "fields": {
+    "loads": "the core/spec and core/fixtures files the proof reads, each one referenced by name in the proof's file",
+    "through": "when the proof reaches the spec through the code under test: the source file that reads it, and optionally the symbol the proof uses from it",
+    "runs": "a desktop proof that lives in core/test: the core module the desktop runs itself, which desktop/src or the release scripts must import",
+    "partial": "on a gap: a test file on that platform that reads the behaviour's file without proving it, and why"
+  },
+  "platforms": {
+    "desktop": {
+      "tests": [
+        "desktop/test"
+      ],
+      "coreModules": [
+        "desktop/src",
+        "desktop/scripts",
+        "scripts/release"
+      ]
+    },
+    "ios": {
+      "tests": [
+        "mobile/ChelaTests",
+        "mobile/ChelaUITests"
+      ]
+    },
+    "android": {
+      "tests": [
+        "android/app/src/test",
+        "android/app/src/androidTest"
+      ]
+    }
+  },
+  "behaviours": {
+    "app-frame-inset": {
+      "what": "the frame our chrome publishes so the page's overlays are clamped inside it",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/app-frame-inset.test.js",
+          "test": "the desktop serves the shared frame bytes over the synchronous channel the preload reads",
+          "loads": [
+            "core/spec/app-frame-inset.json"
+          ],
+          "through": {
+            "file": "core/app-frame-inset.js"
+          }
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AppFrameInsetTests.swift",
+          "test": "testTheSpecWasBundledAndRead",
+          "loads": [
+            "core/spec/app-frame-inset.json"
+          ],
+          "through": {
+            "file": "mobile/Chela/AppFrameInset.swift",
+            "symbol": "AppFrameInset"
+          }
+        }
+      ]
+    },
+    "app-icons": {
+      "what": "the icon bucket a live accent is matched to",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/app-icons.test.js",
+          "test": "the generated spec matches this module, and every sample is chosen as it says",
+          "loads": [
+            "core/spec/app-icons.json"
+          ],
+          "runs": "core/app-icons.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AppIconsTests.swift",
+          "test": "testEverySampleChoosesTheBucketTheDesktopChose",
+          "loads": [
+            "core/spec/app-icons.json"
+          ]
+        }
+      ]
+    },
+    "app-settings-affordance": {
+      "what": "the injected footer control that opens this client's Settings",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/app-settings-affordance.test.js",
+          "test": "the desktop installs the shared affordance into the gateway page on dom-ready",
+          "loads": [
+            "core/spec/app-settings-affordance.json"
+          ],
+          "through": {
+            "file": "core/app-settings-affordance.js"
+          }
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AppSettingsAffordanceParityTests.swift",
+          "test": "testTheInstalledScriptIsTheFileTheDesktopReads",
+          "loads": [
+            "core/spec/app-settings-affordance.json"
+          ]
+        }
+      ]
+    },
+    "appearance": {
+      "what": "the colour scheme a page is drawn in for each appearance mode",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": "appearance.pageColorScheme() reproduces every fixture",
+          "loads": [
+            "core/fixtures/appearance.json"
+          ],
+          "runs": "core/appearance.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AppearanceParityTests.swift",
+          "test": "testPageColorSchemeReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/appearance.json"
+          ]
+        }
+      ]
+    },
+    "banner": {
+      "what": "what a notice card draws, both dismiss meanings and the sweep",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/banner-spec.test.js",
+          "test": "★ the desktop banner draws from the spec and carries no copy of its own",
+          "loads": [
+            "core/spec/banner.json"
+          ],
+          "runs": "core/banner.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/BannerSpecParityTests.swift",
+          "test": "testTheControlsAndTheirWordsAreTheSpecs",
+          "loads": [
+            "core/spec/banner.json"
+          ]
+        }
+      ]
+    },
+    "bootstrap-health": {
+      "what": "the crash-loop count and the rollback to the last good build",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/bootstrap-health.test.js",
+          "test": "a crash-looping build with a pinned good on an installable platform rolls back",
+          "loads": [
+            "core/spec/bootstrap-health.json"
+          ],
+          "runs": "core/bootstrap-health.js",
+          "through": {
+            "file": "core/bootstrap-health.js"
+          }
+        }
+      ]
+    },
+    "client-identity": {
+      "what": "the identity this client publishes to the gateway page, and the build version split",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/client-identity.test.js",
+          "test": "the identity carries the spec fields in the spec order",
+          "loads": [
+            "core/fixtures/client-identity.json"
+          ],
+          "runs": "core/client-identity.js"
+        },
+        {
+          "kind": "equal",
+          "file": "core/test/client-identity.test.js",
+          "test": "the identity carries the spec fields in the spec order",
+          "loads": [
+            "core/spec/client-identity.json"
+          ],
+          "runs": "core/client-identity.js",
+          "through": {
+            "file": "core/client-identity.js"
+          }
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ClientIdentityParityTests.swift",
+          "test": "testTheBuildVersionSplitsTheWayTheDesktopSplitsIt",
+          "loads": [
+            "core/fixtures/client-identity.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ClientIdentityParityTests.swift",
+          "test": "testThePublishedObjectCarriesTheSpecFields",
+          "loads": [
+            "core/spec/client-identity.json"
+          ],
+          "through": {
+            "file": "mobile/Chela/ClientIdentity.swift",
+            "symbol": "ClientIdentity"
+          }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ClientIdentityParityTest.kt",
+          "test": "theBuildVersionSplitsTheWayTheOtherClientsSplitIt",
+          "loads": [
+            "core/fixtures/client-identity.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ClientIdentityParityTest.kt",
+          "test": "thePublishedObjectCarriesTheSpecFieldsInTheSpecOrder",
+          "loads": [
+            "core/spec/client-identity.json"
+          ]
+        }
+      ]
+    },
+    "config-model": {
+      "what": "the stored gateway list and its edits",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": "the config model reproduces every fixture",
+          "loads": [
+            "core/fixtures/config-model.json"
+          ],
+          "runs": "core/config-model.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ConfigModelParityTests.swift",
+          "test": "testTheModelReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/config-model.json"
+          ]
+        }
+      ]
+    },
+    "connection": {
+      "what": "the connection phase reducer and the row's words",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": "connection.nextPhase() reproduces every phase fixture",
+          "loads": [
+            "core/fixtures/connection.json"
+          ],
+          "runs": "core/connection.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ConnectionStateTests.swift",
+          "test": "testNextPhaseReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/connection.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ConnectionStateTests.swift",
+          "test": "testThePendingCopyMirrorsTheSpec",
+          "loads": [
+            "core/spec/connection.json"
+          ]
+        }
+      ]
+    },
+    "device-identity": {
+      "what": "the Control UI's device keypair surviving a reinstall",
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/DeviceIdentityParityTests.swift",
+          "test": "testSeedInstallationReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/device-identity.json"
+          ]
+        }
+      ]
+    },
+    "feed": {
+      "what": "the newer build the releases feed offers, and the release-notes link",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/feed.test.js",
+          "test": "newerVersion() reproduces every fixture",
+          "loads": [
+            "core/fixtures/feed.json"
+          ],
+          "runs": "core/feed.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/UpdateFeedParityTests.swift",
+          "test": "testNewerVersionReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/feed.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "test": "theFeedNamesTheSameNewerBuildTheOtherClientsName",
+          "loads": [
+            "core/fixtures/feed.json"
+          ]
+        }
+      ]
+    },
+    "gateway-identity": {
+      "what": "whether an address is an OpenClaw gateway, and the sentence that says so",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/gateway-identity.test.js",
+          "test": "identify() reproduces every fixture",
+          "loads": [
+            "core/fixtures/gateway-identity.json"
+          ],
+          "runs": "core/gateway-identity.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/GatewayIdentityParityTests.swift",
+          "test": "testThePortReachesTheSameVerdictOnEveryFixture",
+          "loads": [
+            "core/fixtures/gateway-identity.json"
+          ]
+        }
+      ]
+    },
+    "gateway-url": {
+      "what": "the token and bootstrap token handed over on the URL fragment",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": "gateway-url.withTokenHandoff() reproduces every fixture",
+          "loads": [
+            "core/fixtures/gateway-url.json"
+          ],
+          "runs": "core/gateway-url.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/GatewayURLParityTests.swift",
+          "test": "testWithTokenHandoffReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/gateway-url.json"
+          ]
+        }
+      ]
+    },
+    "issue-report": {
+      "what": "the opt-out issue report and what it may carry",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/issue-report.test.js",
+          "test": "the emitted field set EQUALS the allowlist for a full report, so a new field cannot drift in",
+          "loads": [
+            "core/spec/issue-report.json"
+          ],
+          "runs": "core/issue-report.js",
+          "through": {
+            "file": "core/issue-report.js"
+          }
+        }
+      ]
+    },
+    "login-gate-connect": {
+      "what": "the cover that answers Connect on the Control UI login gate",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/login-gate-connect.test.js",
+          "test": "the script posts on the pairing observer channel, and carries the spec values",
+          "loads": [
+            "core/spec/login-gate-connect.json"
+          ],
+          "runs": "core/login-gate-connect.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/LoginGateConnectParityTests.swift",
+          "test": "testTheScriptIsReadAndPostsOnThePairingChannel",
+          "loads": [
+            "core/spec/login-gate-connect.json"
+          ]
+        }
+      ]
+    },
+    "naming": {
+      "what": "the product name, the repo slug and each client's shorthand",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/naming.test.js",
+          "test": "Electron is given the product name, the desktop name and the repo",
+          "loads": [
+            "core/spec/naming.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/NamingParityTests.swift",
+          "test": "testTheProductNameMirrorsTheSpec",
+          "loads": [
+            "core/spec/naming.json"
+          ]
+        }
+      ]
+    },
+    "native-control-auth": {
+      "what": "the credential and client descriptor handed to the Control UI",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the token on the #token= URL fragment (core/gateway-url.js), which the spec names as the desktop's path, instead of the injected global",
+          "file": "core/test/fixtures.test.js",
+          "test": "gateway-url.withTokenHandoff() reproduces every fixture",
+          "loads": [
+            "core/fixtures/gateway-url.json"
+          ],
+          "runs": "core/gateway-url.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/NativeControlAuthParityTests.swift",
+          "test": "testInstallationReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/native-control-auth.json"
+          ]
+        }
+      ]
+    },
+    "notices": {
+      "what": "the notice store, its ordering and its sentences",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": "the notice store reproduces every fixture",
+          "loads": [
+            "core/fixtures/notices.json"
+          ],
+          "runs": "core/notices.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/NoticesParityTests.swift",
+          "test": "testStoreReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/notices.json"
+          ]
+        }
+      ]
+    },
+    "outbox-reconcile": {
+      "what": "a queued message stuck on a live connection, reconciled against the gateway",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/outbox-reconcile.test.js",
+          "test": "a row the gateway does not hold on an idle session is sent exactly once, under its own id",
+          "loads": [
+            "core/spec/outbox-reconcile.json"
+          ],
+          "runs": "core/outbox-reconcile.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/OutboxReconcileParityTests.swift",
+          "test": "testTheInstalledScriptIsTheFileTheDesktopReads",
+          "loads": [
+            "core/spec/outbox-reconcile.json"
+          ]
+        }
+      ]
+    },
+    "pairing": {
+      "what": "the pairing close, the pairing screen and the approve instruction",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/pairing.test.js",
+          "test": "nextPhase() reproduces every fixture",
+          "loads": [
+            "core/fixtures/pairing.json"
+          ],
+          "runs": "core/pairing.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/PairingParityTests.swift",
+          "test": "testNextPhaseReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/pairing.json"
+          ]
+        }
+      ]
+    },
+    "progress": {
+      "what": "the loading bar's milestones and percentages",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": "progress.percent() reproduces every fixture",
+          "loads": [
+            "core/fixtures/progress.json"
+          ],
+          "runs": "core/progress.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ProgressParityTests.swift",
+          "test": "testPercentReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/progress.json"
+          ]
+        }
+      ]
+    },
+    "prompt-metadata": {
+      "what": "the client-context block on every prompt",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/fixtures.test.js",
+          "test": "prompt-metadata.inject() reproduces every fixture",
+          "loads": [
+            "core/fixtures/prompt-metadata.json"
+          ],
+          "runs": "core/prompt-metadata.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/PromptMetadataParityTests.swift",
+          "test": "testFormatBlockReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/prompt-metadata.json"
+          ]
+        }
+      ]
+    },
+    "push-notice": {
+      "what": "a sealed push notice opened to the item a tap goes to",
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/SealedNoticeParityTests.swift",
+          "test": "testEverySealedCaseOpensToItsNotice",
+          "loads": [
+            "core/fixtures/push-notice.json"
+          ]
+        }
+      ]
+    },
+    "quips": {
+      "what": "the lines the loading page rotates",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/quips.test.js",
+          "test": "the rotation wraps rather than running out",
+          "loads": [
+            "core/spec/quips.json"
+          ],
+          "runs": "core/quips.js",
+          "through": {
+            "file": "core/quips.js"
+          }
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/QuipsParityTests.swift",
+          "test": "testQuipAtWrapsBothWaysLikeTheJS",
+          "loads": [
+            "core/spec/quips.json"
+          ]
+        }
+      ]
+    },
+    "reconnect-resume-shim": {
+      "what": "a chat.send after a reconnect, with the marker the gateway refuses stripped",
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ReconnectResumeShimParityTests.swift",
+          "test": "testTheInstalledScriptIsTheFileTheOtherClientsRead",
+          "loads": [
+            "core/spec/reconnect-resume-shim.json"
+          ]
+        }
+      ]
+    },
+    "release": {
+      "what": "the release's asset names, its manifest and the Android manifest rule",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/release.test.js",
+          "test": "every required desktop asset is one the build actually published",
+          "loads": [
+            "core/spec/release.json"
+          ],
+          "runs": "core/release.js",
+          "through": {
+            "file": "core/release.js"
+          }
+        },
+        {
+          "kind": "equal",
+          "file": "core/test/release.test.js",
+          "test": "every Android manifest case is accepted or refused as the fixture says",
+          "loads": [
+            "core/fixtures/release.json"
+          ],
+          "runs": "core/release.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/ReleaseTests.swift",
+          "test": "testTheAssetNamesComeFromTheSpecWithTheVersionSubstituted",
+          "loads": [
+            "core/spec/release.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ApkVerifyParityTest.kt",
+          "test": "theManifestRuleRefusesWhatCoreRefuses",
+          "loads": [
+            "core/fixtures/release.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "test": "theAndroidPairIsNamedFromTheSpecTheReleaseJobChecks",
+          "loads": [
+            "core/spec/release.json"
+          ]
+        }
+      ]
+    },
+    "render-ready": {
+      "what": "the cover held until a loaded page has painted",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/cover-render.test.js",
+          "test": "the gate probes the page for a paint and lifts through hideLoadingCover",
+          "loads": [
+            "core/spec/render-ready.json"
+          ],
+          "through": {
+            "file": "core/render-ready.js"
+          }
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/RenderReadyParityTests.swift",
+          "test": "testTheProbeIsReadAndWaitsForAPaint",
+          "loads": [
+            "core/spec/render-ready.json"
+          ]
+        }
+      ]
+    },
+    "settings": {
+      "what": "the shared Settings surface and each client's command vocabulary",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/settings-surface.test.js",
+          "test": "the desktop implements every command its half of the spec declares",
+          "loads": [
+            "core/spec/settings.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/SettingsSpecTests.swift",
+          "test": "testThisClientsCommandsAreExactlyWhatTheHostImplements",
+          "loads": [
+            "core/spec/settings.json"
+          ]
+        }
+      ]
+    },
+    "tokens": {
+      "what": "the notice palettes, card geometry, type scale and motion tokens",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/motion.test.js",
+          "test": "the minimum-visible floor comes from the token spec, and is a real dwell",
+          "loads": [
+            "core/spec/tokens.json"
+          ],
+          "runs": "core/ui/motion.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/NoticeTokensParityTests.swift",
+          "test": "testThePaletteMirrorsTheSpecInBothModes",
+          "loads": [
+            "core/spec/tokens.json"
+          ]
+        }
+      ]
+    },
+    "updates": {
+      "what": "the update policy per platform, the check answers and the stall window",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/updates.test.js",
+          "test": "updates.policy() reproduces every fixture",
+          "loads": [
+            "core/fixtures/updates.json"
+          ],
+          "runs": "core/updates.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/UpdatePolicyParityTests.swift",
+          "test": "testPolicyReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/updates.json"
+          ]
+        }
+      ]
+    },
+    "upstream-reference": {
+      "what": "the Control UI revision our borrowed classes and card values came from",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/tokens.test.js",
+          "test": "the banner is proven against the card it was copied from, in the checkout",
+          "loads": [
+            "core/spec/upstream-reference.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/AboutHostTests.swift",
+          "test": "testTheBundleCarriesNoPinForAboutToFallBackOn",
+          "loads": [
+            "core/spec/upstream-reference.json"
+          ]
+        }
+      ]
+    },
+    "version": {
+      "what": "how two versions compare, and the release form that drops the tail",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/version.test.js",
+          "test": "compare() reproduces every fixture, in both directions",
+          "loads": [
+            "core/fixtures/version.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/VersionParityTests.swift",
+          "test": "testCompareReproducesEveryFixtureInBothDirections",
+          "loads": [
+            "core/fixtures/version.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "test": "twoVersionsCompareByReleaseTheWayCoreComparesThem",
+          "loads": [
+            "core/fixtures/version.json"
+          ]
+        }
+      ]
+    },
+    "wake": {
+      "what": "the sleep, wake, network and heartbeat transitions and the reconnect they ask for",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/wake.test.js",
+          "test": "every state answers every event with a known state and action",
+          "loads": [
+            "core/spec/wake.json"
+          ],
+          "runs": "core/wake.js",
+          "through": {
+            "file": "core/wake.js"
+          }
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/WakeRuleTests.swift",
+          "test": "testBackgroundThenActiveReconnectsOnce",
+          "loads": [
+            "core/spec/wake.json"
+          ],
+          "through": {
+            "file": "mobile/Chela/WakeRule.swift",
+            "symbol": "WakeMonitor"
+          }
+        }
+      ]
+    }
+  },
+  "gaps": [
+    {
+      "behaviour": "app-frame-inset",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page to publish a frame to."
+    },
+    {
+      "behaviour": "app-icons",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no themed icon switching."
+    },
+    {
+      "behaviour": "app-settings-affordance",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page to inject the Settings control into."
+    },
+    {
+      "behaviour": "appearance",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page whose colour scheme it follows."
+    },
+    {
+      "behaviour": "banner",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no notice banner."
+    },
+    {
+      "behaviour": "bootstrap-health",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no crash-loop rollback, although it now installs its own updates (#207), so it needs the same rule."
+    },
+    {
+      "behaviour": "config-model",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no stored gateway list."
+    },
+    {
+      "behaviour": "connection",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no connection to show a phase for."
+    },
+    {
+      "behaviour": "device-identity",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page whose device identity must survive a reinstall; the Keystore will stand in for the Keychain."
+    },
+    {
+      "behaviour": "gateway-identity",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway probe."
+    },
+    {
+      "behaviour": "gateway-url",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway address to hand a token over on."
+    },
+    {
+      "behaviour": "issue-report",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no issue reporter."
+    },
+    {
+      "behaviour": "login-gate-connect",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no login gate to cover."
+    },
+    {
+      "behaviour": "naming",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no Naming.kt proof: Naming.kt reads the spec at runtime and no test asserts it.",
+      "partial": [
+        {
+          "file": "android/app/src/test/kotlin/com/azuretek/claw/android/ReleasesParityTest.kt",
+          "why": "reads naming.json only to name the release assets, never asserts Naming.kt against the spec"
+        }
+      ]
+    },
+    {
+      "behaviour": "native-control-auth",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no credential to hand the Control UI; the token will live in the Keystore."
+    },
+    {
+      "behaviour": "notices",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no notice store."
+    },
+    {
+      "behaviour": "outbox-reconcile",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page to reconcile a queued message on."
+    },
+    {
+      "behaviour": "pairing",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no pairing screen."
+    },
+    {
+      "behaviour": "progress",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no loading bar."
+    },
+    {
+      "behaviour": "prompt-metadata",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no prompts to carry a client-context block."
+    },
+    {
+      "behaviour": "push-notice",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no push path; FCM will stand in for APNs (#205)."
+    },
+    {
+      "behaviour": "quips",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no loading page to rotate lines on."
+    },
+    {
+      "behaviour": "reconnect-resume-shim",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page whose chat.send needs the shim."
+    },
+    {
+      "behaviour": "render-ready",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no loading cover to hold until a paint."
+    },
+    {
+      "behaviour": "settings",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no Settings host: HostBridge reads the command vocabulary and no test asserts it against the spec."
+    },
+    {
+      "behaviour": "tokens",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no test that its shared pages read the token spec they ship."
+    },
+    {
+      "behaviour": "updates",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no test of the update policy fixture, although its in-place update shipped in #207."
+    },
+    {
+      "behaviour": "upstream-reference",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no About test that reads the live gateway instead of a pin."
+    },
+    {
+      "behaviour": "wake",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no reconnect on resume."
+    },
+    {
+      "behaviour": "bootstrap-health",
+      "platform": "ios",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "iOS installs through TestFlight and cannot roll itself back; no test yet proves the equivalent outcome, a crash-looping build is never left as the one the phone keeps offering."
+    },
+    {
+      "behaviour": "issue-report",
+      "platform": "ios",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "there is no iOS issue reporter yet, so nothing proves a report carries only the allowlist."
+    },
+    {
+      "behaviour": "device-identity",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "the desktop keeps the identity in Chromium origin storage, which persists across launches, so it needs no seed; no test yet proves the identity survives a relaunch, which is the equivalent."
+    },
+    {
+      "behaviour": "push-notice",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "the desktop receives no push; its notifications are local (notifications.local), and no test yet proves the equivalent, a reply, question or approval raising a notification that opens the exact item."
+    },
+    {
+      "behaviour": "reconnect-resume-shim",
+      "platform": "desktop",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "the spec says the desktop needs no shim because the gateway strips the marker for the browser Control UI connection; no test yet proves a send after a reconnect is accepted on the desktop."
+    }
+  ],
+  "ruleGaps": [
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The rule: a view change never shows a view the reader did not ask for",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The second rule: a disconnected or failing client never presents a gateway view",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The third rule: nothing takes focus unless by rule",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The sixth rule: colour is not ours to choose",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The seventh rule: the colour flows into the strips, from ONE source",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The eighth rule: a transient state is held long enough to read",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The ninth rule: no surface scrolls sideways",
+      "platform": "ios",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "the rule is proven on the rendered desktop page only; the phone has no measured proof yet."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The ninth rule: no surface scrolls sideways",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The tenth rule: a fixed pixel box never clips scaled text",
+      "platform": "ios",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "the rule is proven on the rendered desktop page only; the phone has no measured proof yet."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ The tenth rule: a fixed pixel box never clips scaled text",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    },
+    {
+      "doc": "core/ui/CONVENTIONS.md",
+      "rule": "★ What counts as a transition",
+      "platform": "android",
+      "issue": "https://github.com/azuretek/chela/issues/208",
+      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+    }
+  ]
+}

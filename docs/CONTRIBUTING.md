@@ -11,7 +11,9 @@ Where things belong is [DESIGN.md](DESIGN.md); what to run before you push is
 let CI run, and merge when it is green. The legs compile and test and ship
 nothing, so they need no Apple credential. A change that touches only markdown
 runs no legs at all, because both workflows filter on paths a documentation file
-does not match, and there the local suites are the gate.
+does not match, and there the local suites are the gate. The conventions pages
+are the exception: their "Held by:" lines are checked by the parity guard, so a
+change to a CONVENTIONS.md runs the core tests.
 
 **Tests passing is the whole gate, because the maintainer is the one merging.**
 Nobody waits to have their own change reviewed back to them, and nobody merges

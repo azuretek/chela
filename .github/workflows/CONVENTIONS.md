@@ -14,6 +14,8 @@ It was extended the same day to make the symmetry explicit, with the reason: "ph
 
 **The case it was written from, and the reason it is not a preference.** On one commit the desktop release concluded SUCCESS and published, while the mobile pipeline FAILED on a parity test. A release went out for a commit whose other platform was red, and nothing in either file could see it: `release.yml`'s release job required its own build matrix, `mobile-pipeline.yml`'s required its own test matrix, and both of those were satisfied on that commit by a workflow that had no idea the other existed. Each platform gated itself, so the pair was ungated. See the run history for `2026-09-16`, where three commits in a row show a green desktop release beside a red mobile pipeline.
 
+Held by: all platforms: `desktop/test/release-trigger.test.js` "every pipeline is gated on the other two, and every publish job asserts both gates", `desktop/test/release-trigger.test.js` "the shared gate requires every job the other pipeline lists".
+
 ## ★ And only when something SHIPPED changed
 
 Requested 2026-09-18: "we only need a release if something actually changed, so docs and other things like that definitely do not need a release at all."
@@ -36,6 +38,8 @@ Requested 2026-09-18: "we only need a release if something actually changed, so 
 **A build or test failure on one platform can be an integration issue in the shared code, not a fault confined to the client that showed it.** The clients are a product monorepo: `core/` is compiled into both of them, while `desktop/` reaches only the desktop app and `mobile/` only the phone. A leg that goes red is therefore evidence about code BOTH clients run, and the platform that happened to pass is no evidence at all that the commit is safe to ship either client from.
 
 That is what makes the gate a pair rather than two independent checks, and it is why a failure on either side stops BOTH publishes rather than only its own. Gating each platform on its own jobs publishes the half that passed while the shared code underneath it is unproven, and the red leg on the other side is exactly the signal that would have said so. So neither direction is a courtesy to the other and neither is optional: the desktop's release waits on the phone's build and tests, the phone's upload waits on the desktop's, and a leg that failed, was cancelled or timed out, a gate that cannot see the other platform at all, and a window that runs out all refuse.
+
+Held by: all platforms: `desktop/test/release-trigger.test.js` "a commit of nothing but non-release paths does not ship", `desktop/test/release-trigger.test.js` "every workflow that publishes asks the owner whether this commit ships".
 
 ## How the gate enforces it
 

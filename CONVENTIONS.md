@@ -1,3 +1,18 @@
 # Conventions
 
-The rules this repository holds itself to live in two places: [.github/workflows/CONVENTIONS.md](.github/workflows/CONVENTIONS.md) for what gates a release, and [docs/RELEASE.md](docs/RELEASE.md) for how a build is versioned and what each interface ships. Neither is duplicated here, so neither can drift.
+The rules this repository holds itself to live in four places, and none is duplicated in another, so none can drift: [.github/workflows/CONVENTIONS.md](.github/workflows/CONVENTIONS.md) for what gates a release, [docs/RELEASE.md](docs/RELEASE.md) for how a build is versioned and what each interface ships, [core/ui/CONVENTIONS.md](core/ui/CONVENTIONS.md) for the design rules of our own surfaces, and this page for the one rule that spans every client: parity.
+
+Every rule in a CONVENTIONS.md (a heading that starts with a star) carries one "Held by:" line naming what holds it. A rule held the same way on every client says "all platforms:"; any other names its tests on the desktop, on iOS and on Android, and a platform with nothing to name yet says "gap (#208)", which `core/spec/platforms.json` lists under `ruleGaps`. A node test is named by file and title, a Swift or Kotlin test by file and function, and a harness by its script. `core/test/platforms.test.js` "every rule in the conventions names what holds it, and every test it names exists" fails when a rule has no such line, when a test it names is renamed or removed, or when a written gap and a listed one disagree.
+
+## ★ Parity: every shared behaviour is proven on every platform, equal or equivalent
+
+**Every behaviour the clients share is proven on the desktop, on iOS and on Android.** A shared behaviour is anything defined in `core/spec/` or `core/fixtures/`, and `core/spec/platforms.json` is its one inventory: the spec and fixture that define each behaviour, and the test that holds it on each platform.
+
+- **Equal** is the same kind of test against the same file: a node test, an XCTest and a JVM test that each load the same golden cases from `core/fixtures/`, or the same spec from `core/spec/`, and assert the same answers. A UI behaviour is proven by an instrumented test on Android and a UI test on iOS that inject the same fixture.
+- **Equivalent** is a test that proves the same observable outcome where a platform does the thing its own way, and it names what it substitutes: the Keystore for the Keychain, FCM for APNs, a token on the URL fragment for an injected global. An equivalent is a proof, not an excuse; the outcome it proves is the behaviour's.
+- **A missing proof is never an accepted state.** A platform that cannot prove a behaviour yet is a gap in the inventory, with why, linked to issue #208, and the later pull requests of that issue empty the list. A gap cannot go quiet: once a test on that platform reads the behaviour's file, the guard fails until the test is listed as the proof or named as a partial one with a reason.
+- **The desktop runs `core/` itself**, so a core test is the desktop's proof for a module the desktop imports; the inventory names that module, and the guard checks the desktop imports it.
+
+Why: a rule that names no test is a claim, and three clients drift apart one skipped case at a time. Until this guard, Android ran 3 parity tests against 27 on iOS and nothing went red. Source: #208.
+
+Held by: all platforms: `core/test/platforms.test.js` "every shared spec and fixture is in the inventory, and every entry is on disk", `core/test/platforms.test.js` "every behaviour is proven on desktop, iOS and Android, or is a gap the parity issue names", `core/test/platforms.test.js` "every named proof exists: its file, its test, and the spec or fixture it claims to load", `core/test/platforms.test.js` "a gap is closed the moment a test on its platform reads the behaviour's file, so the list cannot go stale", `core/test/platforms.test.js` "the merge gate runs this guard whenever a file it reads changes".
