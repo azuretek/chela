@@ -398,8 +398,11 @@ class MainActivity : Activity() {
     /** A tapped notification: the gateway page comes to the front and opens the exact item. */
     private fun openAttention(intent: Intent?) {
         if (intent?.action != Notifier.ACTION_OPEN) return
-        val path = intent.getStringExtra(Notifier.EXTRA_PATH)
-        intent.action = null
+        val path = intent.getStringExtra(Notifier.EXTRA_PATH) ?: return
+        // Taken once, so a recreated activity does not open it again. The extra goes rather
+        // than the action: the action is part of the intent's identity, which Android and the
+        // test harness match the activity by.
+        intent.removeExtra(Notifier.EXTRA_PATH)
         if (session != null) closeSettings()
         session?.openAttention(path) ?: PushBridge.open(path, null)
     }
