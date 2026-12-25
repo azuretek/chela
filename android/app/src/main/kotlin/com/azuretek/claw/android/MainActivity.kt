@@ -212,6 +212,8 @@ class MainActivity : Activity() {
             readTheme {}
         }
 
+        override fun pageBackground(colour: Int) = paintStrips(colour)
+
         override fun connectionFailed(failure: Connection.Failure) {
             val label = session?.gateway?.label
             val notice = connection.failureNotice(label, failure)
@@ -350,8 +352,51 @@ class MainActivity : Activity() {
     fun closeSettings() {
         if (session == null) return
         closeAbout()
-        settings?.let { root.removeView(it.view); it.destroy() }
+        settings?.let { depart(it) }
         settings = null
+    }
+
+    /** Take [page] off the window once its own departure has played (ui/surface.js leave()). */
+    private fun depart(page: SharedPage) {
+        page.leave {
+            root.removeView(page.view)
+            page.destroy()
+        }
+    }
+
+    /**
+     * The colour the strips the system bars leave are painted, the page's own background as
+     * it last reported it ([StripColour]); null until a page has reported one.
+     */
+    @Volatile var stripColour: Int? = null
+        private set
+
+    /**
+     * Paint both strips from the page's background, the seventh rule: ONE painter, the
+     * root's background, which shows through the padding the system bars leave, so the top
+     * and the bottom cannot disagree. The bars' own colours are set too for a device that
+     * draws them itself, and their icons are made dark on a light page and light on a dark
+     * one so they stay readable on it.
+     */
+    @Suppress("DEPRECATION")
+    private fun paintStrips(colour: Int) {
+        stripColour = colour
+        root.setBackgroundColor(colour)
+        window.statusBarColor = colour
+        window.navigationBarColor = colour
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            window.isStatusBarContrastEnforced = false
+            window.isNavigationBarContrastEnforced = false
+        }
+        val light = StripColour.isLight(colour)
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val both = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (light) both else 0, both)
+        } else {
+            val flags = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            val decor = window.decorView
+            decor.systemUiVisibility = if (light) decor.systemUiVisibility or flags else decor.systemUiVisibility and flags.inv()
+        }
     }
 
     private inner class SettingsActions : SettingsHost.Actions {
@@ -397,7 +442,7 @@ class MainActivity : Activity() {
     }
 
     private fun closeAbout() {
-        aboutSurface?.let { root.removeView(it.view); it.destroy() }
+        aboutSurface?.let { depart(it) }
         aboutSurface = null
     }
 
