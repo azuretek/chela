@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import WebKit
 
 /// The handle this client keeps on the gateway page, so a surface that needs the
@@ -32,6 +33,30 @@ final class GatewayPage: ObservableObject {
         webView.evaluateJavaScript("window.dispatchEvent(new Event('online'))") { _, error in
             if let error { NSLog("[claw] transport resume failed: %@", String(describing: error)) }
             completion()
+        }
+    }
+
+    /// Tell the Control UI whether this app is in front (`ShellVisibility`). Going
+    /// to the background holds a background task until the page's report is sent
+    /// or the script gives up, so iOS does not suspend the page before it is said.
+    /// The completion gets whether the page reported it.
+    func reportVisibility(_ visible: Bool, completion: @escaping (Bool) -> Void = { _ in }) {
+        guard let webView else { completion(false); return }
+        let hold = visible ? nil : BackgroundHold.begin("chela.visibility")
+        webView.callAsyncJavaScript(
+            ShellVisibility.script,
+            arguments: ["visible": visible],
+            in: nil,
+            in: .page
+        ) { result in
+            hold?.end()
+            switch result {
+            case .success(let value):
+                completion((value as? Bool) ?? false)
+            case .failure(let error):
+                NSLog("[claw] visibility report failed: %@", String(describing: error))
+                completion(false)
+            }
         }
     }
 
@@ -179,5 +204,26 @@ final class GatewayPage: ObservableObject {
                 Task { @MainActor in self.askReady(source: source, deadline: deadline, completion: completion) }
             }
         }
+    }
+}
+
+/// One background task, ended once: by its owner when the work is done, or by
+/// iOS's expiration handler, whichever comes first.
+@MainActor
+private final class BackgroundHold {
+    private var task: UIBackgroundTaskIdentifier = .invalid
+
+    static func begin(_ name: String) -> BackgroundHold {
+        let hold = BackgroundHold()
+        hold.task = UIApplication.shared.beginBackgroundTask(withName: name) { [weak hold] in
+            MainActor.assumeIsolated { hold?.end() }
+        }
+        return hold
+    }
+
+    func end() {
+        guard task != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(task)
+        task = .invalid
     }
 }
