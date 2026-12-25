@@ -2,6 +2,7 @@ package com.azuretek.claw.android
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -141,6 +142,13 @@ class MainActivity : Activity() {
         show()
         noticeLayer.attach(root)
         noticeLayer.changed()
+
+        // Push (#205): the channels Android Settings lists, a row that re-reads when the
+        // push path learns something, and a tap that launched the app opens its item.
+        Notifier.channels(this)
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        Push.changed = { main.post { settings?.host?.emit("state") } }
+        openAttention(intent)
 
         // A release build looks for a newer release once at launch and offers it if
         // there is one; a debug build only checks when asked, so a test run or the boot
@@ -297,6 +305,10 @@ class MainActivity : Activity() {
             product,
             versionName(),
             SettingsActions(),
+            push = {
+                val gateway = store.activeGateway
+                Push.status(this, PushStatus.origin(gateway?.url), gateway?.label).payload()
+            },
         )
         settings = SettingsSurface(this, host, asPage, tab).also {
             it.onLoaded = { booted() }
@@ -331,6 +343,17 @@ class MainActivity : Activity() {
             val page = session ?: return closeSettings()
             page.openControlUiSettings { closeSettings() }
         }
+
+        override fun openNotificationSettings() {
+            try {
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName),
+                )
+            } catch (e: Exception) {
+                android.util.Log.w("ChelaPush", "no settings screen for this app's notifications: " + e.message)
+            }
+        }
     }
 
     private fun closeAbout() {
@@ -349,10 +372,16 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        // In front: an alert arriving now is the page's to show (issue 212, rules 1 to 3).
+        Foreground.inFront = true
+        session?.visibility(true)
         wake.report("lifecycle:start")
     }
 
     override fun onStop() {
+        // Leaving the screen: the page says so to its gateway, which notifies this device (rule 4).
+        Foreground.inFront = false
+        session?.visibility(false)
         wake.report("lifecycle:stop")
         super.onStop()
     }
@@ -361,6 +390,32 @@ class MainActivity : Activity() {
         super.onResume()
         // Back from Android's "install unknown apps" setting: an update waiting on it continues.
         updater?.resumed()
+        // Back from Android's notification settings: the push row says what changed.
+        settings?.host?.emit("state")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openAttention(intent)
+    }
+
+    /** A tapped notification: the gateway page comes to the front and opens the exact item. */
+    private fun openAttention(intent: Intent?) {
+        if (intent?.action != Notifier.ACTION_OPEN) return
+        val path = intent.getStringExtra(Notifier.EXTRA_PATH) ?: return
+        // Taken once, so a recreated activity does not open it again. The extra goes rather
+        // than the action: the action is part of the intent's identity, which Android and the
+        // test harness match the activity by.
+        intent.removeExtra(Notifier.EXTRA_PATH)
+        if (session != null) closeSettings()
+        session?.openAttention(path) ?: PushBridge.open(path, null)
+    }
+
+    @Deprecated("Activity.onRequestPermissionsResult is the API for a plain Activity at this minSdk")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        @Suppress("DEPRECATION") super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PushBridge.PERMISSION_REQUEST) PushBridge.permissionAnswered()
     }
 
     override fun onDestroy() {

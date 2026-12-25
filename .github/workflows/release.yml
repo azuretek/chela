@@ -254,6 +254,7 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      CHELA_GOOGLE_SERVICES_JSON: ${{ secrets.CHELA_GOOGLE_SERVICES_JSON }}
 
   # ★ The JS import lint, once, at the repo root. This is the off-the-shelf guard
   # for the boot-fatal class that shipped a green-tested build to a fatal dialog:

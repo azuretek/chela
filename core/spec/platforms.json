@@ -182,6 +182,16 @@
             "core/fixtures/attention.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AttentionParityTest.kt",
+          "test": "rule1ViewingASessionAtItsLatestShowsNothingAndClearsIt",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
       ]
     },
     "attention#viewing-scrolled-up": {
@@ -202,6 +212,16 @@
           "kind": "equal",
           "file": "mobile/ChelaTests/AttentionParityTests.swift",
           "test": "testRule2ViewingASessionScrolledUpShowsNothingAndClearsIt",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AttentionParityTest.kt",
+          "test": "rule2ViewingASessionScrolledUpShowsNothingAndClearsIt",
           "loads": [
             "core/fixtures/attention.json"
           ]
@@ -230,6 +250,16 @@
             "core/fixtures/attention.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AttentionParityTest.kt",
+          "test": "rule3AnotherSessionInFrontShowsNothingAndClearsOnlyItsOwn",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
       ]
     },
     "attention#not-in-front": {
@@ -254,6 +284,16 @@
             "core/fixtures/attention.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AttentionParityTest.kt",
+          "test": "rule4TheAppNotInFrontShowsTheNotificationAndClearsNothing",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
       ]
     },
     "attention#housekeeping": {
@@ -274,6 +314,16 @@
           "kind": "equal",
           "file": "mobile/ChelaTests/AttentionParityTests.swift",
           "test": "testRule5OneThreadPerSessionReplacedAndBlockingAlertsTimeSensitive",
+          "loads": [
+            "core/fixtures/attention.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AttentionParityTest.kt",
+          "test": "rule5OneThreadPerSessionReplacedAndBlockingAlertsOnHighChannels",
           "loads": [
             "core/fixtures/attention.json"
           ]
@@ -1179,6 +1229,16 @@
             "core/fixtures/push-notice.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/SealedNoticeParityTest.kt",
+          "test": "everySealedCaseOpensToItsNotice",
+          "loads": [
+            "core/fixtures/push-notice.json"
+          ]
+        }
       ]
     },
     "quips": {
@@ -1602,12 +1662,6 @@
       "why": "Android hosts the gateway page, but does not install the client-context hook yet, so its prompts carry no client-context block and Settings has no Behaviour tab for it."
     },
     {
-      "behaviour": "push-notice",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but has no push path yet; FCM will stand in for APNs (#205, #212)."
-    },
-    {
       "behaviour": "quips",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
@@ -1630,36 +1684,6 @@
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
       "why": "Android hosts About, but About draws no live gateway identity yet, so there is nothing to test against the pin."
-    },
-    {
-      "behaviour": "attention#viewing-latest",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
-    },
-    {
-      "behaviour": "attention#viewing-scrolled-up",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
-    },
-    {
-      "behaviour": "attention#other-session",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
-    },
-    {
-      "behaviour": "attention#not-in-front",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
-    },
-    {
-      "behaviour": "attention#housekeeping",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page, but has no push path yet, so it has no notifications of its own to thread, replace or clear (#205, #212)."
     }
   ],
   "ruleGaps": [

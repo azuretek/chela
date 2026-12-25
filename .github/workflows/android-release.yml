@@ -19,6 +19,9 @@ name: chela-android release APK
 #   the signer        read back OUT of the APK with apksigner and compared with the
 #                     certificate the keystore holds, so green means signed by the
 #                     release identity rather than merely produced;
+#   push              the Firebase config written from CHELA_GOOGLE_SERVICES_JSON, so
+#                     the release can receive push (#205), and a missing secret fails
+#                     loudly rather than shipping an APK that silently cannot;
 #   the manifest      written by scripts/release/android-artifact.mjs (size, SHA-256
 #                     and signer) and verified by the same script before it is kept.
 #
@@ -40,6 +43,8 @@ on:
       ANDROID_KEY_ALIAS:
         required: false
       ANDROID_KEY_PASSWORD:
+        required: false
+      CHELA_GOOGLE_SERVICES_JSON:
         required: false
 
 permissions:
@@ -124,6 +129,28 @@ jobs:
             echo "count=$count"
           } >> "$GITHUB_OUTPUT"
           echo "the release APK names itself $version, version code $count"
+
+      # Firebase's client config carries an API key, so it is never committed: the release
+      # writes it from a secret and Gradle reads the four values push needs from it (#205).
+      # The base64 of the Android app's google-services.json from the Firebase project.
+      - name: Write the Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.CHELA_GOOGLE_SERVICES_JSON }}
+        run: |
+          set -eo pipefail
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::CHELA_GOOGLE_SERVICES_JSON is not set. It is the base64 of the Android app's google-services.json from the Firebase project; without it the release APK cannot receive push."
+            exit 1
+          fi
+          config="$RUNNER_TEMP/google-services.json"
+          printf '%s' "$GOOGLE_SERVICES_JSON" | base64 --decode > "$config"
+          node -e '
+            const json = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            const id = "com.azuretek.claw.android";
+            const found = (json.client || []).some((c) => c.client_info && c.client_info.android_client_info && c.client_info.android_client_info.package_name === id);
+            if (!found) { console.error("::error::google-services.json has no client for " + id + ", so the APK would build without push"); process.exit(1); }
+          ' "$config"
+          echo "CHELA_GOOGLE_SERVICES_JSON=$config" >> "$GITHUB_ENV"
 
       - name: Build the signed APK
         env:

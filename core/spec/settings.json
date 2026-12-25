@@ -36,10 +36,9 @@
     },
     {
       "id": "notifications",
-      "clients": ["ios"],
-      "note": "Whether this device can be notified while the app is closed, in plain words: push not in this build, notifications not allowed (with the way to iOS Settings), waiting for a push token, registering, registered with the active gateway and when, the gateway's refusal, or native push switched off on the gateway. Every state is derived from the push path itself (mobile/Chela/Push.swift and PushBridge.swift), which records the gateway's answer to push.native.register; mobile/Chela/PushStatus.swift maps those facts to the row. Which alerts the device gets is the Control UI's own Settings, Notifications, and is not repeated here. There is no test notification: the gateway's push.test reaches an APNs node by its node id, and it has no method that sends to a native push registration.",
+      "clients": ["ios", "android"],
+      "note": "Whether this device can be notified while the app is closed, in plain words: push not in this build, notifications not allowed (with the way to iOS Settings), waiting for a push token, registering, registered with the active gateway and when, the gateway's refusal, or native push switched off on the gateway. Every state is derived from the push path itself (mobile/Chela/Push.swift and PushBridge.swift), which records the gateway's answer to push.native.register; mobile/Chela/PushStatus.swift maps those facts to the row, and on Android the same facts come from android/.../Push.kt and PushBridge.kt and PushStatus.kt maps them. Which alerts the device gets is the Control UI's own Settings, Notifications, and is not repeated here. There is no test notification: the gateway's push.test reaches an APNs node by its node id, and it has no method that sends to a native push registration.",
       "absent": {
-        "android": "Android's push path is FCM, registered through the hosted page, and it is not built yet, so there is no token, no registration and no gateway answer for the row to derive a state from. Queued as androidParity below.",
         "desktop": "The desktop registers no native push. Its attention alerts are the Control UI's own notifications in a window that is running, so there is no push token, no relay registration and no gateway answer for a row to report."
       }
     },
@@ -138,10 +137,9 @@
     {
       "id": "pushStatus",
       "tab": "notifications",
-      "clients": ["ios"],
-      "note": "A status, not a preference: the host composes the tone, label and detail in `state.push` (mobile/Chela/PushStatus.swift), the way it composes a gateway's connection badge, and the page draws them. `action` names the one command the row may offer, which is the way to iOS Settings when notifications are refused.",
+      "clients": ["ios", "android"],
+      "note": "A status, not a preference: the host composes the tone, label and detail in `state.push` (mobile/Chela/PushStatus.swift), the way it composes a gateway's connection badge, and the page draws them. `action` names the one command the row may offer, which is the way to the system's Settings when notifications are refused (android/.../PushStatus.kt composes the Android row).",
       "absent": {
-        "android": "There is no native push registration on Android yet; see the notifications tab.",
         "desktop": "The desktop has no native push registration to report; see the notifications tab."
       }
     }
@@ -160,7 +158,7 @@
     { "id": "saveSettings", "clients": ["desktop", "ios"] },
     { "id": "closeSettings", "clients": ["desktop", "ios", "android"], "note": "Where the sheet goes. The desktop closes the overlay it opened the page in; iOS dismisses the sheet." },
     { "id": "openControlUiSettings", "clients": ["desktop", "ios", "android"], "note": "Takes the reader to the CONTROL UI's own settings, which is a different surface from this one and the reason this surface offers the way there. The card that carries it sits with the About footer, outside every panel, so it is on screen whichever tab is showing rather than only on the gateways tab: someone looking for the gateway's own settings can be on any tab when they realise it is not this one. The host closes this surface and then presses the Control UI's own footer control, so that route stays the Control UI's: the shared affordance (core/spec/app-settings-affordance.json) carries the one script that does the pressing, and a client only has to close its own surface and run it. Distinct from `closeSettings`, which leaves the reader on whatever the Control UI was showing: right for a dismissal, wrong for a link whose whole promise is where it lands." },
-    { "id": "openNotificationSettings", "clients": ["ios"], "note": "Opens this app's notification settings in iOS Settings, from the Notifications row while iOS refuses notifications. Only the person can allow them again there, so the row offers the way rather than a switch. The row re-reads when the app comes back to the front." },
+    { "id": "openNotificationSettings", "clients": ["ios", "android"], "note": "Opens this app's notification settings in iOS Settings (on Android, the app's page in Android Settings), from the Notifications row while iOS refuses notifications. Only the person can allow them again there, so the row offers the way rather than a switch. The row re-reads when the app comes back to the front." },
     { "id": "openAbout", "clients": ["desktop", "ios", "android"], "note": "Opens the shared About page (core/ui/about.html), which the menu bar can no longer reach on a platform without one: iOS has no menu bar, and the Windows desktop hides its behind Alt. The desktop reuses showAbout(), the same overlay path the menu and tray already open; iOS presents the same page in a sheet. It adds a route to About rather than a second copy of it, and it does not remove the macOS menu route, where a menu bar does exist." },
     { "id": "addHeader", "clients": ["desktop"] },
     { "id": "removeHeader", "clients": ["desktop"] },
@@ -181,8 +179,8 @@
     {
       "id": "androidParity",
       "clients": ["android"],
-      "what": "The rest of this surface on Android: the Behaviour tab with promptMetadata, the Notifications tab with pushStatus, the Problems tab's on-disk record, and the icon choice.",
-      "hook": "Each one arrives with the shared behaviour it reports on, which core/spec/platforms.json lists as an Android gap: prompt-metadata for the Behaviour tab, push-notice and the FCM path (#212) for Notifications, a notice log for Problems, app-icons for the icon. Each then adds android to its entry here and its command to SettingsHost.kt.",
+      "what": "The rest of this surface on Android: the Behaviour tab with promptMetadata, the Problems tab's on-disk record, and the icon choice.",
+      "hook": "Each one arrives with the shared behaviour it reports on, which core/spec/platforms.json lists as an Android gap: prompt-metadata for the Behaviour tab, a notice log for Problems, app-icons for the icon. Each then adds android to its entry here and its command to SettingsHost.kt.",
       "why": "Named here so that the Android absences above that say not yet are read as queued work with an owner, not as decisions that Android should never have them."
     },
     {

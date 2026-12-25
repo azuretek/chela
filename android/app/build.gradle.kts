@@ -41,6 +41,18 @@ android {
         buildConfig = true
     }
 
+    // Firebase's client config carries an API key, so it is never committed (#205): the
+    // release writes google-services.json from the CHELA_GOOGLE_SERVICES_JSON secret, and
+    // the four values push needs become build settings here, so no Google Gradle plugin is
+    // needed. A build without the file runs without push, and Settings says so.
+    val firebase = firebaseClient(defaultConfig.applicationId ?: "")
+    defaultConfig {
+        buildConfigField("String", "FIREBASE_APP_ID", "\"" + firebase["appId"] + "\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"" + firebase["apiKey"] + "\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"" + firebase["projectId"] + "\"")
+        buildConfigField("String", "FIREBASE_SENDER_ID", "\"" + firebase["senderId"] + "\"")
+    }
+
     signingConfigs {
         // The release keystore is a CI secret. Nothing here names a path: the
         // workflow writes the file and sets these variables, and a build with no
@@ -86,6 +98,7 @@ android {
 val androidSpecs = listOf(
     "app-frame-inset.json", // the frame the page is clamped inside, installed at document start by AppFrameInset.kt
     "app-settings-affordance.json", // the injected App settings control and its handoff, installed by AppSettingsAffordance.kt
+    "attention.json", // the presence observer that tells Notifier which session is viewed, installed by GatewaySession
     "banner.json",     // the notice banner's controls, words and icons, handed to ui/banner.html and ui/sweep.html by BannerSpec.kt
     "bootstrap-health.json", // the crash-loop threshold and stages, read by BootstrapHealth.kt
     "client-identity.json", // the identity script, installed at document start by ClientIdentity.kt
@@ -130,7 +143,38 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.con
 // insensitively.
 tasks.matching { it.name.lowercase().contains("lint") }.configureEach { dependsOn(copyCore) }
 
+// The app's entry in google-services.json, read from CHELA_GOOGLE_SERVICES_JSON (a path the
+// release writes) or app/google-services.json (both outside the tree's history), or empty
+// values when neither exists or the file has no entry for this application id.
+fun firebaseClient(applicationId: String): Map<String, String> {
+    val empty = mapOf("appId" to "", "apiKey" to "", "projectId" to "", "senderId" to "")
+    val file = System.getenv("CHELA_GOOGLE_SERVICES_JSON")?.takeIf { it.isNotBlank() }?.let { file(it) } ?: file("google-services.json")
+    if (!file.exists()) return empty
+    @Suppress("UNCHECKED_CAST")
+    val json = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
+    @Suppress("UNCHECKED_CAST")
+    val project = json["project_info"] as Map<String, Any?>
+    @Suppress("UNCHECKED_CAST")
+    val client = (json["client"] as List<Map<String, Any?>>).firstOrNull { c ->
+        @Suppress("UNCHECKED_CAST")
+        ((c["client_info"] as Map<String, Any?>)["android_client_info"] as Map<String, Any?>)["package_name"] == applicationId
+    } ?: return empty
+    @Suppress("UNCHECKED_CAST")
+    val info = client["client_info"] as Map<String, Any?>
+    @Suppress("UNCHECKED_CAST")
+    val key = (client["api_key"] as List<Map<String, Any?>>).first()["current_key"] as String
+    return mapOf(
+        "appId" to info["mobilesdk_app_id"] as String,
+        "apiKey" to key,
+        "projectId" to project["project_id"] as String,
+        "senderId" to project["project_number"] as String,
+    )
+}
+
 dependencies {
+    // Firebase Cloud Messaging gives the device the push token the relay sends to (#205).
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
     // The web view host and its asset loader.
     implementation("androidx.webkit:webkit:1.12.1")
 

@@ -81,6 +81,7 @@ const BUNDLED = {
 // Naming.kt, settings.json by SettingsHost for the surface it hands the page, and
 // tokens.json is imported by ui/motion.js so the page cannot paint without it.
 const ANDROID_BUNDLED = {
+  'attention.json': 'holds the presence observer that tells the notifier which session is viewed, so its notification is cancelled',
   'naming.json': 'read at runtime for the product and client names',
   'client-identity.json': 'holds the injected script that publishes this client to every page it hosts',
   'feed.json': 'read at runtime for the releases feed path and the release notes path the update check reads',
