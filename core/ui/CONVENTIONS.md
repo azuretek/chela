@@ -102,7 +102,7 @@ and the observer's `socketClosed` report in `core/spec/pairing.json`. Guarded by
 `desktop/test/payload-freshness.test.js` (the host's half) and
 `desktop/scripts/test-held-gateway-view.js` (the frames).
 
-Held by: desktop: `desktop/test/connection.test.js` "a FAILED connection may present nothing, whatever is on screen", `desktop/test/payload-freshness.test.js` "what may be shown is the shared rule, not a decision taken at the call site"; iOS: `mobile/ChelaUITests/LoginGateConnectUITests.swift` `testTheControlUisOwnConnectionScreenIsNeverTheSurface`, `mobile/ChelaTests/LoginGateConnectParityTests.swift` `testAPaintOnThePagesOwnGateFailsTheCoverRatherThanLiftingIt`; Android: `android/app/src/androidTest/kotlin/com/azuretek/claw/android/LoginGateConnectTest.kt` `thePagesOwnConnectionScreenIsNeverTheSurface`, `android/app/src/test/kotlin/com/azuretek/claw/android/LoginGateConnectParityTest.kt` `aGateThatStaysUpFailsTheCoverRatherThanLiftingIt`.
+Held by: desktop: `desktop/test/connection.test.js` "a FAILED connection may present nothing, whatever is on screen", `desktop/test/payload-freshness.test.js` "what may be shown is the shared rule, not a decision taken at the call site"; iOS: `mobile/ChelaUITests/LoginGateConnectUITests.swift` `testTheControlUisOwnConnectionScreenIsNeverTheSurface`, `mobile/ChelaTests/LoginGateConnectParityTests.swift` `testAPaintOnThePagesOwnGateFailsTheCoverRatherThanLiftingIt`; Android: `android/app/src/androidTest/kotlin/<package>/LoginGateConnectTest.kt` `thePagesOwnConnectionScreenIsNeverTheSurface`, `android/app/src/test/kotlin/<package>/LoginGateConnectParityTest.kt` `aGateThatStaysUpFailsTheCoverRatherThanLiftingIt`.
 
 ## ★ The third rule: nothing takes focus unless by rule
 
