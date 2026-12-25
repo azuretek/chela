@@ -86,6 +86,9 @@ class MainActivity : Activity() {
 
         // Read from the bundled spec rather than declared here, so the product name has one owner.
         product = Naming.product(assets).ifEmpty { "Chela" }
+        // The reporter before anything else that can fail, so a crash from here on is caught
+        // as a report and what earlier runs queued is sent (core/spec/issue-report.json).
+        IssueReporter.start(this, intent, versionName(), product)
         // The same identity script the desktop and iOS install (core/spec/client-identity.json),
         // so a Control UI hosted here names this client first, the same way on every client.
         identityScript = ClientIdentity.installation(assets, product, Naming.client(assets).ifEmpty { "chela-android" }, versionName())
@@ -221,6 +224,8 @@ class MainActivity : Activity() {
         val verdict = bootHealth.assess(previous, version)
         bootHealth.brokenBuildBanner(verdict, canRollback = false)?.let { banner ->
             notices.set(NOTICE_BOOTSTRAP, banner.message, detail = banner.detail)
+            // The loop is reported with its count and the stage it died at, as on the iPhone.
+            IssueReporter.live?.report("bootFailure", mapOf("bootAttempts" to banner.attempts, "stage" to banner.stage))
             // Android installs nothing lower than what is installed, so there is no rollback to plan.
             val plan = bootHealth.rollbackPlan(version, verdict, lastKnownGood = null, canInstall = false)
             android.util.Log.w("ChelaBoot", "this build failed to start " + verdict.attempts + " times; rollback: " + (plan.skip ?: "planned"))

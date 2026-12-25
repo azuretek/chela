@@ -799,6 +799,29 @@
             "symbol": "IssueReporter"
           }
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/IssueReportParityTest.kt",
+          "test": "everyCaseIsTheReportTheDesktopBuilds",
+          "loads": [
+            "core/fixtures/issue-report.json",
+            "core/spec/issue-report.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/IssueReportParityTest.kt",
+          "test": "theReporterQueuesOnlyWhatTheAllowlistNames",
+          "loads": [
+            "core/spec/issue-report.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/IssueReport.kt",
+            "symbol": "IssueReporter"
+          }
+        }
       ]
     },
     "login-gate-connect": {
@@ -1559,12 +1582,6 @@
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
       "why": "Android hosts the gateway page, but does not read its colour scheme yet, so its own surfaces do not follow the page's theme."
-    },
-    {
-      "behaviour": "issue-report",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts the gateway page and Settings, but has no issue reporter."
     },
     {
       "behaviour": "naming",

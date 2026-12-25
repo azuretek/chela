@@ -469,6 +469,8 @@ class GatewaySession(
         }
 
         override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+            // The desktop's rendererGone: the page's process died under it.
+            IssueReporter.live?.report("rendererGone")
             renderGone = true
             fail("the page stopped")
             hooks.connectionFailed(Connection.Failure(null, "The page stopped responding. Try connecting again."))
