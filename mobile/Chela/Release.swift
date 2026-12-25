@@ -26,9 +26,11 @@ enum Release {
     }
 
     /// What this decodes, and what it does not: `children` is the required
-    /// package set the pipeline's own check reads, which no client has a use for.
+    /// package set the pipeline's own check reads, which no client has a use for,
+    /// and `androidManifest` describes the Android APK's manifest, which only the
+    /// release pipeline and the Android app read.
     static let decodedKeys: Set<String> = ["tagPrefix", "ota"]
-    static let ignoredKeys: Set<String> = ["children"]
+    static let ignoredKeys: Set<String> = ["children", "androidManifest"]
 
     private static let spec: Spec = loadSpec()
 
