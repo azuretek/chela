@@ -93,6 +93,7 @@ val androidSpecs = listOf(
     "device-identity.json", // the device keypair's seed and capture scripts, installed by GatewaySession
     "feed.json",       // the releases feed path and the release notes path, read by Releases.kt
     "gateway-identity.json", // what identifies an OpenClaw gateway, read by GatewayIdentity.kt before a load
+    "issue-report.json", // the issue report's allowlist, redaction rules, cap and queue bound, read by IssueReport.kt
     "login-gate-connect.json", // the login gate's watcher and its deadlines, read by LoginGateConnect.kt
     "naming.json",     // the product name, read at runtime by Naming.kt
     "notices.json",    // the notice tones and their rank, read by NoticeStore in Notices.kt

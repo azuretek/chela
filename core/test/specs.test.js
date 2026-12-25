@@ -98,6 +98,7 @@ const ANDROID_BUNDLED = {
   'wake.json': 'read at runtime for the wake and reconnect transition table this client reports its lifecycle and network events into',
   'device-identity.json': 'holds the seed and capture scripts that keep the page device keypair in the Keystore',
   'gateway-identity.json': 'read at runtime for what identifies an OpenClaw gateway before a web view is pointed at it',
+  'issue-report.json': 'read at runtime for the allowlist, the free-text fields, the redaction rules, the cap and the queue bound, so this client reports exactly what the desktop may',
   'login-gate-connect.json': 'holds the injected script that reports the Control UI login gate, and its deadlines',
   'native-control-auth.json': 'read at runtime for the global the token is handed over on and the operator scopes',
   'pairing.json': 'holds the pairing observer script, and its rules, cadence and copy',
