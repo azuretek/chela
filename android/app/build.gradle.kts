@@ -85,7 +85,9 @@ android {
 // assertion with nothing to hold.
 val androidSpecs = listOf(
     "client-identity.json", // the identity script, installed at document start by ClientIdentity.kt
+    "feed.json",       // the releases feed path and the release notes path, read by Releases.kt
     "naming.json",     // the product name, read at runtime by Naming.kt
+    "release.json",    // the Android release asset names and the tag prefix, read by Releases.kt
     "settings.json",   // the settings surface split, read by HostBridge for its command vocabulary
     "tokens.json",     // imported by ui/motion.js, so the page cannot paint without it
 )
