@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only. The instrumented tests serve a gateway from inside the test
+     process, over plain HTTP on the loopback address, so a debug build may reach
+     the loopback address without TLS. Every other host still needs https, and a
+     release build carries no exception at all (src/main/AndroidManifest.xml). -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

@@ -99,9 +99,46 @@ in `docs/RELEASE.md`.
 The application id is `com.azuretek.claw.android` and never changes, because
 Android ties an installed app's updates to it and to the signing certificate.
 
+## Signing in
+
+With a gateway configured, the screen is `GatewaySession`: the Control UI in a
+`WebView` under the shared loading cover (`core/ui/loading.html`), with the
+pairing screen over both while the device waits for approval. The order is the
+other clients':
+
+1. **The address is identified before a web view points at it.** `GatewayProbe`
+   asks for the document and the health marker, and `GatewayIdentity` reads the
+   answer by `core/spec/gateway-identity.json`. Anything that is not an OpenClaw
+   gateway lands on the cover's Try again, with nothing loaded.
+2. **The shared scripts go in at document start**, each one read from its spec
+   through `BundledSpec` and installed as the file holds it: the client identity,
+   the token on `window.__OPENCLAW_NATIVE_CONTROL_AUTH__` (`NativeControlAuth`, the
+   token read from the Keystore at connect time), the device identity's seed and
+   capture (`DeviceIdentity`, persisted in the Keystore), the pairing observer
+   (`Pairing`) and the login gate's watcher (`LoginGateConnect`). Those scripts post
+   to `window.webkit.messageHandlers`, which Android does not have, so
+   `GatewayTransport` defines exactly those handlers over one door restricted to the
+   gateway's origin, the way the desktop defines its transport.
+3. **The gateway's own address is loaded**, with no token on it. Only a debug run
+   seeded with a setup code carries `#bootstrapToken=` (`GatewayUrl`).
+4. **What the page reports decides the screen.** The cover comes down once the
+   page's session socket has opened and stayed open for the pairing settle window. A
+   pairing close raises the pairing screen with the exact approve command and runs
+   the reconnect cadence underneath it until an approval lands. The page's own login
+   gate is never the surface: it holds the cover and lands it on Try again.
+
+The Settings surface that edits the gateway and its token arrives with a later step
+of #208. Until then a DEBUG build takes them from its launch intent
+(`claw-gateway-url`, `claw-seed-token`, `claw-seed-bootstrap-token`), which is the
+seam the instrumented tests use; a release build ignores those extras.
+
+A Keystore key is removed with the app, so the persisted device identity survives the
+web view's storage being cleared and an in-place update, but not an uninstall, where
+the iPhone's Keychain item does survive.
+
 ## Updating in the app
 
-About is the app's first screen, and `AboutHost` answers the shared About page's
+With no gateway configured, About is the app's first screen, and `AboutHost` answers the shared About page's
 `window.clawDesktop` door. `ApkUpdater` (`ApkUpdate.kt`) reads the releases feed
 at launch in a release build and on Check for updates, offers a newer build in a
 dialog, and on Update downloads the release's manifest and APK, verifies them
@@ -134,6 +171,7 @@ host to be provisioned before it can be promised.
 |---|---|
 | `app/` | The app module: the activity and its web view host, the host bridge, the Keystore store and the spec loader. |
 | `app/src/test/` | JVM unit tests, including the parity suite against `core/fixtures/`. |
-| `app/src/androidTest/` | Instrumented tests, run in the emulator. |
+| `app/src/androidTest/` | Instrumented tests, run in the emulator: sign-in, pairing, the login gate and the device identity, against a gateway the test serves itself on the loopback address. |
+| `app/src/debug/` | The debug build's loopback cleartext exception, which those tests need and a release build does not carry. |
 | `scripts/boot-proof.sh` | The capture the pipeline runs: build, install, launch, screenshot. |
 | `gradlew`, `gradle/wrapper/` | The wrapper a builder needs, so no Gradle install is required. |

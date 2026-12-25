@@ -311,6 +311,25 @@
             "core/fixtures/device-identity.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/DeviceIdentityParityTest.kt",
+          "test": "seedInstallationReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/device-identity.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the Android Keystore for the iOS Keychain, and a wipe of the web view storage for the reinstall: a Keystore key is removed with the app, so the outcome proven is the page keypair outliving the web view storage, not an uninstall",
+          "file": "android/app/src/androidTest/kotlin/<package>/DeviceIdentityTest.kt",
+          "test": "thePagesKeypairOutlivesTheWebViewsOwnStorage",
+          "loads": [
+            "core/spec/device-identity.json"
+          ]
+        }
       ]
     },
     "feed": {
@@ -369,6 +388,16 @@
             "core/fixtures/gateway-identity.json"
           ]
         }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/GatewayIdentityParityTest.kt",
+          "test": "thePortReachesTheSameVerdictOnEveryFixture",
+          "loads": [
+            "core/fixtures/gateway-identity.json"
+          ]
+        }
       ]
     },
     "gateway-url": {
@@ -389,6 +418,16 @@
           "kind": "equal",
           "file": "mobile/ChelaTests/GatewayURLParityTests.swift",
           "test": "testWithTokenHandoffReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/gateway-url.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/GatewayUrlParityTest.kt",
+          "test": "withTokenHandoffReproducesEveryFixture",
           "loads": [
             "core/fixtures/gateway-url.json"
           ]
@@ -430,6 +469,25 @@
           "kind": "equal",
           "file": "mobile/ChelaTests/LoginGateConnectParityTests.swift",
           "test": "testTheScriptIsReadAndPostsOnThePairingChannel",
+          "loads": [
+            "core/spec/login-gate-connect.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/LoginGateConnectParityTest.kt",
+          "test": "theScriptIsReadAndPostsOnThePairingChannel",
+          "loads": [
+            "core/spec/login-gate-connect.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a gateway served from inside the instrumented test, whose page draws the upstream login gate from the spec selectors, for the login-gate proxy in front of a real gateway that LoginGateConnectUITests.swift needs",
+          "file": "android/app/src/androidTest/kotlin/<package>/LoginGateConnectTest.kt",
+          "test": "thePagesOwnConnectionScreenIsNeverTheSurface",
           "loads": [
             "core/spec/login-gate-connect.json"
           ]
@@ -480,6 +538,25 @@
           "test": "testInstallationReproducesEveryFixture",
           "loads": [
             "core/fixtures/native-control-auth.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/NativeControlAuthParityTest.kt",
+          "test": "installationReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/native-control-auth.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the token read from the Android Keystore (SecureStore) for the iOS Keychain, and a page served from inside the instrumented test that reports the global it booted with",
+          "file": "android/app/src/androidTest/kotlin/<package>/GatewaySignInTest.kt",
+          "test": "theStoredTokenReachesThePageOnTheNativeGlobalAndNeverTheAddress",
+          "loads": [
+            "core/spec/native-control-auth.json"
           ]
         }
       ]
@@ -552,6 +629,33 @@
           "test": "testNextPhaseReproducesEveryFixture",
           "loads": [
             "core/fixtures/pairing.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PairingParityTest.kt",
+          "test": "nextPhaseReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/pairing.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PairingParityTest.kt",
+          "test": "theObserverScriptIsTheRepositorysOneCopy",
+          "loads": [
+            "core/spec/pairing.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a gateway served from inside the instrumented test, which refuses the page socket with the pairing close and later accepts it, for an operator approving the device on a real gateway",
+          "file": "android/app/src/androidTest/kotlin/<package>/GatewaySignInTest.kt",
+          "test": "aDeviceWaitingForApprovalShowsTheCommandAndClearsOnItsOwn",
+          "loads": [
+            "core/spec/pairing.json"
           ]
         }
       ]
@@ -901,85 +1005,61 @@
       "behaviour": "app-frame-inset",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page to publish a frame to."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page to publish a frame to."
     },
     {
       "behaviour": "app-icons",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no themed icon switching."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no themed icon switching."
     },
     {
       "behaviour": "app-settings-affordance",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page to inject the Settings control into."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page to inject the Settings control into."
     },
     {
       "behaviour": "appearance",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page whose colour scheme it follows."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page whose colour scheme it follows."
     },
     {
       "behaviour": "banner",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no notice banner."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no notice banner."
     },
     {
       "behaviour": "bootstrap-health",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no crash-loop rollback, although it now installs its own updates (#207), so it needs the same rule."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no crash-loop rollback, although it now installs its own updates (#207), so it needs the same rule."
     },
     {
       "behaviour": "config-model",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no stored gateway list."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it keeps one gateway address rather than the stored gateway list."
     },
     {
       "behaviour": "connection",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no connection to show a phase for."
-    },
-    {
-      "behaviour": "device-identity",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page whose device identity must survive a reinstall; the Keystore will stand in for the Keychain."
-    },
-    {
-      "behaviour": "gateway-identity",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway probe."
-    },
-    {
-      "behaviour": "gateway-url",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway address to hand a token over on."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no connection row to show a phase on, and no test reads the phase fixture."
     },
     {
       "behaviour": "issue-report",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no issue reporter."
-    },
-    {
-      "behaviour": "login-gate-connect",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no login gate to cover."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no issue reporter."
     },
     {
       "behaviour": "naming",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no Naming.kt proof: Naming.kt reads the spec at runtime and no test asserts it.",
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no Naming.kt proof: Naming.kt reads the spec at runtime and no test asserts it.",
       "partial": [
         {
           "file": "android/app/src/test/kotlin/<package>/ReleasesParityTest.kt",
@@ -988,94 +1068,82 @@
       ]
     },
     {
-      "behaviour": "native-control-auth",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no credential to hand the Control UI; the token will live in the Keystore."
-    },
-    {
       "behaviour": "notices",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no notice store."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no notice store."
     },
     {
       "behaviour": "outbox-reconcile",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page to reconcile a queued message on."
-    },
-    {
-      "behaviour": "pairing",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no pairing screen."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page to reconcile a queued message on."
     },
     {
       "behaviour": "progress",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no loading bar."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no loading bar."
     },
     {
       "behaviour": "prompt-metadata",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no prompts to carry a client-context block."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no prompts to carry a client-context block."
     },
     {
       "behaviour": "push-notice",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no push path; FCM will stand in for APNs (#205)."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no push path; FCM will stand in for APNs (#205)."
     },
     {
       "behaviour": "quips",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no loading page to rotate lines on."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no loading page to rotate lines on."
     },
     {
       "behaviour": "reconnect-resume-shim",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no gateway page whose chat.send needs the shim."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no gateway page whose chat.send needs the shim."
     },
     {
       "behaviour": "render-ready",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no loading cover to hold until a paint."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no loading cover to hold until a paint."
     },
     {
       "behaviour": "settings",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no Settings host: HostBridge reads the command vocabulary and no test asserts it against the spec."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no Settings host: HostBridge reads the command vocabulary and no test asserts it against the spec."
     },
     {
       "behaviour": "tokens",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no test that its shared pages read the token spec they ship."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no test that its shared pages read the token spec they ship."
     },
     {
       "behaviour": "updates",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no test of the update policy fixture, although its in-place update shipped in #207."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no test of the update policy fixture, although its in-place update shipped in #207."
     },
     {
       "behaviour": "upstream-reference",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no About test that reads the live gateway instead of a pin."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no About test that reads the live gateway instead of a pin."
     },
     {
       "behaviour": "wake",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android opens only its bundled About page (MainActivity starts at ui/about.html), so it has no reconnect on resume."
+      "why": "Android signs in to a gateway (GatewaySession) but does not host its page in full yet, so it has no reconnect on resume."
     },
     {
       "behaviour": "bootstrap-health",
@@ -1114,42 +1182,35 @@
       "rule": "★ The rule: a view change never shows a view the reader did not ask for",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
-    },
-    {
-      "doc": "core/ui/CONVENTIONS.md",
-      "rule": "★ The second rule: a disconnected or failing client never presents a gateway view",
-      "platform": "android",
-      "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The third rule: nothing takes focus unless by rule",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The sixth rule: colour is not ours to choose",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The seventh rule: the colour flows into the strips, from ONE source",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ The eighth rule: a transient state is held long enough to read",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
@@ -1163,7 +1224,7 @@
       "rule": "★ The ninth rule: no surface scrolls sideways",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
@@ -1177,14 +1238,14 @@
       "rule": "★ The tenth rule: a fixed pixel box never clips scaled text",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     },
     {
       "doc": "core/ui/CONVENTIONS.md",
       "rule": "★ What counts as a transition",
       "platform": "android",
       "issue": "https://github.com/azuretek/chela/issues/208",
-      "why": "Android hosts no shared surface but its bundled About page yet, so nothing proves this rule there."
+      "why": "Android hosts About and the loading cover but no other shared surface yet, so nothing proves this rule there."
     }
   ]
 }

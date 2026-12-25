@@ -83,6 +83,11 @@ const ANDROID_BUNDLED = {
   'feed.json': 'read at runtime for the releases feed path and the release notes path the update check reads',
   'release.json': 'read at runtime for the Android release asset names and the tag prefix the update downloads from',
   'settings.json': 'read at runtime for the command vocabulary this client answers',
+  'device-identity.json': 'holds the seed and capture scripts that keep the page device keypair in the Keystore',
+  'gateway-identity.json': 'read at runtime for what identifies an OpenClaw gateway before a web view is pointed at it',
+  'login-gate-connect.json': 'holds the injected script that reports the Control UI login gate, and its deadlines',
+  'native-control-auth.json': 'read at runtime for the global the token is handed over on and the operator scopes',
+  'pairing.json': 'holds the pairing observer script, and its rules, cadence and copy',
   'tokens.json': 'imported by core/ui/motion.js, so the shared pages cannot paint without it',
 };
 

@@ -28,10 +28,10 @@ import androidx.webkit.WebViewFeature
  * else. Every screen and rule is in core/, which the build copies into the APK's
  * assets, so the shipped page IS the repository's page.
  *
- * The entry page here is the app's own About surface. It is a real Chela screen
- * that paints without host data, which is what makes it the right thing to boot
- * for a shell whose gateway flow has not landed yet. The gateway entry replaces
- * it when the Control UI host does.
+ * With a gateway configured the screen is [GatewaySession]: the Control UI under
+ * the shared loading cover, signed in with the token from the Keystore, with the
+ * pairing screen over both while the device waits for approval. With none, it is
+ * the app's own About surface, a real Chela screen that paints without host data.
  */
 class MainActivity : Activity() {
 
@@ -48,6 +48,10 @@ class MainActivity : Activity() {
     private var identityScript: String = ""
     private lateinit var about: AboutHost
     private var updater: ApkUpdater? = null
+
+    /** The gateway sign-in, when a gateway is configured; null on the About screen. */
+    var session: GatewaySession? = null
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,11 +73,26 @@ class MainActivity : Activity() {
         // The About page's host, and the updater that reports to it. About is the first
         // screen, so its status line is where an update's progress is read.
         about = AboutHost(this, versionName()) {
-            webView.post { webView.evaluateJavascript("window.__chelaAboutChanged && window.__chelaAboutChanged()", null) }
+            if (::webView.isInitialized) {
+                webView.post { webView.evaluateJavascript("window.__chelaAboutChanged && window.__chelaAboutChanged()", null) }
+            }
         }
         updater = ApkUpdater(this, versionName(), about::report).also {
             ApkUpdater.live = it
             about.updater = it
+        }
+
+        // A configured gateway is the screen. The release check below still runs, so a
+        // signed-in phone is offered an update the way the About screen is.
+        val gateway = GatewayConfig(this).also { it.seedFromLaunch(intent) }
+        val address = gateway.url()
+        if (address != null) {
+            session = GatewaySession(this, address, gateway, identityScript).also {
+                setContentView(it.root)
+                it.connect()
+            }
+            if (!BuildConfig.DEBUG) updater?.check(asked = false)
+            return
         }
 
         webView = WebView(this).apply {
@@ -140,7 +159,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (ApkUpdater.live === updater) ApkUpdater.live = null
-        webView.destroy()
+        session?.close()
+        if (::webView.isInitialized) webView.destroy()
         super.onDestroy()
     }
 
