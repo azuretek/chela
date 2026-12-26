@@ -29,7 +29,8 @@
     "./outbox-reconcile.js": "./outbox-reconcile.js",
     "./wake.js": "./wake.js",
     "./render-ready.js": "./render-ready.js",
-    "./login-gate-connect.js": "./login-gate-connect.js"
+    "./login-gate-connect.js": "./login-gate-connect.js",
+    "./withdrawals.js": "./withdrawals.js"
   },
   "scripts": {
     "test": "node --test test/*.test.js",

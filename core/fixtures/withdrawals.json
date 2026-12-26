@@ -1,0 +1,268 @@
+{
+  "_comment": "Catching up on withdrawn notifications (core/spec/attention.json, withdrawals). The Gateway answers attention.withdrawals.since with { withdrawals: [{ thread, tags, at }], cursor, complete }, and the page's script posts each answer to the shell as { type: 'page', asked, payload } or { type: 'error', asked, code, message }. matching: a delivered notification goes when its thread is a withdrawn thread or its tag is one of a withdrawal's tags, and an empty thread or tag matches nothing (a desktop notification has a tag and no thread). replies: what one answer does, read the same way on every platform: the withdrawals it carries, the cursor stored, the cursor asked next (only while complete is false, the cursor moved and the round is inside maxRounds), and whether the origin is asked no more (any error but a retry code). sessions: a whole catch-up through each platform's controller, from the stored cursor to what is left on screen and what the next foreground asks. statements: the call each shell evaluates in the page. Read by core/test/withdrawals.test.js, desktop/test/withdrawals.test.js, ChelaTests/WithdrawalsParityTests.swift and the Android WithdrawalsParityTest.",
+  "maxRounds": 20,
+  "matching": [
+    {
+      "name": "a withdrawn thread removes every notification in it and no other",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-agent-finished-run-1" },
+        { "id": "n2", "thread": "agent:main:dashboard:session-b", "tag": "openclaw-agent-finished-run-2" },
+        { "id": "n3", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-3" }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1767000000000 }
+      ],
+      "remaining": ["n2"]
+    },
+    {
+      "name": "a withdrawn tag removes its notification whatever thread it is in",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-approval-appr-1" },
+        { "id": "n2", "thread": "agent:main:dashboard:session-b", "tag": "openclaw-approval-appr-2" }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-c", "tags": ["openclaw-approval-appr-2"], "at": 1767000000000 }
+      ],
+      "remaining": ["n1"]
+    },
+    {
+      "name": "several withdrawals in one page each remove their own",
+      "delivered": [
+        { "id": "n1", "thread": "human-mentioned", "tag": "openclaw-mention-m-1" },
+        { "id": "n2", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" },
+        { "id": "n3", "thread": "agent:main:dashboard:session-b", "tag": "openclaw-question-q-2" }
+      ],
+      "withdrawals": [
+        { "thread": "human-mentioned", "tags": [], "at": 1767000000000 },
+        { "thread": "agent:main:dashboard:session-z", "tags": ["openclaw-question-q-2"], "at": 1767000000001 }
+      ],
+      "remaining": ["n2"]
+    },
+    {
+      "name": "a desktop notification has a tag and no thread, and is matched by its tag alone",
+      "delivered": [
+        { "id": "n1", "thread": null, "tag": "openclaw-approval-appr-1" },
+        { "id": "n2", "thread": null, "tag": "openclaw-approval-appr-2" }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-a", "tags": ["openclaw-approval-appr-1"], "at": 1767000000000 }
+      ],
+      "remaining": ["n2"]
+    },
+    {
+      "name": "an empty thread or tag matches nothing",
+      "delivered": [
+        { "id": "n1", "thread": "", "tag": "" },
+        { "id": "n2", "thread": "agent:main:dashboard:session-a", "tag": null }
+      ],
+      "withdrawals": [
+        { "thread": "", "tags": [""], "at": 1767000000000 }
+      ],
+      "remaining": ["n1", "n2"]
+    },
+    {
+      "name": "nothing withdrawn removes nothing",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" }
+      ],
+      "withdrawals": [],
+      "remaining": ["n1"]
+    }
+  ],
+  "replies": [
+    {
+      "name": "a complete page stores its cursor and asks no more",
+      "round": 0,
+      "reply": { "type": "page", "asked": "", "payload": { "withdrawals": [{ "thread": "t-a", "tags": ["g-1"], "at": 1 }], "cursor": "c1", "complete": true } },
+      "kind": "page",
+      "withdrawals": [{ "thread": "t-a", "tags": ["g-1"] }],
+      "store": "c1",
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "an incomplete page stores its cursor and asks again from it",
+      "round": 0,
+      "reply": { "type": "page", "asked": "c1", "payload": { "withdrawals": [], "cursor": "c2", "complete": false } },
+      "kind": "page",
+      "withdrawals": [],
+      "store": "c2",
+      "again": "c2",
+      "stop": false
+    },
+    {
+      "name": "an incomplete page whose cursor did not move is not asked again",
+      "round": 0,
+      "reply": { "type": "page", "asked": "c2", "payload": { "withdrawals": [], "cursor": "c2", "complete": false } },
+      "kind": "page",
+      "withdrawals": [],
+      "store": "c2",
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "the last round a catch-up may take asks no more",
+      "round": 19,
+      "reply": { "type": "page", "asked": "c19", "payload": { "withdrawals": [], "cursor": "c20", "complete": false } },
+      "kind": "page",
+      "withdrawals": [],
+      "store": "c20",
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "a malformed withdrawal is skipped, its tags narrowed, and the rest kept",
+      "round": 0,
+      "reply": { "type": "page", "asked": "", "payload": { "withdrawals": [{ "thread": "t-a", "tags": ["g-1", 7, ""], "at": 1 }, { "thread": 5, "tags": ["g-2"] }, null, { "thread": "t-b", "tags": "g-3" }, { "thread": "", "tags": [] }], "cursor": "c1", "complete": true } },
+      "kind": "page",
+      "withdrawals": [{ "thread": "t-a", "tags": ["g-1"] }, { "thread": "t-b", "tags": [] }],
+      "store": "c1",
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "a page with no cursor is refused and stores nothing",
+      "round": 0,
+      "reply": { "type": "page", "asked": "", "payload": { "withdrawals": [], "complete": true } },
+      "kind": null,
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "a page whose withdrawals are not a list is refused",
+      "round": 0,
+      "reply": { "type": "page", "asked": "", "payload": { "withdrawals": { "thread": "t-a" }, "cursor": "c1", "complete": true } },
+      "kind": null,
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "a page with no completeness is refused",
+      "round": 0,
+      "reply": { "type": "page", "asked": "", "payload": { "withdrawals": [], "cursor": "c1" } },
+      "kind": null,
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "an older Gateway that does not know the method is asked no more",
+      "round": 0,
+      "reply": { "type": "error", "asked": "", "code": "INVALID_REQUEST", "message": "unknown method: attention.withdrawals.since" },
+      "kind": "error",
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": true
+    },
+    {
+      "name": "a Gateway that refuses the method for a scope is asked no more",
+      "round": 0,
+      "reply": { "type": "error", "asked": "c1", "code": "INVALID_REQUEST", "message": "missing scope: operator.admin" },
+      "kind": "error",
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": true
+    },
+    {
+      "name": "a Gateway still starting is asked again on the next trigger, not now",
+      "round": 0,
+      "reply": { "type": "error", "asked": "c1", "code": "UNAVAILABLE", "message": "attention.withdrawals.since unavailable during gateway startup" },
+      "kind": "error",
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "a reply that never came is asked again on the next trigger, not now",
+      "round": 0,
+      "reply": { "type": "error", "asked": "c1", "code": "TIMEOUT", "message": null },
+      "kind": "error",
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "a message of no known type does nothing",
+      "round": 0,
+      "reply": { "type": "presence", "visible": true },
+      "kind": null,
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": false
+    }
+  ],
+  "sessions": [
+    {
+      "name": "a catch-up pages through until complete, removing as it goes, and the next starts from the stored cursor",
+      "stored": "c0",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" },
+        { "id": "n2", "thread": "agent:main:dashboard:session-b", "tag": "openclaw-approval-appr-2" },
+        { "id": "n3", "thread": "agent:main:dashboard:session-c", "tag": "openclaw-agent-finished-run-3" }
+      ],
+      "replies": [
+        { "type": "page", "asked": "c0", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1 }], "cursor": "c1", "complete": false } },
+        { "type": "page", "asked": "c1", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-x", "tags": ["openclaw-approval-appr-2"], "at": 2 }], "cursor": "c2", "complete": true } }
+      ],
+      "asks": ["c0", "c1"],
+      "storedAfter": "c2",
+      "remaining": ["n3"],
+      "next": ["c2"]
+    },
+    {
+      "name": "a first catch-up asks from the start of what is retained",
+      "stored": null,
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" }
+      ],
+      "replies": [
+        { "type": "page", "asked": "", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": ["openclaw-question-q-1"], "at": 1 }], "cursor": "c1", "complete": true } }
+      ],
+      "asks": [""],
+      "storedAfter": "c1",
+      "remaining": [],
+      "next": ["c1"]
+    },
+    {
+      "name": "an older Gateway is asked once, and not again on the next foreground",
+      "stored": "c0",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" }
+      ],
+      "replies": [
+        { "type": "error", "asked": "c0", "code": "INVALID_REQUEST", "message": "unknown method: attention.withdrawals.since" }
+      ],
+      "asks": ["c0"],
+      "storedAfter": "c0",
+      "remaining": ["n1"],
+      "next": []
+    },
+    {
+      "name": "a Gateway still starting is asked again on the next foreground from the same cursor",
+      "stored": "c0",
+      "delivered": [],
+      "replies": [
+        { "type": "error", "asked": "c0", "code": "UNAVAILABLE", "message": "attention.withdrawals.since unavailable during gateway startup" }
+      ],
+      "asks": ["c0"],
+      "storedAfter": "c0",
+      "remaining": [],
+      "next": ["c0"]
+    }
+  ],
+  "statements": [
+    { "cursor": "", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"\")" },
+    { "cursor": "c-17:abc", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"c-17:abc\")" },
+    { "cursor": "a\"b\\c", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"a\\\"b\\\\c\")" }
+  ]
+}

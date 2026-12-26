@@ -115,6 +115,7 @@ class GatewaySession(
     val outbox = OutboxReconcile.bundled(assets)
     val affordance = AppSettingsAffordance.bundled(assets, product)
     val attention = Attention.Spec.bundled(assets)
+    val withdrawals = Withdrawals.Spec.bundled(assets)
     private val renderReady = RenderReady.bundled(assets)
     private val gatewayRead = ClientIdentity.gatewayRead(assets)
     val promptMetadata = PromptMetadata.bundled(assets)
@@ -129,6 +130,19 @@ class GatewaySession(
     private val origin: String? = originOf(gatewayUrl)
 
     val gatewayView: WebView = WebView(activity)
+
+    /**
+     * What the Gateway withdrew while a push to cancel it was dropped (core/spec/attention.json,
+     * withdrawals): asked through the page on resume and when a push arrives, the answer
+     * cancels those notifications here ([Withdrawals]).
+     */
+    private val catchUp = CatchUp(
+        withdrawals,
+        PrefsCursorStore(activity),
+        delivered = { Notifier.withdrawable(activity) },
+        remove = { Notifier.withdraw(activity, it) },
+        ask = { at, cursor -> if (!closed && !renderGone && at == origin) gatewayView.evaluateJavascript(withdrawals.statement(cursor), null) },
+    )
     private val push = PushBridge(activity, SecureStore(activity), PushStatus.origin(gatewayUrl), attention.acceptsClear) { if (closed) null else gatewayView }
     val cover = LoadingCover(activity, gateway.label, gatewayUrl) { connect() }
     val pairingScreen = PairingScreen(activity, pairing)
@@ -195,6 +209,7 @@ class GatewaySession(
         gatewayView.webViewClient = Client()
         installDoor()
         installScripts()
+        WithdrawalsTrigger.hold(this)
     }
 
     /** Start, or start again from Try again: probe the address, then load it. */
@@ -229,6 +244,7 @@ class GatewaySession(
 
     fun close() {
         closed = true
+        WithdrawalsTrigger.release(this)
         state.stop()
         paint.hold()
         cancelSettle()
@@ -346,6 +362,15 @@ class GatewaySession(
         gatewayView.evaluateJavascript(ShellVisibility.script(visible), null)
     }
 
+    /**
+     * Ask the page what the Gateway withdrew since the stored cursor ([CatchUp]). The
+     * script waits for the page's socket to connect, so this is safe before it has.
+     */
+    fun catchUpWithdrawals() {
+        if (closed || renderGone) return
+        catchUp.begin(origin)
+    }
+
     /** A tapped notification's item: the page takes the path and opens it. */
     fun openAttention(path: String?) {
         PushBridge.open(path, if (closed) null else gatewayView)
@@ -430,6 +455,7 @@ class GatewaySession(
             StripColour.MESSAGE_NAME -> StripColour.parse(message.opt("body"))?.let { hooks.pageBackground(it) }
             PushBridge.MESSAGE_NAME -> message.optJSONObject("body")?.let { push.receive(it) }
             attention.messageName -> Notifier.clear(activity, Attention.Report.from(message.optJSONObject("body")))
+            withdrawals.messageName -> catchUp.receive(origin, message.optJSONObject("body"))
             RenderReady.MESSAGE_NAME -> {
                 val body = message.optJSONObject("body") ?: return
                 paint.painted(body.optInt("generation", -1), body.optString("how", "rendered"))
@@ -493,7 +519,7 @@ class GatewaySession(
 
     /** The scripts every load carries, in the order they must run, the transport first. */
     private fun persistent(): List<String> = listOfNotNull(
-        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, RenderReady.MESSAGE_NAME, StripColour.MESSAGE_NAME, AppSettingsAffordance.MESSAGE_NAME)),
+        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, withdrawals.messageName, RenderReady.MESSAGE_NAME, StripColour.MESSAGE_NAME, AppSettingsAffordance.MESSAGE_NAME)),
         frameInset.installation(0.0, 0.0),
         identityScript.ifEmpty { null },
         device.captureScript,
@@ -504,6 +530,7 @@ class GatewaySession(
         affordance.installation(),
         PushBridge.script,
         attention.observerScript,
+        withdrawals.script,
         StripColour.script,
     )
 
@@ -574,6 +601,8 @@ class GatewaySession(
                 paint.loaded()
                 connection.connected(gateway.id)
                 hooks.connectionRecovered()
+                // A fresh document: catch up once its socket connects (the script waits for it).
+                catchUpWithdrawals()
                 if (frame != 0.0 to 0.0) view?.evaluateJavascript(frameInset.setStatement(frame.first, frame.second), null)
             }
         }

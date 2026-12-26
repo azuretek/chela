@@ -166,7 +166,26 @@ export function createAttention({ Notification, platform, iconPath, focus, send,
     return true;
   }
 
-  return { show, close, size: () => live.size };
+  /** What is on screen, as the withdrawal rule reads it: a desktop notification has a tag and no thread. */
+  function delivered() {
+    return [...live].map(([id, entry]) => ({ id, thread: null, tag: entry.tag || null }));
+  }
+
+  /**
+   * Closes the notifications the Gateway withdrew (src/withdrawals.js), and tells the
+   * page each one closed, as the OS closing it would. Returns the ids it closed.
+   */
+  function withdraw(ids) {
+    const closed = [];
+    for (const id of ids) {
+      if (!close(id)) continue;
+      send({ id, type: 'close' });
+      closed.push(id);
+    }
+    return closed;
+  }
+
+  return { show, close, delivered, withdraw, size: () => live.size };
 }
 
 /**

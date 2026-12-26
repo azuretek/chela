@@ -224,6 +224,28 @@ if (!isLocalPage) {
     attentionReport = { ok: false, error: (err && err.message) || String(err) };
   }
   try { ipcRenderer.send('attention:injected', attentionReport); } catch { /* nothing left to report it to */ }
+
+  /* The withdrawals catch-up (src/withdrawals.js, core/spec/attention.json): the
+     shared script asks the Gateway, on the page's own socket, what it withdrew since
+     the cursor main hands it, and posts each answer here. The global it posts to is
+     the whole of what is exposed, one direction and no reply, and main reads the
+     answer only from the live gateway page. At document start, because the script
+     wraps WebSocket.prototype.send before the page opens its socket. */
+  let catchUpReport = { ok: false, error: 'no script from main' };
+  try {
+    const injection = ipcRenderer.sendSync('withdrawals:script') || {};
+    if (!injection.script || !injection.handler) throw new Error('no script from main');
+    contextBridge.exposeInMainWorld(String(injection.handler), {
+      postMessage: (body) => {
+        try { ipcRenderer.send('withdrawals:report', JSON.stringify(body)); } catch { /* an answer that cannot be sent is asked again on the next trigger */ }
+      },
+    });
+    webFrame.executeJavaScript(injection.script);
+    catchUpReport = { ok: true, error: '' };
+  } catch (err) {
+    catchUpReport = { ok: false, error: (err && err.message) || String(err) };
+  }
+  try { ipcRenderer.send('withdrawals:injected', catchUpReport); } catch { /* nothing left to report it to */ }
 }
 
 if (isLocalPage) {

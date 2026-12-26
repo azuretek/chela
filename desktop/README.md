@@ -227,6 +227,13 @@ How it is wired, so the next change does not have to rediscover it:
   its NSIS installer stamps that id on the shortcut it creates.
   `test/attention-identity.test.js` asserts all three. A build run from source has
   no shortcut, so its toasts are attributed to Electron.
+- **Withdrawn elsewhere, closed here.** A notification the gateway withdrew while
+  the window was away (read or answered on another device) is closed on focus, on
+  show and when the page raises a new one: main asks the page to call
+  `attention.withdrawals.since` with the cursor stored for the gateway's origin in
+  `userData/withdrawals.json`, and closes the notifications whose tag was withdrawn.
+  [src/withdrawals.js](src/withdrawals.js) owns it, over the shared rule in
+  `core/withdrawals.js`.
 - **Proof**: `scripts/test-attention-notify.mjs` runs the app against a stand-in
   notification server on a session bus it owns and reads what the OS was sent.
 

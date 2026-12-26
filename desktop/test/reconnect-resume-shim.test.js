@@ -23,6 +23,7 @@ import { fileURLToPath } from 'node:url';
 
 import * as pairing from '../src/pairing.js';
 import * as attention from '../src/attention.js';
+import * as withdrawals from '../src/withdrawals.js';
 import { storageDiagnosticScript } from '../src/storage-diagnostics.js';
 import * as promptMetadata from '../../core/prompt-metadata.js';
 import * as outboxReconcile from '../../core/outbox-reconcile.js';
@@ -53,6 +54,7 @@ function servedScripts() {
     'outbox:reconcile-script': [outboxReconcile.reconcileScript()],
     'prompt-metadata:script': [promptMetadata.clientScript({ enabled: true, block: 'Desktop context' })],
     'attention:script': [attention.shimScript()],
+    'withdrawals:script': [withdrawals.injection().script],
   };
 }
 
