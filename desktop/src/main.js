@@ -48,6 +48,7 @@ import { createWake } from './wake.js';
 import { MIN_VISIBLE_MS, remainingVisibleMs } from '../../core/ui/motion.js';
 import * as appIcons from '../../core/app-icons.js';
 import * as attention from './attention.js';
+import * as withdrawals from './withdrawals.js';
 import { RENDERED_PROBE, createCoverGate } from '../../core/render-ready.js';
 import { CONNECT_DEADLINE_MS, createLoginGateCover } from '../../core/login-gate-connect.js';
 import * as bannerFacts from '../../core/banner.js';
@@ -1107,6 +1108,20 @@ ipcMain.on('attention:script', (event) => {
   event.returnValue = { script: attention.shimScript(), capabilities: [...attention.CAPABILITIES] };
 });
 
+/**
+ * The withdrawals catch-up (src/withdrawals.js): the shared script the preload
+ * installs at document start, synchronously for the shim's reason, and the global it
+ * exposes for the script to post to.
+ */
+ipcMain.on(withdrawals.SCRIPT_CHANNEL, (event) => {
+  event.returnValue = withdrawals.injection();
+});
+
+ipcMain.on(withdrawals.INJECTED_CHANNEL, (_event, report) => {
+  if (report && report.ok) return;
+  console.warn(`[chela-desktop] the withdrawals catch-up did not install (${(report && report.error) || 'no reason given'}); a notification withdrawn elsewhere stays until it is closed`);
+});
+
 /** The preload's word that the shim ran, logged either way for the observer's reason. */
 ipcMain.on('attention:injected', (_event, report) => {
   if (report && report.ok) {
@@ -1745,6 +1760,8 @@ function createGatewayView({ attempt = false } = {}) {
       // because a finished load is not a page on screen; see coverGate.
       clearNotice('connection');
       coverGate.loaded(wc);
+      // A fresh document: catch up once its socket connects (the script waits for it).
+      catchUpWithdrawals();
     }
     maybeAutofill(wc);
   });
@@ -1862,6 +1879,9 @@ function createMainWindow() {
   mainWindow.on('resize', () => { layoutViews(); schedulePersist(); });
   mainWindow.on('move', schedulePersist);
   mainWindow.on('focus', resumeLostRenderer);
+  // Back in front: close what the Gateway withdrew while the window was away.
+  mainWindow.on('focus', catchUpWithdrawals);
+  mainWindow.on('show', catchUpWithdrawals);
   mainWindow.on('maximize', () => { layoutViews(); schedulePersist(); syncStripMaximized(true); });
   mainWindow.on('unmaximize', () => { layoutViews(); schedulePersist(); syncStripMaximized(false); });
   mainWindow.on('enter-full-screen', layoutViews);
@@ -1988,6 +2008,34 @@ function attentionCenter() {
     });
   }
   return attentionNotifications;
+}
+
+/**
+ * The withdrawals catch-up (src/withdrawals.js): the cursor per gateway origin in
+ * userData, this app's notifications, and the gateway page to ask through.
+ */
+let withdrawalsCatchUp = null;
+function catchUp() {
+  if (!withdrawalsCatchUp) {
+    withdrawalsCatchUp = withdrawals.createDesktopCatchUp({
+      store: withdrawals.createCursorStore({ file: path.join(app.getPath('userData'), 'withdrawals.json') }),
+      center: attentionCenter(),
+      execute: (origin, statement) => {
+        const wc = page();
+        if (!wc || originOf(wc.getURL()) !== origin) return;
+        wc.executeJavaScript(statement).catch(() => { /* a page mid-navigation asks again on the next trigger */ });
+      },
+    });
+  }
+  return withdrawalsCatchUp;
+}
+
+/** Asks the live gateway page what was withdrawn since the stored cursor; the script waits for its socket. */
+function catchUpWithdrawals() {
+  const wc = page();
+  const origin = activeOrigin();
+  if (!wc || !origin || originOf(wc.getURL()) !== origin) return;
+  catchUp().begin(origin);
 }
 
 function toggleMainWindow() {
@@ -5598,6 +5646,13 @@ function registerIpc() {
   // bring the window forward. See src/attention.js and the bridge in preload.cjs.
   ipcMain.on('attention:show', (event, request) => {
     if (fromGatewayPage(event)) attentionCenter().show(request);
+    // An alert arriving is a trigger too: whatever was withdrawn meanwhile goes now.
+    if (fromGatewayPage(event)) catchUpWithdrawals();
+  });
+  ipcMain.on(withdrawals.REPORT_CHANNEL, (event, json) => {
+    if (!fromGatewayPage(event)) return;
+    const body = withdrawals.readReport(json);
+    if (body) catchUp().receive(activeOrigin(), body);
   });
   ipcMain.on('attention:close', (event, id) => {
     if (fromGatewayPage(event)) attentionCenter().close(String(id));

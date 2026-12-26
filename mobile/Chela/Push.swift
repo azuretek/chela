@@ -214,6 +214,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ application: UIApplication,
         didReceiveRemoteNotification userInfo: [AnyHashable: Any]
     ) async -> UIBackgroundFetchResult {
+        // Any push is a trigger to catch up on what was withdrawn (`Withdrawals`), in
+        // case the clear that would have removed a notification here was dropped.
+        WithdrawalsBridge.shared.begin()
         guard let sealed = userInfo["sealed"] as? String,
               let key = PushKey.read(service: Push.keyService),
               let thread = SealedClear.thread(sealed, key: key)
@@ -229,7 +232,11 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        let active = await MainActor.run { UIApplication.shared.applicationState == .active }
+        let active = await MainActor.run {
+            // An alert arriving is a trigger too (`Withdrawals`).
+            WithdrawalsBridge.shared.begin()
+            return UIApplication.shared.applicationState == .active
+        }
         return Attention.showsSystemNotification(appInFront: active) ? [.banner, .list, .sound] : []
     }
 

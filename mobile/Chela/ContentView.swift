@@ -507,6 +507,8 @@ struct ContentView: View {
             case .active:
                 wake.report("scenePhase:active")
                 gatewayPage.reportVisibility(true)
+                // Back in front: remove what the Gateway withdrew while a push to do it was dropped.
+                WithdrawalsBridge.shared.begin()
             default: break
             }
         }

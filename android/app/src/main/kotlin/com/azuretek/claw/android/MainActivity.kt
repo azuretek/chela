@@ -485,6 +485,8 @@ class MainActivity : Activity() {
         updater?.resumed()
         // Back from Android's notification settings: the push row says what changed.
         settings?.host?.emit("state")
+        // Back in front: cancel what the Gateway withdrew while a push to do it was dropped.
+        session?.catchUpWithdrawals()
     }
 
     override fun onNewIntent(intent: Intent) {

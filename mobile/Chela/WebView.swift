@@ -755,6 +755,19 @@ struct WebView: UIViewRepresentable {
                 in: .page
             ))
         }
+        // What the Gateway withdrew while a push to remove it was dropped
+        // (`Withdrawals`): the shared script asks on the page's own socket and posts
+        // each answer to `WithdrawalsBridge`. At document START, before the page
+        // opens its socket, because it wraps WebSocket.prototype.send.
+        if !WithdrawalsBridge.script.isEmpty {
+            scripts.add(WithdrawalsBridge.shared, contentWorld: .page, name: WithdrawalsBridge.messageName)
+            scripts.addUserScript(WKUserScript(
+                source: WithdrawalsBridge.script,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true,
+                in: .page
+            ))
+        }
         // The gateway token, handed to the Control UI the way the page itself
         // expects it: `window.__OPENCLAW_NATIVE_CONTROL_AUTH__`, set at document
         // START, before the page reads it during boot and before it opens its
@@ -819,6 +832,7 @@ struct WebView: UIViewRepresentable {
         // reference the page outlives.
         pageControl.webView = webView
         pushBridge.webView = webView
+        WithdrawalsBridge.shared.webView = webView
         AttentionPath.shared.bridge = pushBridge
         context.coordinator.recoveryWebView = webView
         context.coordinator.pageControl = pageControl
@@ -845,6 +859,8 @@ struct WebView: UIViewRepresentable {
             .removeScriptMessageHandler(forName: PushBridge.messageName, contentWorld: .page)
         webView.configuration.userContentController
             .removeScriptMessageHandler(forName: AttentionBridge.messageName, contentWorld: .page)
+        webView.configuration.userContentController
+            .removeScriptMessageHandler(forName: WithdrawalsBridge.messageName, contentWorld: .page)
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {

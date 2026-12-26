@@ -1820,6 +1820,65 @@
           }
         }
       ]
+    },
+    "withdrawals": {
+      "what": "notifications the Gateway withdrew while a push was dropped, caught up on foreground and on any push: the delivered ones whose thread or tag was withdrawn removed, the cursor stored per gateway origin and asked again while the page is not complete, and an origin that refused the method asked no more",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/withdrawals.test.js",
+          "test": "a whole catch-up pages through, stores the cursor per origin, and stops an origin that refused",
+          "loads": [
+            "core/fixtures/withdrawals.json"
+          ],
+          "runs": "core/withdrawals.js"
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "window focus, show and a page-raised alert for the phones' foreground and push arrival, and this app's own notifications closed by their tag for Notification Center or the Android tag: the desktop registers no native push and its notifications carry a tag and no thread",
+          "file": "desktop/test/withdrawals.test.js",
+          "test": "★ a withdrawn tag closes this app's notification in the OS and tells the page, and every other one stays",
+          "loads": [
+            "core/fixtures/withdrawals.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/WithdrawalsParityTests.swift",
+          "test": "testEveryCatchUpPagesThroughAndAnOriginThatRefusedIsAskedNoMore",
+          "loads": [
+            "core/fixtures/withdrawals.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/WithdrawalsParityTests.swift",
+          "test": "testANotificationGoesWhenItsThreadOrItsTagWasWithdrawn",
+          "loads": [
+            "core/fixtures/withdrawals.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/WithdrawalsParityTest.kt",
+          "test": "everyCatchUpPagesThroughAndAnOriginThatRefusedIsAskedNoMore",
+          "loads": [
+            "core/fixtures/withdrawals.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/WithdrawalsParityTest.kt",
+          "test": "aNotificationGoesWhenItsThreadOrItsTagWasWithdrawn",
+          "loads": [
+            "core/fixtures/withdrawals.json"
+          ]
+        }
+      ]
     }
   },
   "gaps": [],

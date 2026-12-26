@@ -228,6 +228,12 @@ Android the way they reach the iPhone, through the same push relay (#205):
   shared observer adds `accepts: ["clear"]` to the page's registration, the relay
   sends a clear as a data-only message, and `Notifier.receive` cancels that thread's
   notification (`PushClearParityTest` holds it to `core/fixtures/push-clear.json`).
+- **A dropped clear is caught up**: on resume, and when any push arrives, the page is
+  asked to call `attention.withdrawals.since` with the cursor stored for the gateway's
+  origin (`Withdrawals.kt`); the answer cancels the notifications whose thread or notice
+  tag was withdrawn, the cursor is stored, and the page is asked again while there is
+  more. A gateway without the method is asked once per process
+  (`WithdrawalsParityTest` holds it to `core/fixtures/withdrawals.json`).
 
 ## Where Android runs
 

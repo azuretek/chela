@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 
@@ -20,6 +21,9 @@ class PushService : FirebaseMessagingService() {
         if (data["probe"] == "1") return
         val sealed = data["sealed"] ?: return
         Notifier.receive(this, sealed, SecureStore(this).read(Push.KEY_ACCOUNT))
+        // Any push is a trigger to catch up on what was withdrawn (Withdrawals), in case
+        // the one that would have cancelled a notification here was dropped.
+        WithdrawalsTrigger.fire()
     }
 
     /** A new token reaches the gateway the next time the page registers, which it does on every connect. */
@@ -51,6 +55,9 @@ object Notifier {
     const val EXTRA_PATH = "path"
     private const val UNREAD = "unread"
 
+    /** The notice's own tag, kept on the notification so a withdrawal by tag finds it ([Withdrawals]). */
+    const val EXTRA_TAG = "com.azuretek.claw.android.NOTICE_TAG"
+
     private fun manager(context: Context) = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
     /** Every channel the app posts on, created once and kept: their names are what Android Settings lists. */
@@ -79,6 +86,7 @@ object Notifier {
             .setCategory(if (notice?.timeSensitive == true) Notification.CATEGORY_REMINDER else Notification.CATEGORY_MESSAGE)
             .setAutoCancel(true)
         notice?.subtitle?.let { builder.setSubText(it) }
+        notice?.tag?.takeIf { it.isNotEmpty() }?.let { builder.addExtras(Bundle().apply { putString(EXTRA_TAG, it) }) }
         val open = Intent(context, MainActivity::class.java)
             .setAction(ACTION_OPEN)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -108,6 +116,18 @@ object Notifier {
         manager(context)?.activeNotifications.orEmpty()
             .filter { it.id == Attention.NOTIFICATION_ID && it.tag != null }
             .map { Attention.Delivered(it.tag, it.tag) }
+
+    /** What is on screen as the withdrawal rule reads it: the thread is the Android tag, and the notice's tag rides in its extras. */
+    fun withdrawable(context: Context): List<Withdrawals.Delivered> =
+        manager(context)?.activeNotifications.orEmpty()
+            .filter { it.id == Attention.NOTIFICATION_ID && it.tag != null }
+            .map { Withdrawals.Delivered(it.tag, it.tag, it.notification.extras?.getString(EXTRA_TAG)) }
+
+    /** Cancels the notifications the Gateway withdrew, by the Android tag each is posted under. */
+    fun withdraw(context: Context, tags: List<String>) {
+        val manager = manager(context) ?: return
+        for (t in tags) manager.cancel(t, Attention.NOTIFICATION_ID)
+    }
 
     /** Cancels what the page's presence [report] clears: the viewed session's notification, and only it. */
     fun clear(context: Context, report: Attention.Report?): List<String> {
