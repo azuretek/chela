@@ -24,9 +24,14 @@ import androidx.webkit.WebViewFeature
  * so no network is involved and the page's own CSP holds. Each page throws if it finds
  * no host, which is why the host goes in at document start: a host installed after the
  * page's first render would be a page that had already given up.
+ *
+ * [expose] adds the page's own host objects to [view] before the page loads. It is a
+ * function rather than a map of name to object because each addJavascriptInterface call
+ * then sits where its object's class is known, so lint can check that class answers on
+ * @JavascriptInterface methods; through a map every object is an Any and nothing can.
  */
 @SuppressLint("SetJavaScriptEnabled")
-open class SharedPage(context: Context, page: String, scripts: List<String>, interfaces: Map<String, Any>, opaque: Boolean) {
+open class SharedPage(context: Context, page: String, scripts: List<String>, expose: (WebView) -> Unit, opaque: Boolean) {
     companion object {
         const val ORIGIN = "https://appassets.androidplatform.net"
         const val ASSET_ROOT = "/assets/"
@@ -73,7 +78,7 @@ open class SharedPage(context: Context, page: String, scripts: List<String>, int
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
         if (!opaque) view.setBackgroundColor(Color.TRANSPARENT)
-        for ((name, target) in interfaces) view.addJavascriptInterface(target, name)
+        expose(view)
         view.addJavascriptInterface(Departure(), DEPARTURE_NAME)
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler(ASSET_ROOT, WebViewAssetLoader.AssetsPathHandler(context))
@@ -149,7 +154,7 @@ open class SharedPage(context: Context, page: String, scripts: List<String>, int
  * where the reader re-pairs or replaces the token.
  */
 class SettingsSurface(context: Context, val host: SettingsHost, val asPage: Boolean, val tab: String?) :
-    SharedPage(context, "ui/settings.html", listOf(SettingsHost.bootstrap(asPage, tab)), mapOf(SettingsHost.INTERFACE_NAME to host), opaque = asPage) {
+    SharedPage(context, "ui/settings.html", listOf(SettingsHost.bootstrap(asPage, tab)), { it.addJavascriptInterface(host, SettingsHost.INTERFACE_NAME) }, opaque = asPage) {
     companion object {
         const val TAG = "settings-surface"
     }
@@ -173,7 +178,7 @@ class SettingsSurface(context: Context, val host: SettingsHost, val asPage: Bool
  * iPhone.
  */
 class AboutSurface(context: Context, val host: AboutHost, identityScript: String) :
-    SharedPage(context, "ui/about.html", listOfNotNull(AboutHost.script, identityScript.ifEmpty { null }), mapOf(AboutHost.INTERFACE_NAME to host), opaque = false) {
+    SharedPage(context, "ui/about.html", listOfNotNull(AboutHost.script, identityScript.ifEmpty { null }), { it.addJavascriptInterface(host, AboutHost.INTERFACE_NAME) }, opaque = false) {
     companion object {
         const val TAG = "about-surface"
     }

@@ -106,7 +106,7 @@ class NoticeLayer(
                 takeDown()
                 return@post
             }
-            val bar = bannerPage ?: SharedPage(context, "ui/banner.html", listOf(script, tokens.installation()), mapOf(INTERFACE_NAME to door), opaque = false).also {
+            val bar = bannerPage ?: SharedPage(context, "ui/banner.html", listOf(script, tokens.installation()), { it.addJavascriptInterface(door, INTERFACE_NAME) }, opaque = false).also {
                 it.view.tag = BANNER_TAG
                 it.view.contentDescription = BANNER_TAG
                 bannerSize = 0.0 to 0.0
@@ -115,7 +115,7 @@ class NoticeLayer(
             }
             if (banner.sweepWanted(store.unread()) && sweepPage == null) {
                 sweepSize = PROVISIONAL_SWEEP
-                sweepPage = SharedPage(context, "ui/sweep.html", listOf(script, tokens.installation()), mapOf(INTERFACE_NAME to door), opaque = false).also {
+                sweepPage = SharedPage(context, "ui/sweep.html", listOf(script, tokens.installation()), { it.addJavascriptInterface(door, INTERFACE_NAME) }, opaque = false).also {
                     it.view.tag = SWEEP_TAG
                     it.view.contentDescription = SWEEP_TAG
                     parent.addView(it.view, FrameLayout.LayoutParams(px(sweepSize.first.toDouble()), px(sweepSize.second.toDouble()), Gravity.TOP or Gravity.END))
