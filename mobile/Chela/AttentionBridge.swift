@@ -13,8 +13,8 @@ import WebKit
 /// session's notifications from Notification Center, and any other report removes
 /// nothing (`Attention.cleared`).
 ///
-/// The Gateway also has a clear notice for this, which this app does not ask for yet
-/// (`Attention.acceptsClear`); the page's own report is what clears today.
+/// The Gateway also sends a clear notice when the session is viewed elsewhere, which
+/// arrives as a background push and is applied by `ClearNotice`.
 @MainActor
 final class AttentionBridge: NSObject, WKScriptMessageHandler {
     private struct Spec: Decodable {
@@ -62,6 +62,15 @@ final class AttentionBridge: NSObject, WKScriptMessageHandler {
             let ids = Attention.cleared(delivered, by: report)
             if !ids.isEmpty { center.remove(ids) }
         }
+    }
+}
+
+/// A clear notice applied: the delivered notifications of its thread removed, and no others.
+enum ClearNotice {
+    static func apply(_ thread: String, to center: any AttentionCenter) async -> [String] {
+        let ids = Attention.cleared(await center.delivered(), byClearOf: thread)
+        if !ids.isEmpty { center.remove(ids) }
+        return ids
     }
 }
 

@@ -1,0 +1,78 @@
+{
+  "_comment": "Sealed clear notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts, nativePushClearNotice): { v: 1, kind: 'clear', thread }, sealed under the phone key exactly as an alert is (core/fixtures/push-notice.json), and sent only to a phone whose push.native.register named accepts: ['clear']. The relay delivers it as a silent background push (data { v, sealed } only), so a phone tells a clear from an alert by what the sealed bytes open to. Each case names the thread it clears, the notifications delivered before it, and what is left after: that thread's notifications are removed and every other one stays. An alert never opens as a clear, and a clear sealed under another key, of another version or naming no thread is refused. Opened by core/test/push-clear.test.js, ChelaTests/PushClearParityTests.swift and the Android PushClearParityTest.",
+  "key": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
+  "cases": [
+    {
+      "name": "a clear for a session removes that session's notifications and no others",
+      "sealed": "ERERERERERERERERuLhul4_V5xWslT43FkHMnJN7OGhtPnSHs1ma3sBdRd73jwUgC6xXo8mB2SdSVvMG-yiuUJdO6_kmE4Xat69Juz4zHPuj-Lyg2fDRoKIH4Zc",
+      "thread": "agent:main:dashboard:session-a",
+      "delivered": [
+        {
+          "id": "n1",
+          "thread": "agent:main:dashboard:session-a"
+        },
+        {
+          "id": "n2",
+          "thread": "agent:main:dashboard:session-b"
+        },
+        {
+          "id": "n3",
+          "thread": "agent:main:dashboard:session-a"
+        }
+      ],
+      "remaining": [
+        "n2"
+      ]
+    },
+    {
+      "name": "a clear for an alert about no one session removes that category's thread",
+      "sealed": "EhISEhISEhISEhISEAbg58F0td-RSBBnY-JnIBES6lc09ROKe3vXsi6w1LCOwYMGPYlwt_qAjOerAK4xyitgHdEb6R1DOp21Hu1bO-0",
+      "thread": "human-mentioned",
+      "delivered": [
+        {
+          "id": "n1",
+          "thread": "human-mentioned"
+        },
+        {
+          "id": "n2",
+          "thread": "agent:main:dashboard:session-a"
+        }
+      ],
+      "remaining": [
+        "n2"
+      ]
+    },
+    {
+      "name": "a clear for a session with nothing delivered removes nothing",
+      "sealed": "ExMTExMTExMTExMThII3X9IC7X_iDwSjGpBzl_enymwLYxLRiwIL8mz-nw2m2ktYs9R8v8fPCuuZaih-v-BrZXNcHNI-C5MWTldjjVHzLBU8fDfwP1YEInInUpw",
+      "thread": "agent:main:dashboard:session-b",
+      "delivered": [
+        {
+          "id": "n1",
+          "thread": "agent:main:dashboard:session-a"
+        }
+      ],
+      "remaining": [
+        "n1"
+      ]
+    }
+  ],
+  "alert": {
+    "name": "an alert is not a clear",
+    "sealed": "FRUVFRUVFRUVFRUVmkyrKuwOT2Qv0rJk1k5yXUJJUVs7XxTVQ9Q1NdS3D3cioWVhde2gSLkQ7smQebqiOw83BKAp9h9bSxYlH3OoTeYsMaS7eTBaYqjCxeJooiuW0BSkz-Y9OKDsBwx5AmqSi0itm-V7cvBA2QEilmV0sUI8iKnRImXHwUtSnH0di2uCMe0Rkjc8VQificiOz_ZbXKk5Eoxjdp3PFKxVbrrOC4sCc5fq9YMxxjg73ppIMP9krBW85YGJNmVNoOdE5yBFatQQrUXwIcdN0IA7D_zYT6qTnnX1sa9SRJXhtj_OwTVCj0FlvDO2ye3V_zyHF-1b9Nh_BzMnIq4Stnb7VipzY6hkxc-ybVZWDoJAQI09ZUzF5wtvBPGHlCQg"
+  },
+  "refused": [
+    {
+      "name": "a clear sealed under another key",
+      "sealed": "FBQUFBQUFBQUFBQUISi-lW6uqkqXGxacmQU7zhL0_6ChO7dYNiKIxdUzzx6MYc0dhWcJ7N7UfC-61o1L-TfWovRvi2zaHX81nKuHMZv8uF5SVVGfTzOOx4AJOwc"
+    },
+    {
+      "name": "a clear of a version this build does not read",
+      "sealed": "FhYWFhYWFhYWFhYWgl-4oqsHJCdhrK-6gqmVNKyFZp77hKGj0n9BOs5tCqYt8D5FQGJUkBVzJuvJ3LYdRK2iA8a_-Fjccab2ELHRQ3XXimGdPP7yvz_WLt4CFi8"
+    },
+    {
+      "name": "a clear that names no thread",
+      "sealed": "FxcXFxcXFxcXFxcXm1mB-GZFORTTI4OzFMP_eXKSF-QMm8_I-dhoDxE1c_RYeYeia_4"
+    }
+  ]
+}

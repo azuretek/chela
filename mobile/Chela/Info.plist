@@ -88,6 +88,12 @@
 	<!-- An empty launch screen is a real one. Without the key at all, iOS
 	     assumes the app cannot size itself to the display and letterboxes it at
 	     an old device size. -->
+	<!-- A clear notice arrives as a silent background push that removes a viewed session's
+	     delivered notifications (issue 212), which needs the remote-notification mode. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 

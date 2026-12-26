@@ -71,6 +71,10 @@ object Attention {
         return delivered.filter { it.thread == thread }.map { it.id }
     }
 
+    /** The delivered notifications a clear notice for [thread] removes: that thread's, and only those. */
+    fun cleared(delivered: List<Delivered>, thread: String): List<String> =
+        delivered.filter { it.thread == thread }.map { it.id }
+
     /** What is left on screen after [arrivals], one notification per thread, the latest kept. */
     fun replaced(arrivals: List<Delivered>): List<String> {
         val shown = mutableListOf<Delivered>()

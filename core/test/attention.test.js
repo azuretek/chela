@@ -1,6 +1,7 @@
 // Per-session attention in the shells (issue 212): the shared cases agree with the
 // Gateway's rule, and the presence observer every phone shell installs reads the
-// page's own report without changing a frame.
+// page's own report, changing no frame but the page's push registration, to which it
+// adds accepts: ['clear'] while clears are on.
 //
 // The Gateway decides from a page's report whether an alert reaches a device
 // (nucleo src/shared/attention-rules.ts): in front on that session is nothing or
@@ -108,7 +109,21 @@ test('the observer installs once, and not at all without the shell\'s handler', 
   assert.equal(bare.window.__chelaAttentionObserver, undefined, 'a page with no handler is left alone');
 });
 
-test('no shell declares clear notices while the relay sends every push as an alert', () => {
-  assert.equal(spec.acceptsClear, false);
-  assert.ok(spec.acceptsClearWhy.length > 40, 'the flag says why it is off');
+test('the observer adds accepts to the page\'s push registration while clears are on, and changes nothing else', () => {
+  const { socket, sent } = page();
+  const register = { type: 'req', id: 'r1', method: 'push.native.register', params: { token: 't', platform: 'ios', key: 'k' } };
+  socket.send(JSON.stringify(register));
+  const named = { type: 'req', id: 'r2', method: 'push.native.register', params: { token: 't', platform: 'ios', key: 'k', accepts: [] } };
+  socket.send(JSON.stringify(named));
+  const reply = { type: 'res', id: 'x', method: 'push.native.register', ok: true };
+  socket.send(JSON.stringify(reply));
+  assert.deepEqual(JSON.parse(sent[0]), { ...register, params: { ...register.params, accepts: ['clear'] } });
+  assert.equal(sent[1], JSON.stringify(named), 'a registration that names its own accepts is left as it is');
+  assert.equal(sent[2], JSON.stringify(reply), 'only a request is changed');
+});
+
+test('every shell asks for clear notices, and the observer\'s line and the flag agree', () => {
+  assert.equal(spec.acceptsClear, true);
+  assert.ok(spec.observerScript.includes('var ACCEPTS_CLEAR = ' + spec.acceptsClear + ';'), 'the observer\'s ACCEPTS_CLEAR line is the spec\'s flag');
+  assert.ok(spec.acceptsClearWhy.length > 40, 'the flag says why it is on');
 });

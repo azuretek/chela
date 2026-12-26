@@ -1290,6 +1290,40 @@
         }
       ]
     },
+    "push-clear": {
+      "what": "a sealed clear notice opened to the thread it clears, removing that thread's delivered notifications and no others",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "the Control UI closing a cleared thread's own notifications in the page, carried to the OS by this app's Notification shim (desktop/src/attention.js), instead of a sealed clear delivered as a background push: the desktop registers no native push",
+          "file": "desktop/test/attention-rules.test.js",
+          "test": "★ a cleared thread's notifications are removed from the OS, and every other one stays",
+          "loads": [
+            "core/fixtures/push-clear.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/PushClearParityTests.swift",
+          "test": "testEveryClearRemovesItsThreadAndNothingElse",
+          "loads": [
+            "core/fixtures/push-clear.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PushClearParityTest.kt",
+          "test": "everyClearRemovesItsThreadAndNothingElse",
+          "loads": [
+            "core/fixtures/push-clear.json"
+          ]
+        }
+      ]
+    },
     "push-notice": {
       "what": "a sealed push notice opened to the item a tap goes to",
       "desktop": [

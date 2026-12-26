@@ -19,7 +19,7 @@ class PushService : FirebaseMessagingService() {
         val data = message.data
         if (data["probe"] == "1") return
         val sealed = data["sealed"] ?: return
-        Notifier.show(this, SealedNotice.open(sealed, SecureStore(this).read(Push.KEY_ACCOUNT)))
+        Notifier.receive(this, sealed, SecureStore(this).read(Push.KEY_ACCOUNT))
     }
 
     /** A new token reaches the gateway the next time the page registers, which it does on every connect. */
@@ -40,7 +40,9 @@ class PushService : FirebaseMessagingService() {
  *   next alert for a session replaces the last rather than stacking;
  * - a channel per category, approvals and questions (time-sensitive) on channels of
  *   high importance, so they make a sound and peek in, and replies on default ones;
- * - a session's notification cancelled once the page reports it viewed ([clear]).
+ * - a session's notification cancelled once the page reports it viewed ([clear]), or
+ *   once a clear notice for its thread arrives because it was viewed elsewhere
+ *   ([clearThread]); a clear shows nothing, whether the app is in front or not.
  *
  * A notice that cannot be opened is shown as a plain one rather than dropped.
  */
@@ -85,6 +87,20 @@ object Notifier {
         builder.setContentIntent(PendingIntent.getActivity(context, thread.hashCode(), open, flags))
         manager.notify(thread, Attention.NOTIFICATION_ID, builder.build())
         return true
+    }
+
+    /** One sealed message from the relay: a clear for a thread, or an alert to show. */
+    fun receive(context: Context, sealed: String, key: String?) {
+        val thread = SealedClear.thread(sealed, key)
+        if (thread != null) clearThread(context, thread) else show(context, SealedNotice.open(sealed, key))
+    }
+
+    /** Cancels what a clear notice for [thread] removes: that thread's notification, and only it. */
+    fun clearThread(context: Context, thread: String): List<String> {
+        val manager = manager(context) ?: return emptyList()
+        val cleared = Attention.cleared(delivered(context), thread)
+        for (t in cleared) manager.cancel(t, Attention.NOTIFICATION_ID)
+        return cleared
     }
 
     /** What is on screen, by thread, as the rules read it. */
