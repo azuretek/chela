@@ -241,11 +241,11 @@ jobs:
       platform: chela-android pipeline
       exempt: ''
 
-  # ★ SwiftLint, the mobile platform's half of the root lint. It runs once, on
-  # the oldest stable image, and it is the peer of the JS import lint in
-  # release.yml: mobile lints with its own tool through its own config
-  # (mobile/.swiftlint.yml), the way core and desktop lint with ESLint, so no
-  # platform's lint is bolted onto another's job.
+  # ★ SwiftLint, the mobile platform's half of the root lint. It runs once, and
+  # it is the peer of the JS import lint in release.yml: mobile lints with its
+  # own tool through its own config (mobile/.swiftlint.yml), the way core and
+  # desktop lint with ESLint, so no platform's lint is bolted onto another's
+  # job.
   #
   # Why a separate job rather than a step in the test matrix: the matrix is one
   # leg per iOS version, and a style finding is a property of the source rather
@@ -259,9 +259,26 @@ jobs:
   # It runs on every trigger including a pull request, because a lint failure on
   # a change is worth seeing there; the release job below does not gate on it for
   # a pull request (it does not run at all there), but on a push it does.
+  #
+  # ★ It runs on Linux, in SwiftLint's own image, and not on a macOS runner. A
+  # lint reads source and needs no SDK, and every rule mobile/.swiftlint.yml
+  # enables is syntax based (none of them uses SourceKit), so the verdict does
+  # not depend on the host: 0.65.1 on Linux finds the same 0 violations in the
+  # same 140 files the macOS job did. On macos-26 this job was routinely left
+  # with no runner at all: GitHub's hosted macOS arm64 pool did not acquire it
+  # in three five-minute attempts and cancelled it 15 minutes after it queued
+  # ("The job was not acquired by Runner of type hosted even after multiple
+  # attempts"), with no step run, which turned main and open pull requests red
+  # (runs 52012272060 and 52016866732). Off that pool, the job no longer
+  # competes with the test legs that do need a Mac.
+  #
+  # The version is the image tag, so a SwiftLint release cannot change the
+  # verdict without a change to this file. 0.65.1 is what Homebrew installed on
+  # the macOS runner when this moved.
   lint:
     name: swiftlint
-    runs-on: macos-26
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1
     defaults:
       run:
         working-directory: mobile
@@ -270,17 +287,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
-      # SwiftLint is not part of Xcode and the image may or may not carry it.
-      # HOMEBREW_NO_AUTO_UPDATE keeps the install from spending a minute updating
-      # the tap index for one formula, the same discipline the xcodegen install
-      # below uses.
-      - name: Install SwiftLint
-        run: |
-          set -eo pipefail
-          if ! command -v swiftlint >/dev/null; then
-            HOMEBREW_NO_AUTO_UPDATE=1 brew install swiftlint
-          fi
-          swiftlint version
+      - name: SwiftLint version
+        run: swiftlint version
 
       # --strict: any finding is a failure, the CI equivalent of the eslint run
       # in release.yml. The report is verbose by default, which is what makes a
