@@ -4,6 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -29,6 +32,29 @@ open class SharedPage(context: Context, page: String, scripts: List<String>, int
         const val ASSET_ROOT = "/assets/"
 
         fun url(page: String): String = ORIGIN + ASSET_ROOT + page
+
+        /** The interface the page's departure answers on. */
+        const val DEPARTURE_NAME = "chelaSurface"
+
+        /**
+         * The longest a departure is waited for, the desktop's SURFACE_LEAVE_CEILING_MS: a
+         * page that never answers is taken away rather than left on screen.
+         */
+        const val LEAVE_CEILING_MS = 1000L
+
+        /** Ask ui/surface.js to play the page's own departure; answers whether it was asked. */
+        val LEAVE: String = """
+            (function () {
+              try {
+                var surface = window.clawSurface;
+                var host = window.$DEPARTURE_NAME;
+                if (!surface || typeof surface.leave !== 'function' || !host) { return false; }
+                var gone = function () { try { host.left(); } catch (e) {} };
+                surface.leave().then(gone, gone);
+                return true;
+              } catch (e) { return false; }
+            })()
+        """.trimIndent()
     }
 
     val view: WebView = WebView(context)
@@ -36,11 +62,19 @@ open class SharedPage(context: Context, page: String, scripts: List<String>, int
     /** Told when the page's document has loaded, which the boot marker counts as a boot that finished. */
     var onLoaded: () -> Unit = {}
 
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var departed: (() -> Unit)? = null
+
+    /** Whether this page has been asked to leave, so a second ask does not start a second departure. */
+    var leaving: Boolean = false
+        private set
+
     init {
         view.settings.javaScriptEnabled = true
         view.settings.domStorageEnabled = true
         if (!opaque) view.setBackgroundColor(Color.TRANSPARENT)
         for ((name, target) in interfaces) view.addJavascriptInterface(target, name)
+        view.addJavascriptInterface(Departure(), DEPARTURE_NAME)
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler(ASSET_ROOT, WebViewAssetLoader.AssetsPathHandler(context))
             .build()
@@ -68,7 +102,39 @@ open class SharedPage(context: Context, page: String, scripts: List<String>, int
         view.post { view.evaluateJavascript(script, null) }
     }
 
+    /**
+     * Play the page's own departure, then [done]: the desktop's leaveSurface(). The page
+     * owns the timing, because its stylesheet declares the duration and it reads the
+     * reduced-motion preference itself, so the host asks rather than working out how long
+     * to wait. Every non-answer means gone now: a page with no clawSurface, one that throws,
+     * or no answer inside [LEAVE_CEILING_MS]. Removing the view on the tick of the press is
+     * what made a surface vanish in one frame here, half a transition ("What counts as a
+     * transition" in core/ui/CONVENTIONS.md).
+     */
+    fun leave(done: () -> Unit) {
+        if (leaving) return
+        leaving = true
+        var finished = false
+        val finish = Runnable {
+            if (finished) return@Runnable
+            finished = true
+            departed = null
+            done()
+        }
+        departed = { main.post(finish) }
+        main.postDelayed(finish, LEAVE_CEILING_MS)
+        view.evaluateJavascript(LEAVE) { answer -> if (answer != "true") main.post(finish) }
+    }
+
+    private inner class Departure {
+        @JavascriptInterface
+        fun left() {
+            departed?.invoke()
+        }
+    }
+
     open fun destroy() {
+        main.removeCallbacksAndMessages(null)
         view.destroy()
     }
 }

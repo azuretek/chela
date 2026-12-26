@@ -96,6 +96,9 @@ class GatewaySession(
 
         /** The page's document loaded, so whatever a failure said is no longer true. */
         fun connectionRecovered()
+
+        /** The page reported its own background, which the strips around it are painted with ([StripColour]). */
+        fun pageBackground(colour: Int)
     }
 
     private val gatewayUrl: String = gateway.url
@@ -424,6 +427,7 @@ class GatewaySession(
         val name = message.optString("name")
         when (name) {
             AppSettingsAffordance.MESSAGE_NAME -> hooks.openAppSettings()
+            StripColour.MESSAGE_NAME -> StripColour.parse(message.opt("body"))?.let { hooks.pageBackground(it) }
             PushBridge.MESSAGE_NAME -> message.optJSONObject("body")?.let { push.receive(it) }
             attention.messageName -> Notifier.clear(activity, Attention.Report.from(message.optJSONObject("body")))
             RenderReady.MESSAGE_NAME -> {
@@ -489,7 +493,7 @@ class GatewaySession(
 
     /** The scripts every load carries, in the order they must run, the transport first. */
     private fun persistent(): List<String> = listOfNotNull(
-        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, RenderReady.MESSAGE_NAME, AppSettingsAffordance.MESSAGE_NAME)),
+        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, RenderReady.MESSAGE_NAME, StripColour.MESSAGE_NAME, AppSettingsAffordance.MESSAGE_NAME)),
         frameInset.installation(0.0, 0.0),
         identityScript.ifEmpty { null },
         device.captureScript,
@@ -500,6 +504,7 @@ class GatewaySession(
         affordance.installation(),
         PushBridge.script,
         attention.observerScript,
+        StripColour.script,
     )
 
     /** The scripts rebuilt for every load: the token, read fresh from the Keystore, and the persisted identity. */

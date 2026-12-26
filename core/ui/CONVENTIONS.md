@@ -162,8 +162,9 @@ named as deliberate rather than left to be discovered by a report.
 | `settings.js`, the tab bar | `tab-<name>.focus()` on arrow, Home and End | The reader pressed the key, and moving focus within the tab list is the convention for a tab bar. |
 | `banner.js`, `banner.html` | No `focus()` call and no `autofocus` anywhere. Its controls are focusable | The reader may tab into the bar, which is an action and is why the bar must stay reachable by keyboard; nothing is ever pressed on them. |
 | `mobile/Chela/NoticeBanner.swift`, `ContentView.swift` | The banner is a plain SwiftUI overlay: no `@FocusState`, no `becomeFirstResponder`, no sheet for a notice | The phone's half of the same rule. A SwiftUI overlay appearing does not move focus, so nothing had to change; this client's fault was the desktop's view hierarchy, not a shared page. |
+| `android/.../NoticeLayer.kt`, `LoadingCover.kt` | No `requestFocus` anywhere: the bar and its sweep are web views added to the root while anything is unread, and the cover is shown and hidden in place | Android's half. A view added to the hierarchy or made visible does not take focus, so the page under them keeps the caret, which is measured on a device rather than assumed. |
 
-Held by: desktop: `desktop/test/focus-rule.test.js` "no page of ours takes focus on its own"; iOS: `mobile/ChelaTests/NoticeLayerTests.swift` `testTheNoticeSurfaceIsAWindowAboveTheAppsOwn`; Android: gap (#208).
+Held by: desktop: `desktop/test/focus-rule.test.js` "no page of ours takes focus on its own"; iOS: `mobile/ChelaTests/NoticeLayerTests.swift` `testTheNoticeSurfaceIsAWindowAboveTheAppsOwn`; Android: `android/app/src/androidTest/kotlin/<package>/DesignRulesTest.kt` `aSurfaceThatAppearsOnItsOwnLeavesTheCaretAndTheTextWhereTheyWere`, `android/app/src/test/kotlin/<package>/DesignRulesParityTest.kt` `theSurfacesThatAppearOnTheirOwnNeverAskForTheKeyboard`.
 
 ## ★ The fourth rule: one gap between two blocks, and it comes from the scale
 
@@ -308,7 +309,7 @@ drives every control on every page through every state under two custom themes
 and fails on any colour that does not move between them, with
 `mobile/ChelaTests/ControlsFollowThemeTests.swift` the phone's half.
 
-Held by: desktop: `desktop/test/settings-surface.test.js` "no client draws an appearance control", `desktop/test/theme-store.test.js` "no surface of ours writes the appearance, and the cover only reads one"; iOS: `mobile/ChelaTests/PageAppearanceTests.swift` `testThePalettesAppearanceWinsOverThisClientsOwnSetting`; Android: gap (#208).
+Held by: desktop: `desktop/test/settings-surface.test.js` "no client draws an appearance control", `desktop/test/theme-store.test.js` "no surface of ours writes the appearance, and the cover only reads one"; iOS: `mobile/ChelaTests/PageAppearanceTests.swift` `testThePalettesAppearanceWinsOverThisClientsOwnSetting`; Android: `android/app/src/test/kotlin/<package>/AppearanceParityTest.kt` `theNightModeAdapterMapsSchemeToConfiguration`, `android/app/src/androidTest/kotlin/<package>/HostedPageTest.kt` `settingsIsDrawnInTheAppearanceThePageResolved`, `android/app/src/test/kotlin/<package>/DesignRulesParityTest.kt` `thisClientKeepsNoAppearanceOfItsOwn`.
 
 ## ★ The seventh rule: the colour flows into the strips, from ONE source
 
@@ -331,8 +332,13 @@ screen being different, it should always flow".
 - **A colour is read from what the page COMPUTES, converted to sRGB, and never parsed from the authored value**, because a theme authored in `oklch()` keeps that space in its computed value and a reader that parses `#hex` and `rgb()` refuses it (#88).
 - **A band that disagrees is a bug in the wrapper, not a style.** Same shape as the
   sixth rule: the reader must never see our chrome and the interface disagree.
+- **On Android the one painter is the activity's root**, whose padding is the system
+  bars' insets, so both strips are its background (`StripColour.kt`). The page reports
+  its computed `--bg` over the transport it already has, converted to sRGB on a canvas,
+  and again whenever its root's theme attributes, the appearance query or a style tag in
+  its head move, which is how an imported custom theme changes with no attribute at all.
 
-Held by: desktop: `desktop/test/gateway-view-theme.test.js` "refreshThemedPages repaints the strip surface, the one it always has"; iOS: `mobile/ChelaUITests/SheetBandUITests.swift` `testTheBandAboveSettingsIsThePageBackground`, `mobile/ChelaTests/CustomThemeFollowTests.swift` `testACustomThemeSwapWithNoAttributeChangeReachesTheStripsAndTheMark`; Android: gap (#208).
+Held by: desktop: `desktop/test/gateway-view-theme.test.js` "refreshThemedPages repaints the strip surface, the one it always has"; iOS: `mobile/ChelaUITests/SheetBandUITests.swift` `testTheBandAboveSettingsIsThePageBackground`, `mobile/ChelaTests/CustomThemeFollowTests.swift` `testACustomThemeSwapWithNoAttributeChangeReachesTheStripsAndTheMark`; Android: `android/app/src/androidTest/kotlin/<package>/DesignRulesTest.kt` `theStripsAboveAndBelowThePageArePaintedFromItsOwnBackground`, `android/app/src/test/kotlin/<package>/DesignRulesParityTest.kt` `theStripsTakeTheChannelsThePageReported`, `android/app/src/test/kotlin/<package>/DesignRulesParityTest.kt` `theRelayReadsTheComputedBackgroundAndWatchesEveryWayItMoves`.
 
 ## ★ The eighth rule: a transient state is held long enough to read
 
@@ -385,7 +391,10 @@ than logic the update lane owns a copy of: on the desktop `raiseFloored` in
 through it; on iOS `NoticeBoard.raise` floors any TTL'd raise the same way, by
 notice id. A standing condition (no TTL) is never floored on either client, which
 is the split the table above draws. So a new transient on either client honours the
-floor by going through its client's raiser, not by copying the hold.
+floor by going through its client's raiser, not by copying the hold. Android raises no
+transient of its own (its notices carry no TTL, and its update answer is About's line),
+so its floor is the pages': `ui/surface.js` reads `--motion-min-visible` off the `ui.css`
+it ships unchanged, and About's "Checking…" is held for it on a device.
 
 **Rollout is deliberate, not a sweep.** The primitive plus the update banner plus
 the other clearly-transient states is the safe unit; applying it to every component
@@ -394,7 +403,7 @@ both clients' notice raisers rather than the desktop update lane alone, so each
 application is a place someone decided a state
 was transient rather than a global default that freezes something live.
 
-Held by: desktop: `core/test/motion.test.js` "the minimum-visible floor comes from the token spec, and is a real dwell", `desktop/test/updates.test.js` "★ a transient answer is held the minimum-visible duration before a fresher one replaces it"; iOS: `mobile/ChelaTests/MotionParityTests.swift` `testFloorComesFromTheSpecAndIsARealDwell`; Android: gap (#208).
+Held by: desktop: `core/test/motion.test.js` "the minimum-visible floor comes from the token spec, and is a real dwell", `desktop/test/updates.test.js` "★ a transient answer is held the minimum-visible duration before a fresher one replaces it"; iOS: `mobile/ChelaTests/MotionParityTests.swift` `testFloorComesFromTheSpecAndIsARealDwell`; Android: `android/app/src/androidTest/kotlin/<package>/DesignRulesTest.kt` `aCheckWhoseAnswerArrivesAtOnceIsStillShownForTheFloor`, `android/app/src/test/kotlin/<package>/DesignRulesParityTest.kt` `theFloorThePagesHoldIsTheSpecsAndARealDwell`.
 
 ## ★ The ninth rule: no surface scrolls sideways
 
@@ -416,7 +425,7 @@ Reported 2026-09-19: the About card *"made the whole settings page have to scrol
 
 Guarded by `desktop/scripts/prove-settings-overflow.mjs` and `prove-about-overflow.mjs` (the rendered before/after, which a source scan cannot give): every element's right edge is measured against the viewport at scale 1 and 1.5, and none may exceed it.
 
-Held by: desktop: `desktop/scripts/prove-about-overflow.mjs`, `desktop/scripts/prove-settings-overflow.mjs`, the harnesses CI runs on the rendered pages; iOS: gap (#208); Android: gap (#208).
+Held by: desktop: `desktop/scripts/prove-about-overflow.mjs`, `desktop/scripts/prove-settings-overflow.mjs`, the harnesses CI runs on the rendered pages; iOS: `mobile/ChelaTests/SurfaceLayoutTests.swift` `testNoSurfaceScrollsSidewaysAtEitherReadingScale`; Android: `android/app/src/androidTest/kotlin/<package>/DesignRulesTest.kt` `noSurfaceOfOursScrollsSidewaysAtEitherReadingScale`.
 
 ## ★ The tenth rule: a fixed pixel box never clips scaled text
 
@@ -426,7 +435,7 @@ The interface has a reading-size setting (`--control-ui-text-scale`, 1 through 1
 
 **The check, and the reason it is here rather than left to a source scan:** a fixed `height` or `min-height` on anything holding text is the smell, but the failure is what a source scan cannot see, so it is measured on the rendered page. `desktop/scripts/prove-about-overflow.mjs` reads each text element's `scrollHeight` against its `clientHeight` at scale 1 and 1.5 and asserts nothing is clipped. A fixed height on an ICON, a logo or a progress bar is fine: those hold no text, and every other fixed height in `ui.css` is one of those.
 
-Held by: desktop: `desktop/scripts/measure-text-scale.mjs`, `core/test/text-scale.test.js` "every font size our pages declare follows the reading scale"; iOS: gap (#208); Android: gap (#208).
+Held by: desktop: `desktop/scripts/measure-text-scale.mjs`, `core/test/text-scale.test.js` "every font size our pages declare follows the reading scale"; iOS: `mobile/ChelaTests/SurfaceLayoutTests.swift` `testNoBoxClipsTheTextItHoldsAtEitherReadingScale`; Android: `android/app/src/androidTest/kotlin/<package>/DesignRulesTest.kt` `noBoxOnOurSurfacesClipsTheTextItHoldsAtEitherReadingScale`.
 
 ## ★ What counts as a transition
 
@@ -467,7 +476,13 @@ number moving rather than a view arriving. Every one of them is nonetheless subj
 to the sequencing rule above, to the reduced-motion form, and to the verification at
 the end of this file.
 
-Held by: desktop: `desktop/test/surface-motion.test.js` "the in-place half is still a proof of the transition, in both directions", `core/test/motion.test.js` "every animation in the shared sheets has a reduced-motion counterpart"; iOS: `mobile/ChelaTests/MotionParityTests.swift` `testViewMotionIsTheSpecs`; Android: gap (#208).
+**A host takes a surface away only once its page has played its departure.** The
+page owns the timing (`ui/surface.js` `leave()`); the desktop waits on it in
+`leaveSurface()`, and Android in `SharedPage.leave`, under the same one-second ceiling,
+so Settings and About leave rather than vanish. The phone's sheets leave by the
+platform's own presentation.
+
+Held by: desktop: `desktop/test/surface-motion.test.js` "the in-place half is still a proof of the transition, in both directions", `core/test/motion.test.js` "every animation in the shared sheets has a reduced-motion counterpart"; iOS: `mobile/ChelaTests/MotionParityTests.swift` `testViewMotionIsTheSpecs`; Android: `android/app/src/androidTest/kotlin/<package>/DesignRulesTest.kt` `aSurfaceTheReaderClosesPlaysItsOwnDepartureBeforeItGoes`.
 
 ## Durations and easing
 
