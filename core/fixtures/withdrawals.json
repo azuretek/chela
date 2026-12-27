@@ -1,6 +1,7 @@
 {
-  "_comment": "Catching up on withdrawn notifications (core/spec/attention.json, withdrawals). The Gateway answers attention.withdrawals.since with { withdrawals: [{ thread, tags, at }], cursor, complete }, and the page's script posts each answer to the shell as { type: 'page', asked, payload } or { type: 'error', asked, code, message }. matching: a delivered notification goes when its thread is a withdrawn thread or its tag is one of a withdrawal's tags, and an empty thread or tag matches nothing (a desktop notification has a tag and no thread). replies: what one answer does, read the same way on every platform: the withdrawals it carries, the cursor stored, the cursor asked next (only while complete is false, the cursor moved and the round is inside maxRounds), and whether the origin is asked no more (any error but a retry code). sessions: a whole catch-up through each platform's controller, from the stored cursor to what is left on screen and what the next foreground asks. statements: the call each shell evaluates in the page. Read by core/test/withdrawals.test.js, desktop/test/withdrawals.test.js, ChelaTests/WithdrawalsParityTests.swift and the Android WithdrawalsParityTest.",
+  "_comment": "Catching up on withdrawn notifications (core/spec/attention.json, withdrawals). The Gateway answers attention.withdrawals.since with { withdrawals: [{ thread, tags, at }], cursor, complete }, and the page's script posts each answer to the shell as { type: 'page', asked, who, payload } or { type: 'error', asked, who, code, message }, where who is the connect answer's auth.recoveryScope ('' when there is none), and posts { type: 'connected', who } and { type: 'visible' } as triggers. matching: a delivered notification goes when a withdrawal names its thread or its tag and it was sent no later than that withdrawal, by Gateway times only (a notification without at counts as earlier, a withdrawal without at bounds nothing), and an empty thread or tag matches nothing (a desktop notification has a tag and no thread, and no Gateway time). replies: what one answer does, read the same way on every platform: the withdrawals it carries, the who it was answered for, the cursor stored, the cursor asked next (only while complete is false, the cursor moved and the round is inside maxRounds), and whether the origin is asked no more (any error but a retry code). sessions: a whole catch-up through each platform's controller, step by step (begin is a shell trigger, message is what the page posted, advance moves the clock in milliseconds), from the stored cursor and who to every call asked, what is stored after, what is left on screen and whether a call is still in flight: one call in flight per origin with one rerun queued, a call in flight longer than flightMs or replaced by the page's reconnect counted lost, and a cursor replaced or cleared when an answer comes for another signed-in profile. statements: the call each shell evaluates in the page. Read by core/test/withdrawals.test.js, desktop/test/withdrawals.test.js, ChelaTests/WithdrawalsParityTests.swift and the Android WithdrawalsParityTest.",
   "maxRounds": 20,
+  "flightMs": 30000,
   "matching": [
     {
       "name": "a withdrawn thread removes every notification in it and no other",
@@ -67,6 +68,70 @@
       ],
       "withdrawals": [],
       "remaining": ["n1"]
+    },
+    {
+      "name": "a newer alert in a withdrawn thread stays, and the one shown before the withdrawal goes",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-agent-finished-run-1", "at": 1767000000100 },
+        { "id": "n2", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-agent-finished-run-2", "at": 1767000000300 }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-a", "tags": ["openclaw-agent-finished-run-1"], "at": 1767000000200 }
+      ],
+      "remaining": ["n2"]
+    },
+    {
+      "name": "an alert sent at the very time of the withdrawal goes",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1", "at": 1767000000200 }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1767000000200 }
+      ],
+      "remaining": []
+    },
+    {
+      "name": "a notification without a Gateway time was shown before this change and counts as earlier",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1", "at": null },
+        { "id": "n2", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-2", "at": 1767000000900 }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1767000000200 }
+      ],
+      "remaining": ["n2"]
+    },
+    {
+      "name": "a withdrawn tag spares a newer notification that carries it",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-b", "tag": "openclaw-approval-appr-1", "at": 1767000000500 }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-c", "tags": ["openclaw-approval-appr-1"], "at": 1767000000200 }
+      ],
+      "remaining": ["n1"]
+    },
+    {
+      "name": "each withdrawal bounds only what it names, never another withdrawal's matches",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1", "at": 1767000000300 },
+        { "id": "n2", "thread": "agent:main:dashboard:session-b", "tag": "openclaw-approval-appr-2", "at": 1767000000300 }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1767000000100 },
+        { "thread": "agent:main:dashboard:session-z", "tags": ["openclaw-approval-appr-2"], "at": 1767000000500 }
+      ],
+      "remaining": ["n1"]
+    },
+    {
+      "name": "a withdrawal without a time bounds nothing",
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1", "at": 1767000000900 }
+      ],
+      "withdrawals": [
+        { "thread": "agent:main:dashboard:session-a", "tags": [] }
+      ],
+      "remaining": []
     }
   ],
   "replies": [
@@ -75,10 +140,13 @@
       "round": 0,
       "reply": { "type": "page", "asked": "", "payload": { "withdrawals": [{ "thread": "t-a", "tags": ["g-1"], "at": 1 }], "cursor": "c1", "complete": true } },
       "kind": "page",
-      "withdrawals": [{ "thread": "t-a", "tags": ["g-1"] }],
+      "withdrawals": [
+        { "thread": "t-a", "tags": ["g-1"], "at": 1 }
+      ],
       "store": "c1",
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": ""
     },
     {
       "name": "an incomplete page stores its cursor and asks again from it",
@@ -88,7 +156,8 @@
       "withdrawals": [],
       "store": "c2",
       "again": "c2",
-      "stop": false
+      "stop": false,
+      "who": ""
     },
     {
       "name": "an incomplete page whose cursor did not move is not asked again",
@@ -98,7 +167,8 @@
       "withdrawals": [],
       "store": "c2",
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": ""
     },
     {
       "name": "the last round a catch-up may take asks no more",
@@ -108,17 +178,22 @@
       "withdrawals": [],
       "store": "c20",
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": ""
     },
     {
       "name": "a malformed withdrawal is skipped, its tags narrowed, and the rest kept",
       "round": 0,
       "reply": { "type": "page", "asked": "", "payload": { "withdrawals": [{ "thread": "t-a", "tags": ["g-1", 7, ""], "at": 1 }, { "thread": 5, "tags": ["g-2"] }, null, { "thread": "t-b", "tags": "g-3" }, { "thread": "", "tags": [] }], "cursor": "c1", "complete": true } },
       "kind": "page",
-      "withdrawals": [{ "thread": "t-a", "tags": ["g-1"] }, { "thread": "t-b", "tags": [] }],
+      "withdrawals": [
+        { "thread": "t-a", "tags": ["g-1"], "at": 1 },
+        { "thread": "t-b", "tags": [], "at": null }
+      ],
       "store": "c1",
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": ""
     },
     {
       "name": "a page with no cursor is refused and stores nothing",
@@ -128,7 +203,8 @@
       "withdrawals": [],
       "store": null,
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": null
     },
     {
       "name": "a page whose withdrawals are not a list is refused",
@@ -138,7 +214,8 @@
       "withdrawals": [],
       "store": null,
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": null
     },
     {
       "name": "a page with no completeness is refused",
@@ -148,7 +225,8 @@
       "withdrawals": [],
       "store": null,
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": null
     },
     {
       "name": "an older Gateway that does not know the method is asked no more",
@@ -158,7 +236,8 @@
       "withdrawals": [],
       "store": null,
       "again": null,
-      "stop": true
+      "stop": true,
+      "who": ""
     },
     {
       "name": "a Gateway that refuses the method for a scope is asked no more",
@@ -168,7 +247,8 @@
       "withdrawals": [],
       "store": null,
       "again": null,
-      "stop": true
+      "stop": true,
+      "who": ""
     },
     {
       "name": "a Gateway still starting is asked again on the next trigger, not now",
@@ -178,7 +258,8 @@
       "withdrawals": [],
       "store": null,
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": ""
     },
     {
       "name": "a reply that never came is asked again on the next trigger, not now",
@@ -188,7 +269,8 @@
       "withdrawals": [],
       "store": null,
       "again": null,
-      "stop": false
+      "stop": false,
+      "who": ""
     },
     {
       "name": "a message of no known type does nothing",
@@ -198,26 +280,69 @@
       "withdrawals": [],
       "store": null,
       "again": null,
+      "stop": false,
+      "who": null
+    },
+    {
+      "name": "a page answered for a signed-in profile carries who it was answered for",
+      "round": 0,
+      "reply": { "type": "page", "asked": "", "who": "scope-bo", "payload": { "withdrawals": [{ "thread": "t-a", "tags": [], "at": 5 }, { "thread": "t-b", "tags": ["g-1"], "at": "5" }], "cursor": "b1", "complete": true } },
+      "kind": "page",
+      "who": "scope-bo",
+      "withdrawals": [
+        { "thread": "t-a", "tags": [], "at": 5 },
+        { "thread": "t-b", "tags": ["g-1"], "at": null }
+      ],
+      "store": "b1",
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "the page's socket connecting is a trigger, and stores nothing",
+      "round": 0,
+      "reply": { "type": "connected", "who": "scope-ana" },
+      "kind": "trigger",
+      "who": null,
+      "withdrawals": [],
+      "store": null,
+      "again": null,
+      "stop": false
+    },
+    {
+      "name": "the page becoming visible is a trigger, and stores nothing",
+      "round": 0,
+      "reply": { "type": "visible" },
+      "kind": "trigger",
+      "who": null,
+      "withdrawals": [],
+      "store": null,
+      "again": null,
       "stop": false
     }
   ],
   "sessions": [
     {
       "name": "a catch-up pages through until complete, removing as it goes, and the next starts from the stored cursor",
-      "stored": "c0",
+      "stored": { "cursor": "c0", "who": "" },
       "delivered": [
         { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" },
         { "id": "n2", "thread": "agent:main:dashboard:session-b", "tag": "openclaw-approval-appr-2" },
         { "id": "n3", "thread": "agent:main:dashboard:session-c", "tag": "openclaw-agent-finished-run-3" }
       ],
-      "replies": [
-        { "type": "page", "asked": "c0", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1 }], "cursor": "c1", "complete": false } },
-        { "type": "page", "asked": "c1", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-x", "tags": ["openclaw-approval-appr-2"], "at": 2 }], "cursor": "c2", "complete": true } }
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "page", "asked": "c0", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1 }], "cursor": "c1", "complete": false } } },
+        { "message": { "type": "page", "asked": "c1", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-x", "tags": ["openclaw-approval-appr-2"], "at": 2 }], "cursor": "c2", "complete": true } } },
+        { "begin": true }
       ],
-      "asks": ["c0", "c1"],
-      "storedAfter": "c2",
+      "asks": [
+        { "cursor": "c0", "who": "" },
+        { "cursor": "c1", "who": "" },
+        { "cursor": "c2", "who": "" }
+      ],
+      "storedAfter": { "cursor": "c2", "who": "" },
       "remaining": ["n3"],
-      "next": ["c2"]
+      "inFlight": true
     },
     {
       "name": "a first catch-up asks from the start of what is retained",
@@ -225,44 +350,202 @@
       "delivered": [
         { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" }
       ],
-      "replies": [
-        { "type": "page", "asked": "", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": ["openclaw-question-q-1"], "at": 1 }], "cursor": "c1", "complete": true } }
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "page", "asked": "", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": ["openclaw-question-q-1"], "at": 1 }], "cursor": "c1", "complete": true } } },
+        { "begin": true }
       ],
-      "asks": [""],
-      "storedAfter": "c1",
+      "asks": [
+        { "cursor": "", "who": "" },
+        { "cursor": "c1", "who": "" }
+      ],
+      "storedAfter": { "cursor": "c1", "who": "" },
       "remaining": [],
-      "next": ["c1"]
+      "inFlight": true
     },
     {
       "name": "an older Gateway is asked once, and not again on the next foreground",
-      "stored": "c0",
+      "stored": { "cursor": "c0", "who": "" },
       "delivered": [
         { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1" }
       ],
-      "replies": [
-        { "type": "error", "asked": "c0", "code": "INVALID_REQUEST", "message": "unknown method: attention.withdrawals.since" }
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "error", "asked": "c0", "code": "INVALID_REQUEST", "message": "unknown method: attention.withdrawals.since" } },
+        { "begin": true }
       ],
-      "asks": ["c0"],
-      "storedAfter": "c0",
+      "asks": [
+        { "cursor": "c0", "who": "" }
+      ],
+      "storedAfter": { "cursor": "c0", "who": "" },
       "remaining": ["n1"],
-      "next": []
+      "inFlight": false
     },
     {
       "name": "a Gateway still starting is asked again on the next foreground from the same cursor",
-      "stored": "c0",
+      "stored": { "cursor": "c0", "who": "" },
       "delivered": [],
-      "replies": [
-        { "type": "error", "asked": "c0", "code": "UNAVAILABLE", "message": "attention.withdrawals.since unavailable during gateway startup" }
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "error", "asked": "c0", "code": "UNAVAILABLE", "message": "attention.withdrawals.since unavailable during gateway startup" } },
+        { "begin": true }
       ],
-      "asks": ["c0"],
-      "storedAfter": "c0",
+      "asks": [
+        { "cursor": "c0", "who": "" },
+        { "cursor": "c0", "who": "" }
+      ],
+      "storedAfter": { "cursor": "c0", "who": "" },
       "remaining": [],
-      "next": ["c0"]
+      "inFlight": true
+    },
+    {
+      "name": "triggers while a call is in flight queue one rerun, asked from the stored cursor once the call ends",
+      "stored": { "cursor": "c0", "who": "scope-ana" },
+      "delivered": [],
+      "steps": [
+        { "begin": true },
+        { "begin": true },
+        { "begin": true },
+        { "message": { "type": "page", "asked": "c0", "who": "scope-ana", "payload": { "withdrawals": [], "cursor": "c1", "complete": true } } },
+        { "message": { "type": "page", "asked": "c1", "who": "scope-ana", "payload": { "withdrawals": [], "cursor": "c1", "complete": true } } }
+      ],
+      "asks": [
+        { "cursor": "c0", "who": "scope-ana" },
+        { "cursor": "c1", "who": "scope-ana" }
+      ],
+      "storedAfter": { "cursor": "c1", "who": "scope-ana" },
+      "remaining": [],
+      "inFlight": false
+    },
+    {
+      "name": "an incomplete page keeps the call in flight, so a trigger meanwhile waits for the last page",
+      "stored": { "cursor": "c0", "who": "scope-ana" },
+      "delivered": [],
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "page", "asked": "c0", "who": "scope-ana", "payload": { "withdrawals": [], "cursor": "c1", "complete": false } } },
+        { "begin": true },
+        { "message": { "type": "page", "asked": "c1", "who": "scope-ana", "payload": { "withdrawals": [], "cursor": "c2", "complete": true } } }
+      ],
+      "asks": [
+        { "cursor": "c0", "who": "scope-ana" },
+        { "cursor": "c1", "who": "scope-ana" },
+        { "cursor": "c2", "who": "scope-ana" }
+      ],
+      "storedAfter": { "cursor": "c2", "who": "scope-ana" },
+      "remaining": [],
+      "inFlight": true
+    },
+    {
+      "name": "a call in flight longer than flightMs is counted lost, and the next trigger asks again",
+      "stored": { "cursor": "c0", "who": "scope-ana" },
+      "delivered": [],
+      "steps": [
+        { "begin": true },
+        { "advance": 29999 },
+        { "begin": true },
+        { "advance": 1 },
+        { "begin": true }
+      ],
+      "asks": [
+        { "cursor": "c0", "who": "scope-ana" },
+        { "cursor": "c0", "who": "scope-ana" }
+      ],
+      "storedAfter": { "cursor": "c0", "who": "scope-ana" },
+      "remaining": [],
+      "inFlight": true
+    },
+    {
+      "name": "the page's socket connecting asks once, and counts the call it replaced lost",
+      "stored": { "cursor": "c0", "who": "scope-ana" },
+      "delivered": [],
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "connected", "who": "scope-ana" } }
+      ],
+      "asks": [
+        { "cursor": "c0", "who": "scope-ana" },
+        { "cursor": "c0", "who": "scope-ana" }
+      ],
+      "storedAfter": { "cursor": "c0", "who": "scope-ana" },
+      "remaining": [],
+      "inFlight": true
+    },
+    {
+      "name": "the page becoming visible asks from the start when nothing is stored",
+      "stored": null,
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1", "at": 1767000000100 }
+      ],
+      "steps": [
+        { "message": { "type": "visible" } },
+        { "message": { "type": "page", "asked": "", "who": "scope-ana", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1767000000200 }], "cursor": "c1", "complete": true } } }
+      ],
+      "asks": [
+        { "cursor": "", "who": "" }
+      ],
+      "storedAfter": { "cursor": "c1", "who": "scope-ana" },
+      "remaining": [],
+      "inFlight": false
+    },
+    {
+      "name": "a page answered for another signed-in profile replaces the stored cursor, and the next asks from the new one",
+      "stored": { "cursor": "c9", "who": "scope-ana" },
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-question-q-1", "at": 1767000000100 }
+      ],
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "page", "asked": "", "who": "scope-bo", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": [], "at": 1767000000200 }], "cursor": "b1", "complete": true } } },
+        { "begin": true }
+      ],
+      "asks": [
+        { "cursor": "c9", "who": "scope-ana" },
+        { "cursor": "b1", "who": "scope-bo" }
+      ],
+      "storedAfter": { "cursor": "b1", "who": "scope-bo" },
+      "remaining": [],
+      "inFlight": true
+    },
+    {
+      "name": "an error answered for another signed-in profile clears the stored cursor",
+      "stored": { "cursor": "c9", "who": "scope-ana" },
+      "delivered": [],
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "error", "asked": "", "who": "scope-bo", "code": "UNAVAILABLE", "message": "attention.withdrawals.since unavailable during gateway startup" } },
+        { "begin": true }
+      ],
+      "asks": [
+        { "cursor": "c9", "who": "scope-ana" },
+        { "cursor": "", "who": "" }
+      ],
+      "storedAfter": null,
+      "remaining": [],
+      "inFlight": true
+    },
+    {
+      "name": "a whole catch-up keeps a newer alert in a withdrawn thread",
+      "stored": { "cursor": "c0", "who": "" },
+      "delivered": [
+        { "id": "n1", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-agent-finished-run-1", "at": 1767000000100 },
+        { "id": "n2", "thread": "agent:main:dashboard:session-a", "tag": "openclaw-agent-finished-run-2", "at": 1767000000300 }
+      ],
+      "steps": [
+        { "begin": true },
+        { "message": { "type": "page", "asked": "c0", "who": "", "payload": { "withdrawals": [{ "thread": "agent:main:dashboard:session-a", "tags": ["openclaw-agent-finished-run-1"], "at": 1767000000200 }], "cursor": "c1", "complete": true } } }
+      ],
+      "asks": [
+        { "cursor": "c0", "who": "" }
+      ],
+      "storedAfter": { "cursor": "c1", "who": "" },
+      "remaining": ["n2"],
+      "inFlight": false
     }
   ],
   "statements": [
-    { "cursor": "", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"\")" },
-    { "cursor": "c-17:abc", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"c-17:abc\")" },
-    { "cursor": "a\"b\\c", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"a\\\"b\\\\c\")" }
+    { "cursor": "", "who": "", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"\", \"\")" },
+    { "cursor": "c-17:abc", "who": "scope-ana", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"c-17:abc\", \"scope-ana\")" },
+    { "cursor": "a\"b\\c", "who": "w\"\\", "statement": "window.__chelaWithdrawals && window.__chelaWithdrawals.since(\"a\\\"b\\\\c\", \"w\\\"\\\\\")" }
   ]
 }

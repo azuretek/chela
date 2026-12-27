@@ -1822,12 +1822,12 @@
       ]
     },
     "withdrawals": {
-      "what": "notifications the Gateway withdrew while a push was dropped, caught up on foreground and on any push: the delivered ones whose thread or tag was withdrawn removed, the cursor stored per gateway origin and asked again while the page is not complete, and an origin that refused the method asked no more",
+      "what": "notifications the Gateway withdrew while a push was dropped, caught up on foreground, when the page's socket connects or the page becomes visible, and on any push, one call in flight per gateway origin with one rerun queued: the delivered ones whose thread or tag was withdrawn and that the Gateway sent no later than the withdrawal removed, the cursor stored per gateway origin with the signed-in who it was issued for once the page is applied and asked again while the page is not complete, a cursor replaced or cleared for another signed-in profile, and an origin that refused the method asked no more",
       "desktop": [
         {
           "kind": "equal",
           "file": "core/test/withdrawals.test.js",
-          "test": "a whole catch-up pages through, stores the cursor per origin, and stops an origin that refused",
+          "test": "a whole catch-up pages through, stores the cursor per origin and who, keeps one call in flight, and stops an origin that refused",
           "loads": [
             "core/fixtures/withdrawals.json"
           ],
@@ -1835,7 +1835,7 @@
         },
         {
           "kind": "equivalent",
-          "substitutes": "window focus, show and a page-raised alert for the phones' foreground and push arrival, and this app's own notifications closed by their tag for Notification Center or the Android tag: the desktop registers no native push and its notifications carry a tag and no thread",
+          "substitutes": "window focus, show and a page-raised alert for the phones' foreground and push arrival, and this app's own notifications closed by their tag for Notification Center or the Android tag: the desktop registers no native push and its notifications carry a tag, no thread and no Gateway time, so each counts as sent before any withdrawal of its tag",
           "file": "desktop/test/withdrawals.test.js",
           "test": "★ a withdrawn tag closes this app's notification in the OS and tells the page, and every other one stays",
           "loads": [
@@ -1847,7 +1847,7 @@
         {
           "kind": "equal",
           "file": "mobile/ChelaTests/WithdrawalsParityTests.swift",
-          "test": "testEveryCatchUpPagesThroughAndAnOriginThatRefusedIsAskedNoMore",
+          "test": "testEveryCatchUpPagesThroughKeepsOneCallInFlightAndFollowsTheSignedInProfile",
           "loads": [
             "core/fixtures/withdrawals.json"
           ]
@@ -1855,7 +1855,7 @@
         {
           "kind": "equal",
           "file": "mobile/ChelaTests/WithdrawalsParityTests.swift",
-          "test": "testANotificationGoesWhenItsThreadOrItsTagWasWithdrawn",
+          "test": "testANotificationGoesWhenItsThreadOrItsTagWasWithdrawnNoEarlierThanItWasSent",
           "loads": [
             "core/fixtures/withdrawals.json"
           ]
@@ -1865,7 +1865,7 @@
         {
           "kind": "equal",
           "file": "android/app/src/test/kotlin/<package>/WithdrawalsParityTest.kt",
-          "test": "everyCatchUpPagesThroughAndAnOriginThatRefusedIsAskedNoMore",
+          "test": "everyCatchUpPagesThroughKeepsOneCallInFlightAndFollowsTheSignedInProfile",
           "loads": [
             "core/fixtures/withdrawals.json"
           ]
@@ -1873,7 +1873,7 @@
         {
           "kind": "equal",
           "file": "android/app/src/test/kotlin/<package>/WithdrawalsParityTest.kt",
-          "test": "aNotificationGoesWhenItsThreadOrItsTagWasWithdrawn",
+          "test": "aNotificationGoesWhenItsThreadOrItsTagWasWithdrawnNoEarlierThanItWasSent",
           "loads": [
             "core/fixtures/withdrawals.json"
           ]

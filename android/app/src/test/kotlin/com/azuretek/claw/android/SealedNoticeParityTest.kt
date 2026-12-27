@@ -41,6 +41,7 @@ class SealedNoticeParityTest {
             assertEquals(name, optional(expected, "sessionKey"), notice.sessionKey)
             assertEquals(name, optional(expected, "thread"), notice.thread)
             assertEquals(name, optional(expected, "interruption"), notice.interruption)
+            assertEquals(name, Withdrawals.time(expected.opt("at")), notice.at)
             assertEquals(name, optional(expected, "thread") ?: optional(expected, "sessionKey") ?: notice.category, notice.threadKey)
             assertFalse("$name: a path is relative to the Control UI", notice.path.startsWith("/"))
             if (notice.subtitle != null) withSubtitle += 1

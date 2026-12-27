@@ -36,8 +36,8 @@ function os() {
 }
 
 function memoryStore(initial) {
-  const cursors = new Map(initial === null || initial === undefined ? [] : [[ORIGIN, initial]]);
-  return { cursors, get: (o) => cursors.get(o) ?? null, set: (o, v) => cursors.set(o, v) };
+  const marks = new Map(initial === null || initial === undefined ? [] : [[ORIGIN, { ...initial }]]);
+  return { marks, get: (o) => marks.get(o) ?? null, set: (o, v) => marks.set(o, v), clear: (o) => marks.delete(o) };
 }
 
 test('★ a withdrawn tag closes this app\'s notification in the OS and tells the page, and every other one stays', () => {
@@ -47,7 +47,7 @@ test('★ a withdrawn tag closes this app\'s notification in the OS and tells th
     const { center, open, events } = os();
     for (const d of c.delivered) center.show({ id: d.id, title: d.id, body: '', tag: d.tag });
     assert.deepEqual(center.delivered(), c.delivered.map((d) => ({ id: d.id, thread: null, tag: d.tag })), c.name);
-    const store = memoryStore('c0');
+    const store = memoryStore({ cursor: 'c0', who: '' });
     const asked = [];
     const catchUp = createDesktopCatchUp({ store, center, execute: (o, s) => asked.push([o, s]) });
     catchUp.begin(ORIGIN);
@@ -55,8 +55,8 @@ test('★ a withdrawn tag closes this app\'s notification in the OS and tells th
     assert.deepEqual(open(), c.remaining, c.name);
     const gone = c.delivered.map((d) => d.id).filter((id) => !c.remaining.includes(id));
     assert.deepEqual(events, gone.map((id) => ({ id, type: 'close' })), c.name + ': the page hears each close');
-    assert.deepEqual(asked, [[ORIGIN, sinceStatement('c0')]], c.name + ': asked once, through the page at the origin');
-    assert.equal(store.get(ORIGIN), 'c1', c.name);
+    assert.deepEqual(asked, [[ORIGIN, sinceStatement('c0', '')]], c.name + ': asked once, through the page at the origin');
+    assert.deepEqual(store.get(ORIGIN), { cursor: 'c1', who: '' }, c.name);
   }
 });
 
@@ -69,15 +69,16 @@ test('every catch-up session runs through the desktop\'s controller as the share
     };
     const store = memoryStore(c.stored);
     const asked = [];
-    const catchUp = createDesktopCatchUp({ store, center, execute: (o, s) => asked.push(s) });
-    catchUp.begin(ORIGIN);
-    for (const r of c.replies) catchUp.receive(ORIGIN, readReport(JSON.stringify(r)));
-    assert.deepEqual(asked, c.asks.map(sinceStatement), c.name);
-    assert.equal(store.get(ORIGIN), c.storedAfter, c.name);
+    let clock = 1000;
+    const catchUp = createDesktopCatchUp({ store, center, execute: (o, s) => asked.push(s), now: () => clock });
+    for (const s of c.steps) {
+      if (s.begin) catchUp.begin(ORIGIN);
+      else if (s.message) catchUp.receive(ORIGIN, readReport(JSON.stringify(s.message)));
+      else if (typeof s.advance === 'number') clock += s.advance;
+    }
+    assert.deepEqual(asked, c.asks.map((a) => sinceStatement(a.cursor, a.who)), c.name);
+    assert.deepEqual(store.get(ORIGIN), c.storedAfter, c.name);
     assert.deepEqual(shown.map((d) => d.id), c.remaining, c.name);
-    asked.length = 0;
-    catchUp.begin(ORIGIN);
-    assert.deepEqual(asked, c.next.map(sinceStatement), c.name + ': the next focus');
   }
 });
 
@@ -87,10 +88,15 @@ test('the cursor is kept per origin in one file, and a missing or broken file is
     const file = path.join(dir, 'nested', 'withdrawals.json');
     const store = createCursorStore({ file });
     assert.equal(store.get(ORIGIN), null);
-    store.set(ORIGIN, 'c7');
-    store.set('https://other.example', 'x1');
-    assert.equal(createCursorStore({ file }).get(ORIGIN), 'c7', 'a new process reads what the last one stored');
-    assert.equal(createCursorStore({ file }).get('https://other.example'), 'x1');
+    store.set(ORIGIN, { cursor: 'c7', who: 'scope-ana' });
+    store.set('https://other.example', { cursor: 'x1', who: '' });
+    assert.deepEqual(createCursorStore({ file }).get(ORIGIN), { cursor: 'c7', who: 'scope-ana' }, 'a new process reads what the last one stored');
+    assert.deepEqual(createCursorStore({ file }).get('https://other.example'), { cursor: 'x1', who: '' });
+    store.clear(ORIGIN);
+    assert.equal(createCursorStore({ file }).get(ORIGIN), null, 'a cleared origin is gone for the next process');
+    assert.deepEqual(createCursorStore({ file }).get('https://other.example'), { cursor: 'x1', who: '' }, 'and only that origin');
+    writeFileSync(file, JSON.stringify({ [ORIGIN]: 'c3' }));
+    assert.deepEqual(createCursorStore({ file }).get(ORIGIN), { cursor: 'c3', who: '' }, 'an older build\'s bare cursor is read as issued to no one');
     writeFileSync(file, '[not json');
     assert.equal(createCursorStore({ file }).get(ORIGIN), null);
   } finally {

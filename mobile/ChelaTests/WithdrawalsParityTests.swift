@@ -6,8 +6,9 @@ import XCTest
 /// Catching up on withdrawn notifications on the iPhone, against the cases every
 /// platform proves (`core/fixtures/withdrawals.json`) and the spec the app bundles
 /// (`core/spec/attention.json`, withdrawals): which delivered notifications a page
-/// removes, what one answer does, a whole catch-up through `CatchUp` with a stand-in
-/// for Notification Center, and the statement the page is asked with.
+/// removes (by Gateway time), what one answer does, a whole catch-up through `CatchUp`
+/// step by step with a stand-in for Notification Center and a clock the steps move,
+/// the cursor in the app group's defaults, and the statement the page is asked with.
 /// `core/test/withdrawals.test.js` holds the script itself.
 @MainActor
 final class WithdrawalsParityTests: XCTestCase {
@@ -28,23 +29,37 @@ final class WithdrawalsParityTests: XCTestCase {
     private func strings(_ value: Any?) -> [String] { (value as? [String]) ?? [] }
 
     private func delivered(_ value: Any?) -> [Withdrawals.Delivered] {
-        objects(value).map { Withdrawals.Delivered(id: $0["id"] as? String ?? "", thread: $0["thread"] as? String, tag: $0["tag"] as? String) }
+        objects(value).map {
+            Withdrawals.Delivered(id: $0["id"] as? String ?? "", thread: $0["thread"] as? String, tag: $0["tag"] as? String, at: Withdrawals.time($0["at"]))
+        }
     }
 
     private func withdrawals(_ value: Any?) -> [Withdrawals.Withdrawal] {
-        objects(value).map { Withdrawals.Withdrawal(thread: $0["thread"] as? String ?? "", tags: strings($0["tags"])) }
+        objects(value).map { Withdrawals.Withdrawal(thread: $0["thread"] as? String ?? "", tags: strings($0["tags"]), at: Withdrawals.time($0["at"])) }
     }
 
-    /// The cursors a catch-up asked the page with, in order.
+    private func mark(_ value: Any?) -> Withdrawals.Mark? {
+        guard let json = value as? [String: Any], let cursor = json["cursor"] as? String else { return nil }
+        return Withdrawals.Mark(cursor: cursor, who: json["who"] as? String ?? "")
+    }
+
+    /// The cursors a catch-up asked the page with, and who for, in order.
     @MainActor
     private final class Asks {
-        var list: [String] = []
+        var list: [Withdrawals.Mark] = []
+    }
+
+    /// The clock a call's time in flight is measured on.
+    @MainActor
+    private final class Clock {
+        var now = Date(timeIntervalSince1970: 1_767_000_000)
     }
 
     private final class Store: CursorStore {
-        var cursors: [String: String] = [:]
-        func cursor(for origin: String) -> String? { cursors[origin] }
-        func store(_ cursor: String, for origin: String) { cursors[origin] = cursor }
+        var marks: [String: Withdrawals.Mark] = [:]
+        func mark(for origin: String) -> Withdrawals.Mark? { marks[origin] }
+        func store(_ mark: Withdrawals.Mark, for origin: String) { marks[origin] = mark }
+        func clear(for origin: String) { marks[origin] = nil }
     }
 
     private final class Center: WithdrawalsCenter, @unchecked Sendable {
@@ -65,14 +80,15 @@ final class WithdrawalsParityTests: XCTestCase {
         XCTAssertEqual(Withdrawals.bundled, spec, "the bundled spec is the repository's")
         XCTAssertEqual(spec.method, "attention.withdrawals.since")
         XCTAssertEqual(spec.maxRounds, try fixture()["maxRounds"] as? Int)
+        XCTAssertEqual(spec.flightMs, try fixture()["flightMs"] as? Int)
         XCTAssertEqual(Set(spec.retryCodes), ["UNAVAILABLE", "TIMEOUT"])
         XCTAssertEqual(WithdrawalsBridge.script, spec.script)
         XCTAssertTrue(spec.script.contains("handlers." + spec.messageName))
     }
 
-    func testANotificationGoesWhenItsThreadOrItsTagWasWithdrawn() throws {
+    func testANotificationGoesWhenItsThreadOrItsTagWasWithdrawnNoEarlierThanItWasSent() throws {
         let cases = objects(try fixture()["matching"])
-        XCTAssertGreaterThanOrEqual(cases.count, 5)
+        XCTAssertGreaterThanOrEqual(cases.count, 11)
         for c in cases {
             let name = c["name"] as? String ?? ""
             let shown = delivered(c["delivered"])
@@ -89,63 +105,119 @@ final class WithdrawalsParityTests: XCTestCase {
             let reply = Withdrawals.read(c["reply"], retryCodes: Set(spec.retryCodes))
             let kind: String?
             var read: [Withdrawals.Withdrawal] = []
+            var who: String?
             switch reply {
-            case .page(_, let w, _, _): kind = "page"; read = w
-            case .error: kind = "error"
+            case .page(_, let answered, let w, _, _): kind = "page"; read = w; who = answered
+            case .error(_, let answered, _, _): kind = "error"; who = answered
+            case .trigger: kind = "trigger"
             case .none: kind = nil
             }
             XCTAssertEqual(kind, c["kind"] as? String, name)
             XCTAssertEqual(read, withdrawals(c["withdrawals"]), name)
+            XCTAssertEqual(who, c["who"] as? String, name + ": who")
             let step = Withdrawals.step(reply, round: c["round"] as? Int ?? -1, maxRounds: fixture["maxRounds"] as? Int ?? 0)
             XCTAssertEqual(step, Withdrawals.Step(store: c["store"] as? String, again: c["again"] as? String, stop: c["stop"] as? Bool ?? false), name)
         }
     }
 
-    func testEveryCatchUpPagesThroughAndAnOriginThatRefusedIsAskedNoMore() async throws {
+    func testEveryCatchUpPagesThroughKeepsOneCallInFlightAndFollowsTheSignedInProfile() async throws {
         let spec = try spec()
         let sessions = objects(try fixture()["sessions"])
-        XCTAssertFalse(sessions.isEmpty)
+        XCTAssertGreaterThanOrEqual(sessions.count, 12)
         for c in sessions {
             let name = c["name"] as? String ?? ""
             let store = Store()
-            if let stored = c["stored"] as? String { store.cursors[origin] = stored }
+            if let stored = mark(c["stored"]) { store.marks[origin] = stored }
             let center = Center(delivered(c["delivered"]))
             let asks = Asks()
-            let catchUp = CatchUp(spec: spec, store: store, center: center, stopped: StoppedOrigins()) { [origin] at, cursor in
-                XCTAssertEqual(at, origin)
-                asks.list.append(cursor)
+            let clock = Clock()
+            let catchUp = CatchUp(
+                spec: spec, store: store, center: center, stopped: StoppedOrigins(),
+                now: { clock.now },
+                ask: { [origin] at, cursor, who in
+                    XCTAssertEqual(at, origin)
+                    asks.list.append(Withdrawals.Mark(cursor: cursor, who: who))
+                }
+            )
+            for s in objects(c["steps"]) {
+                if s["begin"] as? Bool == true {
+                    catchUp.begin(origin)
+                } else if let message = s["message"] {
+                    await catchUp.receive(origin, Withdrawals.read(message, retryCodes: Set(spec.retryCodes)))
+                } else if let ms = s["advance"] as? Double {
+                    clock.now = clock.now.addingTimeInterval(ms / 1000)
+                }
             }
-            catchUp.begin(origin)
-            for r in objects(c["replies"]) {
-                await catchUp.receive(origin, Withdrawals.read(r, retryCodes: Set(spec.retryCodes)))
-            }
-            XCTAssertEqual(asks.list, strings(c["asks"]), name + ": asks")
-            XCTAssertEqual(store.cursors[origin], c["storedAfter"] as? String, name + ": stored")
+            XCTAssertEqual(asks.list, objects(c["asks"]).compactMap(mark), name + ": asks")
+            XCTAssertEqual(store.marks[origin], mark(c["storedAfter"]), name + ": stored")
             XCTAssertEqual(center.remaining, strings(c["remaining"]), name + ": remaining")
-            asks.list.removeAll()
-            catchUp.begin(origin)
-            XCTAssertEqual(asks.list, strings(c["next"]), name + ": next foreground")
+            XCTAssertEqual(catchUp.inFlight(origin), c["inFlight"] as? Bool, name + ": in flight")
         }
+    }
+
+    func testTheCursorIsStoredOnlyOnceItsPageWasApplied() async throws {
+        let spec = try spec()
+        final class Watched: CursorStore {
+            let center: Center
+            var removedWhenStored: [String]?
+            init(_ center: Center) { self.center = center }
+            func mark(for origin: String) -> Withdrawals.Mark? { nil }
+            func store(_ mark: Withdrawals.Mark, for origin: String) { removedWhenStored = center.remaining }
+            func clear(for origin: String) {}
+        }
+        let center = Center([Withdrawals.Delivered(id: "n1", thread: "t-a", tag: nil, at: 1)])
+        let store = Watched(center)
+        let catchUp = CatchUp(spec: spec, store: store, center: center, stopped: StoppedOrigins()) { _, _, _ in }
+        catchUp.begin(origin)
+        await catchUp.receive(origin, .page(asked: "", who: "", withdrawals: [Withdrawals.Withdrawal(thread: "t-a", tags: [], at: 2)], cursor: "c1", complete: true))
+        XCTAssertEqual(store.removedWhenStored, [], "the notification was gone before the cursor moved")
     }
 
     func testACatchUpStopsAtMaxRoundsWhenTheGatewayNeverSaysComplete() async throws {
         let spec = try spec()
         let asks = Asks()
-        let catchUp = CatchUp(spec: spec, store: Store(), center: Center([]), stopped: StoppedOrigins()) { _, cursor in asks.list.append(cursor) }
+        let catchUp = CatchUp(spec: spec, store: Store(), center: Center([]), stopped: StoppedOrigins()) { _, cursor, who in
+            asks.list.append(Withdrawals.Mark(cursor: cursor, who: who))
+        }
         catchUp.begin(origin)
         var n = 0
         while asks.list.count > n && n < 100 {
-            let asked = asks.list[n]
+            let asked = asks.list[n].cursor
             n += 1
-            await catchUp.receive(origin, .page(asked: asked, withdrawals: [], cursor: "c\(n)", complete: false))
+            await catchUp.receive(origin, .page(asked: asked, who: "", withdrawals: [], cursor: "c\(n)", complete: false))
         }
         XCTAssertEqual(asks.list.count, spec.maxRounds)
     }
 
-    func testTheStatementIsTheGlobalCalledWithTheQuotedCursor() throws {
+    func testTheCursorIsKeptPerOriginInTheGroupDefaultsAndAnEarlierBuildsIsMovedThere() throws {
+        let suite = "chela.tests.withdrawals.\(UUID().uuidString)"
+        let group = try XCTUnwrap(UserDefaults(suiteName: suite + ".group"))
+        let legacy = try XCTUnwrap(UserDefaults(suiteName: suite + ".app"))
+        defer {
+            group.removePersistentDomain(forName: suite + ".group")
+            legacy.removePersistentDomain(forName: suite + ".app")
+        }
+        legacy.set([origin: "c3"], forKey: DefaultsCursorStore.key)
+        let store = DefaultsCursorStore(defaults: group, legacy: legacy)
+        XCTAssertEqual(store.mark(for: origin), Withdrawals.Mark(cursor: "c3", who: ""), "an earlier build's bare cursor, as issued to no one")
+        XCTAssertNil(legacy.dictionary(forKey: DefaultsCursorStore.key), "moved, not copied")
+        store.store(Withdrawals.Mark(cursor: "c7", who: "scope-ana"), for: origin)
+        store.store(Withdrawals.Mark(cursor: "x1", who: ""), for: "https://other.example")
+        let again = DefaultsCursorStore(defaults: group)
+        XCTAssertEqual(again.mark(for: origin), Withdrawals.Mark(cursor: "c7", who: "scope-ana"))
+        again.clear(for: origin)
+        XCTAssertNil(DefaultsCursorStore(defaults: group).mark(for: origin))
+        XCTAssertEqual(DefaultsCursorStore(defaults: group).mark(for: "https://other.example"), Withdrawals.Mark(cursor: "x1", who: ""), "only that origin")
+    }
+
+    func testTheAppNamesItsAppGroup() {
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "ChelaAppGroup") as? String, "group." + (Bundle.main.bundleIdentifier ?? "?"))
+    }
+
+    func testTheStatementIsTheGlobalCalledWithTheQuotedCursorAndWho() throws {
         let spec = try spec()
         for c in objects(try fixture()["statements"]) {
-            XCTAssertEqual(spec.statement(c["cursor"] as? String ?? "?"), c["statement"] as? String)
+            XCTAssertEqual(spec.statement(c["cursor"] as? String ?? "?", who: c["who"] as? String ?? "?"), c["statement"] as? String)
         }
     }
 }

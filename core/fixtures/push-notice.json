@@ -1,5 +1,5 @@
 {
-  "_comment": "Sealed attention notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts): base64url of a 12-byte nonce, the AES-256-GCM ciphertext of the JSON notice, and the 16-byte tag, under the phone key. A notice may carry a thread (its session, or its category for an alert about no one session) and an interruption (time-sensitive for an approval or a question, active otherwise), added within version 1 for issue 212; the cases before the last two are an older gateway's, which sends neither. A notice may carry a subtitle (the agent, when it is not the gateway's default agent); the first three cases are an older gateway's, which sends none, and the phone shows those exactly as before. The notification service extension opens them with SealedNotice.open; core/test/push-notice.test.js and ChelaTests/SealedNoticeParityTests.swift assert the same cases.",
+  "_comment": "Sealed attention notices as the Gateway sends them through the push relay (nucleo src/infra/push-native.ts): base64url of a 12-byte nonce, the AES-256-GCM ciphertext of the JSON notice, and the 16-byte tag, under the phone key. A notice may carry a thread (its session, or its category for an alert about no one session) and an interruption (time-sensitive for an approval or a question, active otherwise), added within version 1 for issue 212; the cases before the last three are an older gateway's, which sends neither. A notice may carry at, the Gateway's time it sent the alert in milliseconds since the epoch, which a withdrawal is compared with (core/fixtures/withdrawals.json); only the last case carries it, and an older gateway sends none. A notice may carry a subtitle (the agent, when it is not the gateway's default agent); the first three cases are an older gateway's, which sends none, and the phone shows those exactly as before. The notification service extension opens them with SealedNotice.open; core/test/push-notice.test.js and ChelaTests/SealedNoticeParityTests.swift assert the same cases.",
   "key": "AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw",
   "cases": [
     {
@@ -110,6 +110,22 @@
         "sessionKey": "agent:ivy:garden",
         "thread": "agent:ivy:garden",
         "interruption": "active"
+      }
+    },
+    {
+      "name": "a reply carrying the Gateway time it was sent",
+      "sealed": "CQkJCQkJCQkJCQkJL6se6IpGgKFY9erXD2SU-7SKv0SU9xY-gK4oNN8mgZMkM_BDyAflsAY0XXZLTqsE8PB1QBqgEnsogAVVlbL3owML5AuGQ-4tfkk7QnA3D8_29z5ov5cby7qqD7i2q3puMrsxrAsIX5Q8SM5tAjHNUES5HOYlRXJE2f2j5UEEMV3L2HynV5mEkK-An9En6w2dfyU5UwvKFUHqU7cB3dfFCltXMjUiVyhW2KJxu63y321fX1aWSVsZBv2X1OagdyyAXlhI6wLmiv32tTRkhu-Qh4wr7m6eLWqq8lMU5oVzehjMM3v05Z73BRFH92G3r9UngwSOqOlxI-UTl-AU8CKezKP98cRO7ltmatnaEEewpkMW",
+      "notice": {
+        "v": 1,
+        "category": "agent-finished",
+        "title": "Garden notes",
+        "body": "Reply ready",
+        "tag": "openclaw-agent-finished-run-15",
+        "path": "chat/ivy/garden?run=run-15",
+        "sessionKey": "agent:ivy:garden",
+        "thread": "agent:ivy:garden",
+        "interruption": "active",
+        "at": 1767000000300
       }
     }
   ],

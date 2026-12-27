@@ -2,6 +2,11 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- The app's app group, whose defaults hold the withdrawals cursor per gateway origin. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.$(CHELA_APP_BUNDLE_ID)</string>
+	</array>
 	<!-- The app's own Keychain group, so this extension reads the push key the app made. -->
 	<key>keychain-access-groups</key>
 	<array>
