@@ -1,0 +1,98 @@
+{
+  "description": "The text-selection menu over the gateway page: when the phone's own edit menu (iOS) or floating selection toolbar (Android) is shown. The Control UI draws its own selection toolbar over a selected chat passage (Copy, Add to chat, Ask in side chat, New session), and the platform's menu was drawn over it at the same time, two menus for one selection. This file is the ONE owner of the message name, the toolbar marker the page puts on its toolbar root, the injected script that reports the selection's facts, and the decision cases: core/selection-menu.js reads it, and the iOS and Android clients bundle THIS FILE, install the script at document start and decide from its cases. The desktop installs nothing: Electron draws no menu on a selection, only on an explicit right-click.",
+  "why": [
+    "Two menus for one selection, reported from the phone: selecting a word in a reply showed the Control UI's toolbar and, overlapping it, the system's Copy, Look Up, Translate menu. The page cannot turn the system menu off; only the host that owns the web view can.",
+    "★ Why the page's own toolbar decides, not editability alone. The system menu is hidden only while the page's toolbar is on screen and the selection is not in an editable field. Hiding it over every non-editable selection would leave a selection the page draws no toolbar for (across two messages, or anywhere outside a chat reply) with no way to copy at all. The toolbar carries Copy, so whenever the system menu is hidden there is still a Copy.",
+    "Why editable fields always keep the system menu. The composer and every input need Paste, Select All and the rest, which only the system menu offers. An editable selection keeps the system menu even if the page's toolbar were up.",
+    "Why a report the page posts, rather than a question the host asks. The menu is shown by the platform at a moment the host does not choose, and neither WKWebView nor WebView can run a script synchronously at that moment. So the page posts the two facts whenever either changes (a selection change, a focus change, the toolbar arriving or leaving), and the host keeps the last one. When the toolbar arrives after the system menu was already shown, the host takes the system menu down.",
+    "★ No report means no change. A page that never posts (an older Control UI with no toolbar marker, a page that is not the gateway) leaves the system menu exactly as the platform draws it, so a page this does not know is never left without a menu.",
+    "THE REMOVAL TRIGGER: delete this once the platforms let a page decline the system selection menu itself, or once the Control UI stops drawing its own toolbar. Removal is the files plus every pointer: core/spec/selection-menu.json, core/selection-menu.js and its tests, the mobile project resource entry, the Android asset entry, SelectionMenu.swift, GatewayWebView.swift, SelectionMenu.kt, GatewayWebView.kt and their tests, and the desktop guard test."
+  ],
+  "messageName": "clawSelectionMenu",
+  "toolbarMarker": "[data-chat-selection-toolbar]",
+  "fields": {
+    "editable": "true when the selection, or the caret, is inside an editable field: a contenteditable element, a textarea, or a text input that has focus",
+    "toolbar": "true while an element carrying the toolbar marker is in the page"
+  },
+  "script": [
+    "(function () {",
+    "  if (window.__chelaSelectionMenu) { return; }",
+    "  window.__chelaSelectionMenu = true;",
+    "  var NAME = 'clawSelectionMenu';",
+    "  var TOOLBAR = '[data-chat-selection-toolbar]';",
+    "  var TEXT_TYPES = ['', 'text', 'search', 'url', 'tel', 'email', 'password', 'number'];",
+    "  function textControl(element) {",
+    "    if (!element || !element.tagName) { return false; }",
+    "    var tag = String(element.tagName).toLowerCase();",
+    "    if (tag === 'textarea') { return true; }",
+    "    if (tag !== 'input') { return false; }",
+    "    return TEXT_TYPES.indexOf(String(element.getAttribute('type') || '').toLowerCase()) >= 0;",
+    "  }",
+    "  function editable() {",
+    "    var active = document.activeElement;",
+    "    var selection = document.getSelection ? document.getSelection() : null;",
+    "    var node = selection && selection.rangeCount ? selection.anchorNode : null;",
+    "    var element = node && (node.nodeType === 1 ? node : node.parentElement);",
+    "    if (element && element.isContentEditable) { return true; }",
+    "    if (!textControl(active)) { return false; }",
+    "    return !node || node === active || (typeof node.contains === 'function' && node.contains(active));",
+    "  }",
+    "  var last = '';",
+    "  function report() {",
+    "    var next = { editable: editable(), toolbar: !!document.querySelector(TOOLBAR) };",
+    "    var key = (next.editable ? 'e' : '-') + (next.toolbar ? 't' : '-');",
+    "    if (key === last) { return; }",
+    "    last = key;",
+    "    try { window.webkit.messageHandlers[NAME].postMessage(next); } catch (e) {}",
+    "  }",
+    "  document.addEventListener('selectionchange', report, true);",
+    "  document.addEventListener('focusin', report, true);",
+    "  document.addEventListener('focusout', function () { setTimeout(report, 0); }, true);",
+    "  function observe() {",
+    "    if (!document.body || typeof MutationObserver !== 'function') { return; }",
+    "    new MutationObserver(report).observe(document.body, { childList: true });",
+    "    report();",
+    "  }",
+    "  if (document.body) { observe(); } else { document.addEventListener('DOMContentLoaded', observe, { once: true }); }",
+    "})();"
+  ],
+  "cases": [
+    {
+      "name": "a chat passage with the page's toolbar up hides the system menu",
+      "report": {
+        "editable": false,
+        "toolbar": true
+      },
+      "systemMenu": false
+    },
+    {
+      "name": "a selection in the composer keeps the system menu",
+      "report": {
+        "editable": true,
+        "toolbar": false
+      },
+      "systemMenu": true
+    },
+    {
+      "name": "an editable selection keeps the system menu even under the page's toolbar",
+      "report": {
+        "editable": true,
+        "toolbar": true
+      },
+      "systemMenu": true
+    },
+    {
+      "name": "a selection the page draws no toolbar for keeps the system menu, so it can still be copied",
+      "report": {
+        "editable": false,
+        "toolbar": false
+      },
+      "systemMenu": true
+    },
+    {
+      "name": "no report yet leaves the system menu as the platform draws it",
+      "report": null,
+      "systemMenu": true
+    }
+  ]
+}

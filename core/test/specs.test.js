@@ -64,6 +64,7 @@ const BUNDLED = {
   'reconnect-resume-shim.json': 'holds the one injected script that strips the Control UI reconnect-resume marker from a chat.send frame before it leaves the page',
   'release.json': 'read at runtime for the release asset names the OTA install URL is built from',
   'render-ready.json': 'holds the one probe that says a loaded page has painted, which the loading cover waits on',
+  'selection-menu.json': 'holds the one injected script that reports the page selection, and the cases that decide when the system edit menu is held back under the page toolbar',
   'settings.json': 'travels with the shared settings page, which cannot read it at runtime itself',
   'tokens.json': 'read at runtime for the notice palettes, the card geometry, the type scale and the tone map',
   'updates.json': 'read at runtime for the check intervals; its action and outcome names are Swift enum raw values, which are compile-time',
@@ -108,6 +109,7 @@ const ANDROID_BUNDLED = {
   'tokens.json': 'imported by core/ui/motion.js, so the shared pages cannot paint without it',
   'quips.json': 'read at runtime for the lines the shared loading page rotates, which the host computes and pushes with the bar',
   'render-ready.json': 'holds the probe that says a loaded page has painted, which the loading cover waits on, and its backstop',
+  'selection-menu.json': 'holds the injected script that reports the page selection, and the cases that decide when the floating selection toolbar is held back under the page toolbar',
   'updates.json': 'read at runtime for the action names the shared update policy answers in for this client',
 };
 

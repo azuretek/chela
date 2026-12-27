@@ -98,6 +98,11 @@ targets:
       # RenderReadyParityTests asserts the bundled copy is the repository's.
       - path: ../core/spec/render-ready.json
         buildPhase: resources
+      # The selection report, bundled for the same reason: it is a script, and
+      # Android installs the same bytes. SelectionMenu reads it and
+      # SelectionMenuParityTests asserts the bundled copy is the repository's.
+      - path: ../core/spec/selection-menu.json
+        buildPhase: resources
       # The native token handoff, bundled rather than mirrored for its shape.
       #
       # NativeControlAuth reads this at runtime for the global name, the client

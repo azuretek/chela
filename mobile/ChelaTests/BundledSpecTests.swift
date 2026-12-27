@@ -38,6 +38,7 @@ final class BundledSpecTests: XCTestCase {
         Reader(name: "banner", decoded: BannerSpec.decodedKeys, ignored: BannerSpec.ignoredKeys),
         Reader(name: "app-frame-inset", decoded: AppFrameInset.decodedKeys, ignored: AppFrameInset.ignoredKeys),
         Reader(name: "render-ready", decoded: RenderReady.decodedKeys, ignored: RenderReady.ignoredKeys),
+        Reader(name: "selection-menu", decoded: SelectionMenu.decodedKeys, ignored: SelectionMenu.ignoredKeys),
         Reader(name: "bootstrap-health", decoded: BootstrapHealth.decodedKeys, ignored: BootstrapHealth.ignoredKeys),
         Reader(name: "issue-report", decoded: IssueReport.decodedKeys, ignored: IssueReport.ignoredKeys),
     ]
