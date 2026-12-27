@@ -129,7 +129,10 @@ class GatewaySession(
     private val executor = Executors.newSingleThreadExecutor()
     private val origin: String? = originOf(gatewayUrl)
 
-    val gatewayView: WebView = WebView(activity)
+    /** When the page's own selection toolbar is up, so the web view's floating one is held back ([SelectionMenu]). */
+    private val selectionMenu = SelectionMenu.bundled(assets)
+
+    val gatewayView: GatewayWebView = GatewayWebView(activity)
 
     /**
      * What the Gateway withdrew while a push to cancel it was dropped (core/spec/attention.json,
@@ -453,6 +456,7 @@ class GatewaySession(
         val name = message.optString("name")
         when (name) {
             AppSettingsAffordance.MESSAGE_NAME -> hooks.openAppSettings()
+            selectionMenu.messageName -> gatewayView.selectionReport = SelectionMenu.Report.from(message.opt("body"))
             StripColour.MESSAGE_NAME -> StripColour.parse(message.opt("body"))?.let { hooks.pageBackground(it) }
             PushBridge.MESSAGE_NAME -> message.optJSONObject("body")?.let { push.receive(it) }
             attention.messageName -> Notifier.clear(activity, Attention.Report.from(message.optJSONObject("body")))
@@ -520,7 +524,7 @@ class GatewaySession(
 
     /** The scripts every load carries, in the order they must run, the transport first. */
     private fun persistent(): List<String> = listOfNotNull(
-        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, withdrawals.messageName, RenderReady.MESSAGE_NAME, StripColour.MESSAGE_NAME, AppSettingsAffordance.MESSAGE_NAME)),
+        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, withdrawals.messageName, RenderReady.MESSAGE_NAME, StripColour.MESSAGE_NAME, selectionMenu.messageName, AppSettingsAffordance.MESSAGE_NAME)),
         frameInset.installation(0.0, 0.0),
         identityScript.ifEmpty { null },
         device.captureScript,
@@ -533,6 +537,7 @@ class GatewaySession(
         attention.observerScript,
         withdrawals.script,
         StripColour.script,
+        selectionMenu.script,
     )
 
     /** The scripts rebuilt for every load: the token, read fresh from the Keystore, and the persisted identity. */

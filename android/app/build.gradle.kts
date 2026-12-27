@@ -120,6 +120,7 @@ val androidSpecs = listOf(
     "reconnect-resume-shim.json", // the chat.send marker shim, installed at document start by ReconnectResumeShim.kt
     "release.json",    // the Android release asset names and the tag prefix, read by Releases.kt
     "render-ready.json", // the paint probe and its backstop the cover waits on, read by RenderReady.kt
+    "selection-menu.json", // the selection report that holds back the floating toolbar under the page's own, installed by GatewaySession
     "settings.json",   // the settings surface split, handed to the shared page by SettingsHost.kt
     "tokens.json",     // imported by ui/motion.js, so the page cannot paint without it
     "updates.json",    // the update actions the shared policy answers in, read by UpdatePolicy.kt

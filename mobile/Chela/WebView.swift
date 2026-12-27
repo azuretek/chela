@@ -121,6 +121,9 @@ struct WebView: UIViewRepresentable {
         /// controller's strong reference to it does not outlive this coordinator.
         /// It answers the one message the injected footer control posts.
         let appSettings: AppSettingsBridge
+        /// Where the page's selection report lands (`SelectionMenu`), held here so
+        /// the content controller's strong reference does not outlive this coordinator.
+        let selectionMenu = SelectionMenuBridge()
         /// The web view's content controller, held so the token handoff script can
         /// be replaced before each load. The token is read fresh every connect, so
         /// a rotated one self-heals; holding the controller rather than the token
@@ -654,6 +657,19 @@ struct WebView: UIViewRepresentable {
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true
         ))
+        // The selection report (`SelectionMenu`), the same bytes Android installs, read
+        // from core/spec/selection-menu.json: it tells `GatewayWebView` when the page's
+        // own selection toolbar is up over a passage that is not editable, so iOS's edit
+        // menu is not drawn over it. At document START so it is listening before the
+        // page draws its first toolbar.
+        if !SelectionMenu.script.isEmpty {
+            scripts.add(context.coordinator.selectionMenu, name: SelectionMenu.messageName)
+            scripts.addUserScript(WKUserScript(
+                source: SelectionMenu.script,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            ))
+        }
         // The device-identity capture, and the same bytes the desktop's owner
         // holds: the script is read from core/spec/device-identity.json rather
         // than ported, so there is one copy of it. It reads the page's device
@@ -797,7 +813,8 @@ struct WebView: UIViewRepresentable {
         // legacy browser, so replacing the token is safe as well as useful.
         configuration.applicationNameForUserAgent = "\(Naming.mobileToken)/\(Naming.buildVersion)"
 
-        let webView = WKWebView(frame: .zero, configuration: configuration)
+        let webView = GatewayWebView(frame: .zero, configuration: configuration)
+        context.coordinator.selectionMenu.webView = webView
         // Not opaque, and painted with the system background rather than left
         // transparent: a transparent web view shows the window behind it for the
         // frame before the page paints, which reads as a flash of the wrong
@@ -851,6 +868,10 @@ struct WebView: UIViewRepresentable {
             .removeScriptMessageHandler(forName: themeMessageName)
         webView.configuration.userContentController
             .removeScriptMessageHandler(forName: AppSettingsBridge.messageName)
+        if !SelectionMenu.messageName.isEmpty {
+            webView.configuration.userContentController
+                .removeScriptMessageHandler(forName: SelectionMenu.messageName)
+        }
         webView.configuration.userContentController
             .removeScriptMessageHandler(forName: PairingBridge.messageName)
         webView.configuration.userContentController

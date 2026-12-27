@@ -1558,6 +1558,53 @@
         }
       ]
     },
+    "selection-menu": {
+      "what": "the phone's own selection menu held back while the Control UI's selection toolbar is up over a passage that is not editable, and kept in every editable field",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "no menu drawn on a selection at all, instead of a system menu held back: Electron shows a menu over the page only on an explicit right-click (attachContextMenu in desktop/src/main.js), which keeps Paste for an editable field, so the desktop installs nothing",
+          "file": "desktop/test/selection-menu.test.js",
+          "test": "★ a selection opens no system menu on the desktop; only a right-click does, and an editable field keeps Paste",
+          "loads": [
+            "core/spec/selection-menu.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/ChelaTests/SelectionMenuParityTests.swift",
+          "test": "testEveryCaseIsAnsweredTheWayTheSpecSays",
+          "loads": [
+            "core/spec/selection-menu.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/SelectionMenuParityTest.kt",
+          "test": "everyCaseIsAnsweredTheWayTheSpecSays",
+          "loads": [
+            "core/spec/selection-menu.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "the floating ActionMode the web view starts for a selection, emptied, for the iPhone's edit menu answering no to every item, proven by the page's own report reaching the web view on a device",
+          "file": "android/app/src/androidTest/kotlin/<package>/SelectionMenuTest.kt",
+          "test": "theFloatingToolbarIsEmptiedOnlyUnderThePagesOwnToolbar",
+          "loads": [
+            "core/spec/selection-menu.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/SelectionMenu.kt",
+            "symbol": "SelectionMenu"
+          }
+        }
+      ]
+    },
     "settings": {
       "what": "the shared Settings surface and each client's command vocabulary",
       "desktop": [
