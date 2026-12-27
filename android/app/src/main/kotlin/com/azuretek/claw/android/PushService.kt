@@ -58,6 +58,9 @@ object Notifier {
     /** The notice's own tag, kept on the notification so a withdrawal by tag finds it ([Withdrawals]). */
     const val EXTRA_TAG = "com.azuretek.claw.android.NOTICE_TAG"
 
+    /** The Gateway's time the notice was sent, kept on the notification so a withdrawal spares a newer one ([Withdrawals]). */
+    const val EXTRA_AT = "com.azuretek.claw.android.NOTICE_AT"
+
     private fun manager(context: Context) = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
 
     /** Every channel the app posts on, created once and kept: their names are what Android Settings lists. */
@@ -87,6 +90,7 @@ object Notifier {
             .setAutoCancel(true)
         notice?.subtitle?.let { builder.setSubText(it) }
         notice?.tag?.takeIf { it.isNotEmpty() }?.let { builder.addExtras(Bundle().apply { putString(EXTRA_TAG, it) }) }
+        notice?.at?.let { builder.addExtras(Bundle().apply { putDouble(EXTRA_AT, it) }) }
         val open = Intent(context, MainActivity::class.java)
             .setAction(ACTION_OPEN)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -117,11 +121,19 @@ object Notifier {
             .filter { it.id == Attention.NOTIFICATION_ID && it.tag != null }
             .map { Attention.Delivered(it.tag, it.tag) }
 
-    /** What is on screen as the withdrawal rule reads it: the thread is the Android tag, and the notice's tag rides in its extras. */
+    /**
+     * What is on screen as the withdrawal rule reads it: the thread is the Android tag, and
+     * the notice's tag and the Gateway's time it was sent ride in its extras (none for one
+     * posted before this build kept it, which counts as earlier than any withdrawal).
+     */
     fun withdrawable(context: Context): List<Withdrawals.Delivered> =
         manager(context)?.activeNotifications.orEmpty()
             .filter { it.id == Attention.NOTIFICATION_ID && it.tag != null }
-            .map { Withdrawals.Delivered(it.tag, it.tag, it.notification.extras?.getString(EXTRA_TAG)) }
+            .map { n ->
+                val extras = n.notification.extras
+                val at = if (extras?.containsKey(EXTRA_AT) == true) extras.getDouble(EXTRA_AT) else null
+                Withdrawals.Delivered(n.tag, n.tag, extras?.getString(EXTRA_TAG), at)
+            }
 
     /** Cancels the notifications the Gateway withdrew, by the Android tag each is posted under. */
     fun withdraw(context: Context, tags: List<String>) {

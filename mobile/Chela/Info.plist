@@ -20,6 +20,11 @@
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<!-- The app group the app shares with its notification service extension, named in
+	     both entitlements files. The withdrawals catch-up keeps its cursor per gateway
+	     origin in this group's defaults (Withdrawals.swift, DefaultsCursorStore). -->
+	<key>ChelaAppGroup</key>
+	<string>group.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<!-- Which app icon this bundle uses, and it is here because App Store
 	     Connect rejected an upload without it (ITMS-90713).
 

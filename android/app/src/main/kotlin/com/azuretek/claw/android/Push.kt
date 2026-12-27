@@ -216,6 +216,8 @@ data class SealedNotice(
     val sessionKey: String?,
     val thread: String? = null,
     val interruption: String? = null,
+    /** The Gateway's time it sent this alert, in milliseconds since the epoch, which a withdrawal is compared with ([Withdrawals.withdrawn]); an older gateway sends none. */
+    val at: Double? = null,
 ) {
     companion object {
         /**
@@ -261,6 +263,7 @@ data class SealedNotice(
                     sessionKey = optional("sessionKey"),
                     thread = optional("thread"),
                     interruption = optional("interruption"),
+                    at = Withdrawals.time(json.opt("at")),
                 )
             }
         } catch (e: Exception) {

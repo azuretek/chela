@@ -11,6 +11,12 @@
 	     through a Focus (issue 212). The notification service extension sets the level; the app holds the capability. -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- The app group the notification service extension shares: the withdrawals catch-up keeps
+	     its cursor per gateway origin in its defaults (Withdrawals.swift, DefaultsCursorStore). -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	</array>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)com.azuretek.claw-mobile</string>

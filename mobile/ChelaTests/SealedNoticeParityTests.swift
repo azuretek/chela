@@ -36,6 +36,7 @@ final class SealedNoticeParityTests: XCTestCase {
         let sessionKey: String?
         let thread: String?
         let interruption: String?
+        let at: Double?
     }
 
     private struct Refused: Decodable {
@@ -59,7 +60,9 @@ final class SealedNoticeParityTests: XCTestCase {
             XCTAssertEqual(opened.sessionKey, testCase.notice.sessionKey, testCase.name)
             XCTAssertEqual(opened.thread, testCase.notice.thread, testCase.name)
             XCTAssertEqual(opened.interruption, testCase.notice.interruption, testCase.name)
+            XCTAssertEqual(opened.at, testCase.notice.at, testCase.name)
         }
+        XCTAssertTrue(fixture.cases.contains { $0.notice.at != nil }, "expected a case carrying the Gateway's time")
         XCTAssertTrue(fixture.cases.contains { $0.notice.thread != nil }, "expected a case naming its thread")
         XCTAssertTrue(fixture.cases.contains { $0.notice.thread == nil }, "expected an older gateway's case, which names none")
     }
@@ -81,6 +84,11 @@ final class SealedNoticeParityTests: XCTestCase {
             XCTAssertEqual(content.interruptionLevel, blocking ? .timeSensitive : .active, testCase.name)
             XCTAssertEqual(content.userInfo["path"] as? String, testCase.notice.path, testCase.name)
             XCTAssertEqual(content.userInfo["tag"] as? String, testCase.notice.tag, testCase.name)
+            // What a withdrawal is matched against (`Withdrawals.delivered`): the thread and the Gateway's time.
+            XCTAssertEqual(content.userInfo["thread"] as? String, content.threadIdentifier, testCase.name)
+            XCTAssertEqual(Withdrawals.time(content.userInfo["at"]), testCase.notice.at, testCase.name)
+            let read = Withdrawals.delivered(id: "n", threadIdentifier: content.threadIdentifier, userInfo: content.userInfo)
+            XCTAssertEqual(read, Withdrawals.Delivered(id: "n", thread: content.threadIdentifier, tag: testCase.notice.tag, at: testCase.notice.at), testCase.name)
         }
     }
 

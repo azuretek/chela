@@ -133,15 +133,16 @@ class GatewaySession(
 
     /**
      * What the Gateway withdrew while a push to cancel it was dropped (core/spec/attention.json,
-     * withdrawals): asked through the page on resume and when a push arrives, the answer
-     * cancels those notifications here ([Withdrawals]).
+     * withdrawals): asked through the page on resume, on a page load, when the page's socket
+     * connects or the page becomes visible, and when a push arrives; the answer cancels
+     * those notifications here ([Withdrawals]).
      */
     private val catchUp = CatchUp(
         withdrawals,
         PrefsCursorStore(activity),
         delivered = { Notifier.withdrawable(activity) },
         remove = { Notifier.withdraw(activity, it) },
-        ask = { at, cursor -> if (!closed && !renderGone && at == origin) gatewayView.evaluateJavascript(withdrawals.statement(cursor), null) },
+        ask = { at, cursor, who -> if (!closed && !renderGone && at == origin) gatewayView.evaluateJavascript(withdrawals.statement(cursor, who), null) },
     )
     private val push = PushBridge(activity, SecureStore(activity), PushStatus.origin(gatewayUrl), attention.acceptsClear) { if (closed) null else gatewayView }
     val cover = LoadingCover(activity, gateway.label, gatewayUrl) { connect() }

@@ -30,6 +30,10 @@ struct SealedNotice: Decodable, Equatable, Sendable {
     /// `time-sensitive` for an approval or a question, `active` otherwise. Added
     /// within version 1; an older gateway sends none.
     let interruption: String?
+    /// The Gateway's time it sent this alert, in milliseconds since the epoch, which a
+    /// withdrawal is compared with (`Withdrawals.withdrawn`). Added within version 1;
+    /// an older gateway sends none.
+    var at: Double?
 
     /// The notice inside `sealed`, or nil when it does not open with `key`: a
     /// wrong key, a tampered or truncated message, or a version this build does
@@ -56,7 +60,8 @@ struct SealedNotice: Decodable, Equatable, Sendable {
     /// its subtitle when it carries a non-empty one (otherwise the subtitle is left
     /// as it was, which is what a notice from an older gateway has always done),
     /// its body, one thread per session, how strongly it interrupts, and the path a
-    /// tap opens.
+    /// tap opens. The thread, the tag and the Gateway's time ride in `userInfo` too,
+    /// which is what a withdrawal is matched against (`Withdrawals.delivered`).
     func show(in content: UNMutableNotificationContent) {
         content.title = title
         if let subtitle, !subtitle.isEmpty { content.subtitle = subtitle }
@@ -68,6 +73,8 @@ struct SealedNotice: Decodable, Equatable, Sendable {
         content.interruptionLevel = timeSensitive ? .timeSensitive : .active
         content.userInfo["path"] = path
         content.userInfo["tag"] = tag
+        content.userInfo["thread"] = threadIdentifier
+        if let at { content.userInfo["at"] = at }
     }
 
     /// The thread this notice belongs to (`Attention.thread`).
