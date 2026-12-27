@@ -68,13 +68,23 @@ final class SelectionMenuParityTests: XCTestCase {
         }
     }
 
-    func testAKeyCommandIsNeverHeldBack() {
-        let plain = WKWebView(frame: .zero)
+    func testTheMenusStandardCopyIsHeldBackToo() {
+        // The edit menu's standard Copy is a UIKeyCommand, so an exception for key
+        // commands left Copy on screen next to the page's own.
         let webView = GatewayWebView(frame: .zero)
         webView.selectionReport = SelectionMenu.Report(editable: false, toolbar: true)
         let copy = #selector(UIResponderStandardEditActions.copy(_:))
         let command = UIKeyCommand(input: "c", modifierFlags: .command, action: copy)
-        XCTAssertEqual(webView.canPerformAction(copy, withSender: command), plain.canPerformAction(copy, withSender: command))
+        XCTAssertFalse(webView.canPerformAction(copy, withSender: command))
+    }
+
+    func testOnlyTheEditMenuIsEmptiedAndOnlyWhileTheCasesSaySo() throws {
+        for item in try repoSpec().cases {
+            let webView = GatewayWebView(frame: .zero)
+            webView.selectionReport = item.report
+            XCTAssertEqual(webView.emptiesMenu(for: .context), !item.systemMenu, item.name)
+            XCTAssertFalse(webView.emptiesMenu(for: .main), "\(item.name): the app's main menu is never touched")
+        }
     }
 
     func testTheBridgeReadsOnlyAWellFormedReport() {
