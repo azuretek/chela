@@ -68,6 +68,32 @@ final class SelectionMenuParityTests: XCTestCase {
         }
     }
 
+    func testOnlyTheGatewayPagesMainFrameMayHideTheMenu() throws {
+        let shown = try XCTUnwrap(URL(string: "https://gateway.example.test/chat/main"))
+        XCTAssertTrue(SelectionMenu.accepts(isMainFrame: true, origin: "https://gateway.example.test", shown: shown))
+        // An embedded frame of the Gateway page, such as a rendered artifact or a plugin view.
+        XCTAssertFalse(SelectionMenu.accepts(isMainFrame: false, origin: "https://gateway.example.test", shown: shown))
+        // A page from another origin, in the main frame or embedded.
+        XCTAssertFalse(SelectionMenu.accepts(isMainFrame: true, origin: "https://pages.example.net", shown: shown))
+        XCTAssertFalse(SelectionMenu.accepts(isMainFrame: true, origin: "https://gateway.example.test:8443", shown: shown))
+        XCTAssertFalse(SelectionMenu.accepts(isMainFrame: true, origin: nil, shown: shown))
+        // Nothing shown yet: nobody may hide the menu.
+        XCTAssertFalse(SelectionMenu.accepts(isMainFrame: true, origin: "https://gateway.example.test", shown: nil))
+        // The default port is the same origin, as Settings compares it.
+        let explicit = try XCTUnwrap(URL(string: "https://gateway.example.test:443/chat"))
+        XCTAssertTrue(SelectionMenu.accepts(isMainFrame: true, origin: "https://gateway.example.test", shown: explicit))
+    }
+
+    func testAReportFromAnotherFrameLeavesTheMenuAlone() {
+        let webView = GatewayWebView(frame: .zero)
+        let bridge = SelectionMenuBridge()
+        bridge.webView = webView
+        // The web view shows no Gateway page yet, so no sender is its own page.
+        bridge.receive(["editable": false, "toolbar": true], isMainFrame: false, origin: "https://pages.example.net")
+        XCTAssertNil(webView.selectionReport)
+        XCTAssertFalse(webView.suppressesSystemMenu)
+    }
+
     func testTheMenusStandardCopyIsHeldBackToo() {
         // The edit menu's standard Copy is a UIKeyCommand, so an exception for key
         // commands left Copy on screen next to the page's own.
