@@ -37,6 +37,15 @@ final class GatewayWebView: WKWebView {
         suppressesSystemMenu && system == .context
     }
 
+    /// The keyboard over the page carries no form accessory bar (previous, next,
+    /// Done): the page is the app's composer, and a native composer's keyboard has
+    /// none (`FormAccessory`). Installed once the web view is in a window, which is
+    /// before any field in it can take focus.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { FormAccessory.install() }
+    }
+
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if suppressesSystemMenu { return false }
         return super.canPerformAction(action, withSender: sender)

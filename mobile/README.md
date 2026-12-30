@@ -122,6 +122,8 @@ or host sleep. Without the fixture URL the test skips explicitly.
 
 ## Background visibility fixture
 
+`FormAccessoryUITests` is opt-in in the same way. Serve `ChelaUITests/Fixtures/form-accessory.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_FORM_ACCESSORY_FIXTURE`. The test focuses the fixture's message field, types, and asserts the keyboard carries no form accessory bar (no `Previous`, `Next` or `Done` button, `FormAccessory.swift`), then that a press on the page's Send reaches the page. It uses no real gateway or credential.
+
 `BackgroundVisibilityUITests/testLeavingTheAppTellsThePageItIsHidden` is opt-in, like the continuity fixture above. Serve `ChelaUITests/Fixtures/background-visibility.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_VISIBILITY_FIXTURE`. The page writes down every `visibilitychange`, `pagehide`, `freeze`, `resume` and `openclaw:shell-visibility` event with its time. The test presses Home, stays away 8 seconds, activates the app, and asserts the app's own hidden signal reached the page while it was away; what WebKit itself told the page is recorded in the `background-visibility` attachment and the log line `[claw] background visibility`, not asserted. Like the continuity fixture it tests a simulator, not a locked physical phone.
 
 ## Attention notifications

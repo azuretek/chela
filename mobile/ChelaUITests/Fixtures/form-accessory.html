@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Form accessory fixture</title>
+<!--
+  A stand-in for the Control UI's composer for FormAccessoryUITests: two fields,
+  so iOS would offer its previous and next arrows, and a Send button pinned to the
+  bottom of the page the way the composer's is. Send counts its presses into the
+  status line ("Sent N"), so a test can tell whether a press with the keyboard up
+  reached the page. Nothing here talks to a gateway.
+-->
+<style>
+  html, body { margin: 0; height: 100%; font: 16px -apple-system; }
+  form { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px; display: flex; gap: 8px; }
+  textarea { flex: 1; font: inherit; min-height: 44px; }
+  button { font: inherit; min-width: 72px; min-height: 44px; }
+  input { margin: 40px 16px 0; font: inherit; }
+  p { margin: 16px; }
+</style>
+</head>
+<body>
+<input aria-label="Title" type="text">
+<p id="status" role="status">Sent 0</p>
+<form>
+  <textarea aria-label="Message"></textarea>
+  <button type="button" id="send">Send</button>
+</form>
+<script>
+  let sent = 0;
+  document.getElementById("send").addEventListener("click", () => {
+    sent += 1;
+    document.getElementById("status").textContent = "Sent " + sent;
+  });
+</script>
+</body>
+</html>
