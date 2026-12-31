@@ -318,10 +318,10 @@ class AppIconHost(
         val shown = try {
             follower.follow(tokens, deviceIsDark())
         } catch (e: Exception) {
-            android.util.Log.w("ChelaIcon", "could not change the launcher icon: " + e.message)
+            android.util.Log.w("NucleoIcon", "could not change the launcher icon: " + e.message)
             null
         }
-        if (shown != null) android.util.Log.i("ChelaIcon", "launcher icon is now $shown")
+        if (shown != null) android.util.Log.i("NucleoIcon", "launcher icon is now $shown")
         return shown
     }
 }

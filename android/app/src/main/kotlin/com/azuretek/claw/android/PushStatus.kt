@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * What Settings, Notifications says about push on this device, in plain words: the
- * Android row the iPhone's mobile/Chela/PushStatus.swift draws there (#200).
+ * Android row the iPhone's mobile/Nucleo/PushStatus.swift draws there (#200).
  *
  * Every fact comes from [Push] and [PushBridge], which already hold them: whether this
  * build has the Firebase config, what Android answered about notifications, whether a
@@ -64,7 +64,7 @@ data class PushStatus(val kind: Kind, val tone: String, val label: String, val d
             if (facts.authorization == Authorization.DENIED) {
                 return PushStatus(
                     Kind.NOT_ALLOWED, "warn", "Notifications off",
-                    "Android is not allowing Chela to show notifications. Turn them on in Settings, then come back here.",
+                    "Android is not allowing Núcleo to show notifications. Turn them on in Settings, then come back here.",
                     OPEN_NOTIFICATION_SETTINGS,
                 )
             }
@@ -76,7 +76,7 @@ data class PushStatus(val kind: Kind, val tone: String, val label: String, val d
                 if (outcome.ok) {
                     return PushStatus(
                         Kind.REGISTERED, "ok", "Registered",
-                        "Registered with $gateway ${whenText(outcome.atMillis)}. It notifies this phone while Chela is closed or in the background.",
+                        "Registered with $gateway ${whenText(outcome.atMillis)}. It notifies this phone while Núcleo is closed or in the background.",
                         null,
                     )
                 }
@@ -92,7 +92,7 @@ data class PushStatus(val kind: Kind, val tone: String, val label: String, val d
             if (facts.keyUnavailable) {
                 return PushStatus(
                     Kind.FAILED, "err", "Registration failed",
-                    "Chela could not keep its push key in the Android Keystore, so it had nothing to register. Reopening the app tries again.",
+                    "Núcleo could not keep its push key in the Android Keystore, so it had nothing to register. Reopening the app tries again.",
                     null,
                 )
             }
@@ -109,7 +109,7 @@ data class PushStatus(val kind: Kind, val tone: String, val label: String, val d
             if (facts.authorization == Authorization.NOT_ASKED) {
                 return PushStatus(
                     Kind.WAITING_FOR_TOKEN, "muted", "Waiting for a push token",
-                    "Chela asks to send notifications the next time it connects to a gateway, and gets a push token once you allow them.",
+                    "Núcleo asks to send notifications the next time it connects to a gateway, and gets a push token once you allow them.",
                     null,
                 )
             }
@@ -129,11 +129,11 @@ data class PushStatus(val kind: Kind, val tone: String, val label: String, val d
             val text = (message ?: "").trim()
             fun says(phrase: String) = text.contains(phrase, ignoreCase = true)
             return when {
-                says("reaches no device") -> "The push relay says this phone's push token reaches no device. Reopening Chela gets a fresh token."
+                says("reaches no device") -> "The push relay says this phone's push token reaches no device. Reopening Núcleo gets a fresh token."
                 says("did not register this device") -> when (relayReason) {
-                    "relay-unreachable" -> "The gateway could not reach the push relay. It tries again the next time Chela connects."
-                    "relay-refused" -> "The push relay refused to register this phone. It tries again the next time Chela connects."
-                    else -> "The push relay did not register this phone. It tries again the next time Chela connects."
+                    "relay-unreachable" -> "The gateway could not reach the push relay. It tries again the next time Núcleo connects."
+                    "relay-refused" -> "The push relay refused to register this phone. It tries again the next time Núcleo connects."
+                    else -> "The push relay did not register this phone. It tries again the next time Núcleo connects."
                 }
                 says("requires a paired device") -> "This connection is not a paired device, so the gateway has nowhere to keep the registration. Pair this phone with the gateway."
                 says("authenticated user profile") -> "The gateway has roles switched on and this connection is not signed in to a user profile."

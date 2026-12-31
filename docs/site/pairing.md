@@ -1,5 +1,5 @@
 ---
-summary: "Connect Chela to a Núcleo gateway, trust its certificate, and approve the device."
+summary: "Connect the Núcleo app to a Núcleo gateway, trust its certificate, and approve the device."
 title: "Connect and pair"
 ---
 
@@ -17,7 +17,7 @@ The setup window opens on first launch.
 
 Use an address with a real certificate, such as your tailnet name (`https://<host>.<tailnet>.ts.net`) or a reverse proxy, with no port. See [Install](/install#reach-it-from-elsewhere).
 
-An address on the gateway's own port, `:18789`, is self-signed, so Chela **refuses** the first connection and raises a notice with a link to Settings, where the certificate is waiting. Trusting it pins that exact certificate for that host alone. If the host later presents a different one, Chela says so and shows both, and the old pin stays until you choose otherwise. There is no yes-or-no prompt, on purpose: the safe outcome is the one you get by doing nothing.
+An address on the gateway's own port, `:18789`, is self-signed, so Núcleo **refuses** the first connection and raises a notice with a link to Settings, where the certificate is waiting. Trusting it pins that exact certificate for that host alone. If the host later presents a different one, Núcleo says so and shows both, and the old pin stays until you choose otherwise. There is no yes-or-no prompt, on purpose: the safe outcome is the one you get by doing nothing.
 
 ## 2. Approve the device
 
@@ -25,4 +25,4 @@ The first time a new device connects, the gateway can ask for it to be approved.
 
 ## Several gateways
 
-Chela keeps a list. Switch between gateways in Settings, or from the tray on the desktop.
+Núcleo keeps a list. Switch between gateways in Settings, or from the tray on the desktop.

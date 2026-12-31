@@ -1,4 +1,4 @@
-// A notification comes from Chela, not from Electron or a browser (#193).
+// A notification comes from Núcleo, not from Electron or a browser (#193).
 //
 // On Windows the sender name and icon of a toast are not in the toast: Windows
 // looks up the app's AppUserModelID and takes both from the Start menu shortcut

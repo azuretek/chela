@@ -23,12 +23,12 @@ test('the android boot script prepares the device surface and reads it back', ()
 });
 
 test('a system surface is named before a pixel is judged on the iOS lane', () => {
-  const guard = read('mobile/ChelaUITests/SystemSurface.swift');
+  const guard = read('mobile/NucleoUITests/SystemSurface.swift');
   assert.match(guard, /springboard/, 'the iOS guard must ask SpringBoard for a system alert that would cover the app');
   assert.match(guard, /runningForeground/, 'the iOS guard must require the app to be frontmost');
   assert.match(guard, /failureSuffix/, 'the iOS guard must offer a suffix a capture failure can carry');
   for (const file of ['SheetBandUITests.swift', 'SurfacesHandoffUITests.swift']) {
-    const source = read('mobile/ChelaUITests/' + file);
+    const source = read('mobile/NucleoUITests/' + file);
     assert.match(source, /SystemSurface\.requireOurs\(/, file + ' must guard the surface before it judges a pixel');
   }
 });

@@ -46,7 +46,7 @@ class MainActivity : Activity() {
         private set
     private lateinit var connection: Connection
     private var identityScript: String = ""
-    private var product: String = "Chela"
+    private var product: String = "Núcleo"
     private var updater: ApkUpdater? = null
     private var network: ConnectivityManager.NetworkCallback? = null
 
@@ -93,7 +93,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         // Read from the bundled spec rather than declared here, so the product name has one owner.
-        product = Naming.product(assets).ifEmpty { "Chela" }
+        product = Naming.product(assets).ifEmpty { "Núcleo" }
         // The reporter before anything else that can fail, so a crash from here on is caught
         // as a report and what earlier runs queued is sent (core/spec/issue-report.json).
         IssueReporter.start(this, intent, versionName(), product)
@@ -134,7 +134,7 @@ class MainActivity : Activity() {
 
         // The wake rule decides when the page's transport is asked to recheck its socket;
         // this only reports what happened, by the names the spec gives this client.
-        wake = WakeMonitor(WakeRule.bundled(assets)) { android.util.Log.i("ChelaWake", it) }.also { monitor ->
+        wake = WakeMonitor(WakeRule.bundled(assets)) { android.util.Log.i("NucleoWake", it) }.also { monitor ->
             monitor.reconnect = { session?.resumed { monitor.report("page:rendered") } }
         }
         watchNetwork()
@@ -230,7 +230,7 @@ class MainActivity : Activity() {
     private fun noticeAction(command: String) {
         when (command) {
             "settings" -> openSettings(tab = null)
-            else -> android.util.Log.w("ChelaNotices", "no host command for a notice: $command")
+            else -> android.util.Log.w("NucleoNotices", "no host command for a notice: $command")
         }
     }
 
@@ -254,7 +254,7 @@ class MainActivity : Activity() {
             IssueReporter.live?.report("bootFailure", mapOf("bootAttempts" to banner.attempts, "stage" to banner.stage))
             // Android installs nothing lower than what is installed, so there is no rollback to plan.
             val plan = bootHealth.rollbackPlan(version, verdict, lastKnownGood = null, canInstall = false)
-            android.util.Log.w("ChelaBoot", "this build failed to start " + verdict.attempts + " times; rollback: " + (plan.skip ?: "planned"))
+            android.util.Log.w("NucleoBoot", "this build failed to start " + verdict.attempts + " times; rollback: " + (plan.skip ?: "planned"))
         }
         bootMarker.write(bootHealth.beginAttempt(previous, version, bootHealth.stages.first()))
     }
@@ -302,7 +302,7 @@ class MainActivity : Activity() {
             manager.registerDefaultNetworkCallback(callback)
             network = callback
         } catch (e: Exception) {
-            android.util.Log.w("ChelaWake", "the network cannot be watched: " + e.message)
+            android.util.Log.w("NucleoWake", "the network cannot be watched: " + e.message)
         }
     }
 
@@ -418,7 +418,7 @@ class MainActivity : Activity() {
                         .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName),
                 )
             } catch (e: Exception) {
-                android.util.Log.w("ChelaPush", "no settings screen for this app's notifications: " + e.message)
+                android.util.Log.w("NucleoPush", "no settings screen for this app's notifications: " + e.message)
             }
         }
     }

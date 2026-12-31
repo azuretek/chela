@@ -33,7 +33,7 @@ const STATE = {
     { label: 'Channel', value: 'dev' },
     { label: 'Electron', value: '44.4.1 \u00b7 Chromium 152.0.7977.78' },
     { label: 'Platform', value: 'Windows 10.0.26200 x64' },
-    { label: 'Config', value: 'C:\\Users\\guest\\AppData\\Roaming\\Chela\\config.json' },
+    { label: 'Config', value: 'C:\\Users\\guest\\AppData\\Roaming\\Núcleo\\config.json' },
   ],
   gateway: { product: 'Núcleo', version: '0.0.1-dev.142', commit: '9be44ce0d53dcf98897c0c7c6abef25c45308117', openclawVersion: '2026.12.12' },
 };

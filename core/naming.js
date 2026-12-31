@@ -15,7 +15,7 @@
 //
 //   desktop/src/*.js        imports this module, for anything a person reads
 //   desktop/test/           asserts the surfaces that cannot import it at all
-//   mobile/Chela/Naming.swift mirrors it, and mobile/ChelaTests proves the mirror
+//   mobile/Nucleo/Naming.swift mirrors it, and mobile/NucleoTests proves the mirror
 //
 // The one thing it is not: an environment variable, or anything else that can
 // differ between two launches or two builds of one commit. `productName` decides
@@ -28,10 +28,17 @@ import spec from './spec/naming.json' with { type: 'json' };
 /** What a person calls this product. The only spelling of it in the repo. */
 export const product = spec.product;
 
+/**
+ * The product name without its accent, for the surfaces that cannot carry one: the
+ * Xcode project, scheme, targets and source directories, Android's Gradle project,
+ * and file names a script repeats. The spec's own `why` says which surface takes which.
+ */
+export const ascii = spec.ascii;
+
 /** `owner/name`, the slug every URL and `gh` invocation is built from. */
 export const repo = `${spec.repo.owner}/${spec.repo.name}`;
 
-/** Núcleo, the gateway this client connects to: the one other repo Chela links to. */
+/** The Núcleo gateway this client connects to: the one other repo this client links to. */
 export const serverRepo = `${spec.server.repo.owner}/${spec.server.repo.name}`;
 
 export const repoUrl = `https://github.com/${repo}`;

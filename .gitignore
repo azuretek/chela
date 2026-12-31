@@ -55,7 +55,7 @@ mobile/build/
 # The Firebase app config that lets the iPhone build get a push token. It carries an
 # API key, so it is never committed: the release writes it from the
 # CHELA_GOOGLE_SERVICE_INFO_PLIST secret, and a build without it runs without push.
-mobile/Chela/GoogleService-Info.plist
+mobile/Nucleo/GoogleService-Info.plist
 
 # The Android app's Firebase config, for the same reason: the release writes it from the
 # CHELA_GOOGLE_SERVICES_JSON secret, and a build without it runs without push.

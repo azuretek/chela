@@ -7,7 +7,7 @@
       dark. The window background stays the light one for the reason values/themes.xml
       gives.
     -->
-    <style name="Theme.Chela" parent="@android:style/Theme.Material.NoActionBar">
+    <style name="Theme.Nucleo" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
     </style>
 </resources>

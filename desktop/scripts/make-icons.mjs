@@ -124,8 +124,8 @@ for (const { bucket, mode, svg } of bucketIcons({ full: true })) {
   targets.push({ file: 'desktop/src/assets/' + iconFile(bucket, mode, { full: true }), size: 512, svg: Buffer.from(svg, 'utf8'), treatment: 'canvas' });
 }
 for (const { bucket, mode, svg } of bucketIcons({ square: true })) {
-  if (bucket.primary) targets.push({ file: 'mobile/Chela/Assets.xcassets/' + iosIconFile(bucket, mode), size: 1024, svg: Buffer.from(svg, 'utf8'), treatment: 'square' });
-  targets.push({ file: 'mobile/Chela/Assets.xcassets/' + iosAltIconFile(bucket, mode), size: 1024, svg: Buffer.from(svg, 'utf8'), treatment: 'square' });
+  if (bucket.primary) targets.push({ file: 'mobile/Nucleo/Assets.xcassets/' + iosIconFile(bucket, mode), size: 1024, svg: Buffer.from(svg, 'utf8'), treatment: 'square' });
+  targets.push({ file: 'mobile/Nucleo/Assets.xcassets/' + iosAltIconFile(bucket, mode), size: 1024, svg: Buffer.from(svg, 'utf8'), treatment: 'square' });
   // The Android launcher's art, the same opaque square: an adaptive icon
   // (artwork.mjs androidAdaptive) draws it into the launcher's visible 72 dp,
   // which is 288 px at the densest screen Android names (xxxhdpi), so one

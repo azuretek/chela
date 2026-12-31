@@ -61,12 +61,12 @@ class PromptMetadataParityTest {
 
     @Test
     fun thisClientsBlockIsThePhonesShapeWithItsOwnFacts() {
-        val facts = metadata.facts("Pixel", "15", "Google Pixel 8 (shiba)", "en-US", "Europe/London", "Chela (chela-android)", "9.9.9")
+        val facts = metadata.facts("Pixel", "15", "Google Pixel 8 (shiba)", "en-US", "Europe/London", "Núcleo (chela-android)", "9.9.9")
         assertEquals("the fields this client can answer for, in the spec's order", listOf("host", "os", "locale", "timezone", "client"), metadata.fields.filter { it in facts })
         assertFalse("a phone has no OS account to report", facts.containsKey("user"))
         assertFalse("a phone has no home directory to report", facts.containsKey("home"))
         assertEquals("Android 15 on Google Pixel 8 (shiba)", facts["os"])
-        assertEquals("Chela (chela-android) 9.9.9", facts["client"])
+        assertEquals("Núcleo (chela-android) 9.9.9", facts["client"])
         val lines = metadata.formatBlock(facts).split("\n")
         assertEquals("Mobile client context: \u27E6openclaw:ctx\u27E7", lines.first())
         assertEquals(metadata.framing, lines.subList(1, 1 + metadata.framing.size))
@@ -81,7 +81,7 @@ class PromptMetadataParityTest {
         assertFalse("the spec's hook is empty, so this test would prove nothing", hook.isEmpty())
         assertEquals("the script this app installs is the one the spec owns", hook, metadata.script)
         assertEquals(fixture.getJSONObject("hook").getInt("lines"), metadata.script.split("\n").size)
-        val block = metadata.formatBlock(metadata.facts("Pixel", "15", "Pixel 8", "en-US", "UTC", "Chela (chela-android)", "9.9.9"))
+        val block = metadata.formatBlock(metadata.facts("Pixel", "15", "Pixel 8", "en-US", "UTC", "Núcleo (chela-android)", "9.9.9"))
         val installation = metadata.installation(true, block)
         assertTrue("the shared script is installed unchanged, last", installation.endsWith("\n" + hook))
         val statement = installation.removeSuffix("\n" + hook)

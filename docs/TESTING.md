@@ -60,7 +60,7 @@ is a dead zone over the Control UI.
 
 `core/fixtures/` holds input/output pairs, and every client reproduces the same
 pairs: `core/test/` in JavaScript (which the desktop runs itself),
-`mobile/ChelaTests/*ParityTests` in Swift and
+`mobile/NucleoTests/*ParityTests` in Swift and
 `android/app/src/test/.../*ParityTest` on the JVM. That is what turns "the
 interfaces agree" into something a failing test can contradict, and it is why a
 spec change regenerates the fixtures in the same commit.
@@ -94,7 +94,7 @@ first.
   fails there, asserts the three animation scales are zero, waits bounded for our window
   to hold input focus, and clears another app's ANR dialog with the system's close-dialogs
   broadcast.
-- iOS: `mobile/ChelaUITests/SystemSurface.swift` requires the app to be frontmost and no
+- iOS: `mobile/NucleoUITests/SystemSurface.swift` requires the app to be frontmost and no
   SpringBoard alert to be up before `SheetBandUITests` and `SurfacesHandoffUITests` read
   a pixel; a covered screen fails naming the surface, and the same suffix is appended to a
   capture comparison failure.

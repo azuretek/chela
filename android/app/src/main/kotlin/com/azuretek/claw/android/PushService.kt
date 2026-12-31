@@ -77,7 +77,7 @@ object Notifier {
         if (!Attention.showsSystemNotification(Foreground.inFront)) return false
         val manager = manager(context) ?: return false
         channels(context)
-        val product = Naming.product(context.assets).ifEmpty { "Chela" }
+        val product = Naming.product(context.assets).ifEmpty { "Núcleo" }
         val thread = notice?.threadKey ?: UNREAD
         val channel = Attention.channel(notice?.category ?: "", notice?.timeSensitive ?: false)
         val text = notice?.body ?: "Something is waiting for you."

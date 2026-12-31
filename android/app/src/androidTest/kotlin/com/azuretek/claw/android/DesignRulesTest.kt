@@ -229,7 +229,14 @@ class DesignRulesTest {
                 signedIn(scenario)
                 Launch.onMain(scenario) { it.about.updater = null; it.openSettings(tab = null); it.openAbout() }
                 val about = { script: String -> Launch.evaluate(scenario, { it.aboutSurface!!.view }, script) }
-                Launch.waitFor("About's check button", 15_000) { about("!!document.getElementById('check') && !document.getElementById('check').disabled") == "true" }
+                // The button is in the HTML, so it exists and is enabled as soon as the page is
+                // parsed up to it, before about.js (a script at the end of the body) has run and
+                // attached its click handler. A press in that gap does nothing, and the check
+                // below read "Check for updates" (#241). Past the loading state the parser has
+                // run every script in the body, so the handler is attached.
+                Launch.waitFor("About's check button", 15_000) {
+                    about("document.readyState !== 'loading' && !!document.getElementById('check') && !document.getElementById('check').disabled") == "true"
+                }
                 val pressed = about(
                     "(function () { var b = document.getElementById('check'); window.__rest = b.textContent; window.__marks = [];" +
                         " new MutationObserver(function () { window.__marks.push([performance.now(), b.textContent]); }).observe(b, { childList: true, characterData: true, subtree: true });" +

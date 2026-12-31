@@ -5,7 +5,7 @@
 // the JSON notice, then the 16-byte tag, which is CryptoKit's combined form. The
 // relay, Firebase and Apple carry only those bytes. This test opens the shared
 // fixture with Node's own AES-GCM, so the format is pinned by a second
-// implementation; ChelaTests/SealedNoticeParityTests.swift opens the same cases
+// implementation; NucleoTests/SealedNoticeParityTests.swift opens the same cases
 // with the extension's code, and a notice that does not open is refused rather
 // than shown half-read.
 

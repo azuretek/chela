@@ -77,7 +77,7 @@ class GatewaySession(
     private val scheduler: Scheduler = MainScheduler(),
 ) {
     companion object {
-        private const val LOG = "ChelaGateway"
+        private const val LOG = "NucleoGateway"
     }
 
     /** What the page asks of the shell around it. */

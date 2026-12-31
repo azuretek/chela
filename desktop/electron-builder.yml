@@ -1,5 +1,5 @@
 appId: com.azuretek.claw-desktop
-productName: Chela
+productName: Núcleo
 copyright: Copyright © 2026 Abi Renhart
 
 directories:
@@ -182,7 +182,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Chela
+  shortcutName: Núcleo
 
 # AppImage is the only Linux target, and that is an update decision rather than a
 # packaging preference. electron-updater ships four Linux updaters; AppImage is
@@ -198,13 +198,13 @@ nsis:
 # host CPU never has to match.
 #
 # artifactName matches the other two platforms. The default carries a space
-# ("Chela-1.0.0.AppImage"), and the released filename is what people type
+# ("Núcleo-1.0.0.AppImage"), and the released filename is what people type
 # into chmod.
 #
 # syncDesktopName pairs with `desktopName` in package.json, and matters more for
 # this app than for most. Electron sets WM_CLASS from the desktop entry name, and
 # that is how a desktop environment links a running window back to its .desktop
-# file. Without the pair, GNOME and KDE show Chela under a generic Electron
+# file. Without the pair, GNOME and KDE show Núcleo under a generic Electron
 # icon in the dock and in alt-tab, for an app that lives in the tray for weeks,
 # the icon is most of what anyone sees of it.
 linux:

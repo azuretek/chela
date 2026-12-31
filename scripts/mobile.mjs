@@ -74,8 +74,8 @@ switch (task) {
     if (!have('xcodebuild')) skip('xcodebuild is not available (no Xcode)');
     generateProject();
     run('xcodebuild', [
-      '-project', 'Chela.xcodeproj',
-      '-scheme', 'Chela',
+      '-project', 'Nucleo.xcodeproj',
+      '-scheme', 'Nucleo',
       '-sdk', 'iphonesimulator',
       '-destination', 'generic/platform=iOS Simulator',
       'build-for-testing',
@@ -87,8 +87,8 @@ switch (task) {
     if (!have('xcodebuild')) skip('xcodebuild is not available (no Xcode)');
     generateProject();
     run('xcodebuild', [
-      '-project', 'Chela.xcodeproj',
-      '-scheme', 'Chela',
+      '-project', 'Nucleo.xcodeproj',
+      '-scheme', 'Nucleo',
       '-sdk', 'iphonesimulator',
       '-destination', 'generic/platform=iOS Simulator',
       'build',
