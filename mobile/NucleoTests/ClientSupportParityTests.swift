@@ -83,6 +83,7 @@ final class ClientSupportParityTests: XCTestCase {
     func testTheBridgePutsThePromptOnTheBannerAndTakesItDown() throws {
         let spec = try spec()
         let board = NoticeBoard()
+        func shown() -> Notice? { board.all.first { $0.id == spec.notice.id } }
         let bridge = ClientSupportBridge()
         bridge.board = board
         let entry: [String: Any] = [
@@ -91,18 +92,18 @@ final class ClientSupportParityTests: XCTestCase {
             "releasesUrl": "https://github.com/azuretek/nucleo-client/releases",
         ]
         bridge.apply(["type": "support", "support": entry], origin: "https://gw.example", current: "0.0.1-dev.440")
-        let notice = try XCTUnwrap(board.get(spec.notice.id), "a build below the minimum raises the prompt")
+        let notice = try XCTUnwrap(shown(), "a build below the minimum raises the prompt")
         XCTAssertEqual(notice.action?.command, ClientSupportBridge.command)
         XCTAssertEqual(bridge.shown?.url.absoluteString, "https://nucleo.azuretek.com/clients", "an iPhone opens the install page")
 
         bridge.forget(unless: "https://gw.example")
-        XCTAssertNotNil(board.get(spec.notice.id), "the gateway that raised it keeps it")
+        XCTAssertNotNil(shown(), "the gateway that raised it keeps it")
         bridge.apply(["type": "support", "support": NSNull()], origin: "https://gw.example", current: "0.0.1-dev.440")
-        XCTAssertNil(board.get(spec.notice.id), "a publish with no entry takes it down")
+        XCTAssertNil(shown(), "a publish with no entry takes it down")
         XCTAssertNil(bridge.shown)
 
         bridge.apply(["type": "support", "support": entry], origin: "https://gw.example", current: "0.0.1-dev.440")
         bridge.forget(unless: "https://other.example")
-        XCTAssertNil(board.get(spec.notice.id), "another gateway takes it down")
+        XCTAssertNil(shown(), "another gateway takes it down")
     }
 }

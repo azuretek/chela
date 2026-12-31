@@ -41,6 +41,12 @@ function check(name, ok, detail) {
   else { console.error('FAIL ' + name + ': ' + detail); failed = true; }
 }
 
+// A run from source reports no stamped version, which rightly gets no prompt
+// (core/spec/client-support.json, unversioned). This run is a dev build, as the
+// release workflow stamps one, so the rule has a version to compare.
+const STAMPED = '0.0.1-dev.440.eccfd0ca61';
+app.getVersion = () => STAMPED;
+
 // The button's effect, recorded rather than performed: a harness must not open a browser.
 const opened = [];
 shell.openExternal = async (url) => { opened.push(String(url)); };
@@ -153,6 +159,7 @@ app.whenReady().then(async () => {
   }, 10000);
   check('a gateway that needs a newer build raises the prompt', Boolean(raised), 'banner reads ' + JSON.stringify(await bannerText()));
   check('the prompt names the minimum the gateway sent', Boolean(raised && raised.includes('999.0.0')), JSON.stringify(raised));
+  check('and the version running', Boolean(raised && raised.includes('0.0.1-dev.440')), JSON.stringify(raised));
   check('the prompt offers its button', Boolean(raised && raised.includes('Get the update')), JSON.stringify(raised));
   await delay(600);
   await shot('client-support-prompt');
