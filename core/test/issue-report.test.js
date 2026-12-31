@@ -30,7 +30,7 @@ const FIXTURE = JSON.parse(readFileSync(path.join(HERE, '..', 'fixtures', 'issue
 // takes and the shape the scrubber has to catch.
 const TOKEN = 'gk_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0'.repeat(2);
 const GATEWAY_URL = 'https://my-gateway.example.ts.net:18789/';
-const HOME_PATH = '/Users/example-user/Library/Application Support/Chela/credentials.json';
+const HOME_PATH = '/Users/example-user/Library/Application Support/Núcleo/credentials.json';
 
 test('a report built while the config holds a gateway token and URL carries NEITHER', () => {
   // The facts an over-eager caller might hand in: a stack and an error message
@@ -154,7 +154,7 @@ test('the allowlist and the forbidden set do not overlap', () => {
   assert.ok(FREE_TEXT.every((f) => ALLOW.includes(f)), 'a free-text field is not in the allowlist');
 });
 
-// The golden cases the phone's reporter asserts too (ChelaTests/IssueReportParityTests.swift).
+// The golden cases the phone's reporter asserts too (NucleoTests/IssueReportParityTests.swift).
 // Generated from this module, so a rule that changes here without the fixture
 // being regenerated fails on both sides rather than drifting on one.
 test('scrub() and buildReport() reproduce every golden case the phone asserts', () => {

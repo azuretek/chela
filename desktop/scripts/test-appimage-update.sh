@@ -57,9 +57,9 @@ OLD_NAME="$(gh release view "$FROM_TAG" --repo "$REPO" --json assets \
 [ -n "$OLD_NAME" ] || fail "$FROM_TAG has no x86_64 AppImage asset"
 
 say "installing $OLD_NAME as the starting version"
-gh release download "$FROM_TAG" --repo "$REPO" -p "$OLD_NAME" -O "$WORK/app/Chela.AppImage" --clobber
-chmod +x "$WORK/app/Chela.AppImage"
-BEFORE="$(sha512b64 "$WORK/app/Chela.AppImage")"
+gh release download "$FROM_TAG" --repo "$REPO" -p "$OLD_NAME" -O "$WORK/app/Nucleo.AppImage" --clobber
+chmod +x "$WORK/app/Nucleo.AppImage"
+BEFORE="$(sha512b64 "$WORK/app/Nucleo.AppImage")"
 
 # --------------------------------------------------- what it should update to
 # Read from the published channel file rather than "the newest release": that is
@@ -84,7 +84,7 @@ XVFB_PID=$!
 trap 'kill "$XVFB_PID" 2>/dev/null || true' EXIT
 sleep 3
 
-( cd "$WORK/app" && ./Chela.AppImage >"$WORK/app.log" 2>&1 ) &
+( cd "$WORK/app" && ./Nucleo.AppImage >"$WORK/app.log" 2>&1 ) &
 APP_PID=$!
 trap 'kill "$APP_PID" 2>/dev/null || true; kill "$XVFB_PID" 2>/dev/null || true' EXIT
 sleep "$SETTLE_S"
@@ -107,7 +107,7 @@ else
   fail "no updater cache at $PENDING -- the check never downloaded anything"
 fi
 
-AFTER="$(sha512b64 "$WORK/app/Chela.AppImage")"
+AFTER="$(sha512b64 "$WORK/app/Nucleo.AppImage")"
 if [ "$AFTER" = "$BEFORE" ]; then
   fail "the AppImage is unchanged -- it downloaded but did not install"
 fi

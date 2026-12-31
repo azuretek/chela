@@ -464,7 +464,7 @@ test('the About page shows the version a person reads, never the release-only fo
 /* ---------------------------------------------- the download that sat at 0% */
 
 /*
- * Reported 2026-09-17: "Downloading Chela <version>. Starting the download."
+ * Reported 2026-09-17: "Downloading Núcleo <version>. Starting the download."
  * with the bar at 0% and no way to clear it.
  *
  * Three things had to be true for that card to be unkillable, and each one is

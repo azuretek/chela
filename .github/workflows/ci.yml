@@ -133,7 +133,7 @@ jobs:
           # The parity guard (core/test/platforms.test.js) reads every platform's tests
           # and the conventions pages, so removing an iOS or Android proof, or a Held by
           # line, runs the js job too, which is where the guard runs (issue 208).
-          if matches '^(mobile/Chela(Tests|UITests)/|android/app/src/(test|androidTest)/|mobile/project\.yml|android/app/build\.gradle\.kts|CONVENTIONS\.md|\.github/workflows/CONVENTIONS\.md)'; then parity=true; fi
+          if matches '^(mobile/Nucleo(Tests|UITests)/|android/app/src/(test|androidTest)/|mobile/project\.yml|android/app/build\.gradle\.kts|CONVENTIONS\.md|\.github/workflows/CONVENTIONS\.md)'; then parity=true; fi
           echo "js=$js" >> "$GITHUB_OUTPUT"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           echo "parity=$parity" >> "$GITHUB_OUTPUT"
@@ -348,10 +348,20 @@ jobs:
   # The iOS half: swiftlint and the build-for-testing. This compiles the Swift and
   # runs the unit tests (xcodegen generate + xcodebuild build-for-testing), which
   # is the build a test needs, not the packaged app.
+  #
+  # ★ It runs on the self-hosted Mac the iOS UI tests use (mobile-pipeline.yml,
+  # ui-tests), because the hosted macos-26 runner is often never acquired: the job
+  # was cancelled without starting ("The job was not acquired by Runner of type
+  # hosted"), so the merge gate went red with nothing wrong (#242). The same rule
+  # as ui-tests keeps that Mac to this repository's own changes: a pull request
+  # whose head is a fork gets the hosted runner instead, and never the
+  # self-hosted labels. Fork pull requests also need a maintainer's approval
+  # before any workflow runs. The runner's job-started hook waits for the shared
+  # host to be quiet before the job starts.
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
-    runs-on: macos-26
+    runs-on: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository) && 'macos-26' || fromJSON('["self-hosted","macOS","chela-ios"]') }}
     timeout-minutes: 40
     defaults:
       run:
@@ -362,15 +372,40 @@ jobs:
       CHELA_REQUIRE_MOBILE_TOOLS: '1'
     steps:
       - uses: actions/checkout@v4
+      # scripts/mobile.mjs runs on a Node of the job's own. On the self-hosted Mac
+      # the node on PATH is the host owner's Homebrew build, whose libraries the
+      # runner's user cannot load (dyld: libcrypto.3.dylib, errno 13).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       # Neither is part of Xcode and the image may not carry them.
       # HOMEBREW_NO_AUTO_UPDATE keeps each install from updating the tap index,
       # the same discipline mobile-pipeline.yml uses.
+      #
+      # On the self-hosted Mac the runner's user cannot run the host's Homebrew,
+      # which belongs to the host's owner, so nothing is installed through it
+      # there: a missing SwiftLint is fetched at the version the lint container in
+      # mobile-pipeline.yml runs and checked against the release's SHA-256, and a
+      # missing xcodegen fails by name, as it does in the ui-tests job.
       - name: Install SwiftLint and xcodegen
         run: |
           set -eo pipefail
-          for tool in swiftlint xcodegen; do
-            command -v "$tool" >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install "$tool"
-          done
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            command -v xcodegen >/dev/null || { echo "::error::xcodegen is not installed on the self-hosted runner"; exit 1; }
+            if ! command -v swiftlint >/dev/null; then
+              dir="$RUNNER_TEMP/swiftlint"
+              mkdir -p "$dir"
+              curl -fsSL -o "$dir/portable_swiftlint.zip" https://github.com/realm/SwiftLint/releases/download/0.65.1/portable_swiftlint.zip
+              echo "c1e429b0599cf1b516f369a2d9ec04eaf0e436f3c12b637df8851fa52ff694d0  $dir/portable_swiftlint.zip" | shasum -a 256 -c -
+              unzip -q -o "$dir/portable_swiftlint.zip" -d "$dir"
+              echo "$dir" >> "$GITHUB_PATH"
+              export PATH="$dir:$PATH"
+            fi
+          else
+            for tool in swiftlint xcodegen; do
+              command -v "$tool" >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install "$tool"
+            done
+          fi
           swiftlint version
           xcodegen --version
       - name: SwiftLint

@@ -15,7 +15,7 @@ import org.junit.Test
  */
 class AppSettingsAffordanceParityTest {
     private val spec = JSONObject(File("../../core", "spec/app-settings-affordance.json").readText())
-    private val affordance = AppSettingsAffordance(spec, "Chela")
+    private val affordance = AppSettingsAffordance(spec, "Núcleo")
 
     @Test
     fun theInstalledScriptIsTheFileTheDesktopReads() {
@@ -37,7 +37,7 @@ class AppSettingsAffordanceParityTest {
         assertTrue("the config global is set after it", config > bridge)
         assertTrue("the shared script is installed verbatim, last", installation.endsWith(affordance.script))
         assertTrue("the label is carried", installation.contains("\"label\":\"App settings\""))
-        assertTrue("the tooltip names this product", installation.contains("\"tooltip\":\"Chela settings\""))
+        assertTrue("the tooltip names this product", installation.contains("\"tooltip\":\"Núcleo settings\""))
         assertTrue("the bridge posts to its handler", installation.contains("window.webkit.messageHandlers." + AppSettingsAffordance.MESSAGE_NAME + ".postMessage"))
         val anchors = spec.getJSONObject("anchors")
         for (key in anchors.keys()) assertTrue("the anchor $key is handed over", installation.contains(JsonText.quote(anchors.getString(key))))

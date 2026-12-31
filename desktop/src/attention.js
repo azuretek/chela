@@ -1,8 +1,8 @@
-// Attention notifications: an agent is waiting and Chela is not in front (#193).
+// Attention notifications: an agent is waiting and Núcleo is not in front (#193).
 //
 // The Control UI raises a local notification with the web Notification API when a
 // client declares the `notifications.local` capability and the page is not the one
-// being looked at. Chela declares it (the `openclawShell` bridge in preload.cjs)
+// being looked at. Núcleo declares it (the `openclawShell` bridge in preload.cjs)
 // and answers the API with this module, so the page keeps ONE code path, the web
 // API, and every alert it raises is shown by the app rather than by the page.
 //
@@ -13,7 +13,7 @@
 //   Windows  a toast takes its sender name and icon from the app's AppUserModelID
 //            and the Start menu shortcut that carries it, but a page's `icon` is
 //            drawn as the toast's logo, over that icon, so the gateway's artwork
-//            would stand in for Chela's.
+//            would stand in for Núcleo's.
 //   Linux    the notification server draws whatever image the notification names,
 //            which for a page is the page's icon or nothing at all.
 //   macOS    the sender is the bundle either way; a page icon adds a second image.
@@ -23,7 +23,7 @@
 // shows it with Electron's Notification under the app's own identity. The shim
 // keeps the web API's shape (the constructor, `permission`, `requestPermission`,
 // `close()`, the onclick/onclose/onshow/onerror handlers and their events), so a
-// page written against the standard needs nothing Chela specific beyond the
+// page written against the standard needs nothing Núcleo specific beyond the
 // capability it reads.
 //
 // A click is answered in main FIRST: the window is restored from the tray or the

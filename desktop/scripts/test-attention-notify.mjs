@@ -1,4 +1,4 @@
-// An agent is waiting and Chela is not in front: the OS is told, by Chela, and a
+// An agent is waiting and Núcleo is not in front: the OS is told, by Núcleo, and a
 // click lands on the item (#193).
 //
 //   npx electron scripts/test-attention-notify.mjs [--shots DIR]
@@ -23,12 +23,12 @@
 // item's path in `data`, and its click handler calls openclawShell.focusWindow()
 // and then opens that path.
 //
-//   1. The gateway page is told it is inside Chela: openclawShell carries
+//   1. The gateway page is told it is inside Núcleo: openclawShell carries
 //      notifications.local and focusWindow, and Notification is the app's.
 //   2. With the window sent to the tray, the page reads itself as hidden, which is
 //      what the Control UI's "quiet while you are looking" rule reads.
 //   3. A notification raised then reaches the server ONCE, named as coming from
-//      Chela, with the page's title and body and the app's icon, and a default
+//      Núcleo, with the page's title and body and the app's icon, and a default
 //      action to click.
 //   4. Clicking it brings the window back from the tray and the page opens the
 //      item's path, and the page hears the click once.
@@ -197,7 +197,7 @@ app.whenReady().then(async () => {
     return;
   }
 
-  // 1. The page is told it is inside Chela.
+  // 1. The page is told it is inside Núcleo.
   const shell = await ask(wc, 'JSON.stringify({ caps: window.openclawShell && window.openclawShell.capabilities, focus: typeof (window.openclawShell && window.openclawShell.focusWindow), chela: Notification.__chela === true, permission: Notification.permission })');
   const told = shell ? JSON.parse(shell) : {};
   check('the page reads the notifications.local capability from openclawShell', Array.isArray(told.caps) && told.caps.includes('notifications.local'), JSON.stringify(told));
@@ -216,7 +216,7 @@ app.whenReady().then(async () => {
   check('with the window in the tray the page reads itself as hidden', Boolean(hidden), 'document.hidden never became true within 5s');
   console.log('page while in the tray: ' + JSON.stringify(hidden));
 
-  // 3. One notification, from Chela, with the app icon and a default action.
+  // 3. One notification, from Núcleo, with the app icon and a default action.
   const TITLE = 'Example agent needs approval · Media cleanup';
   const BODY = 'Waiting for you to allow or deny a command.';
   const before = seen.filter((v) => 'notify' in v).length;

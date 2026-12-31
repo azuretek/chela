@@ -119,6 +119,30 @@ test('reports failure instead of throwing, so startup survives it', () => {
   assert.equal(fs.existsSync(path.join(base, PREV)), true);
 });
 
+// The rename from Chela, pinned by name rather than walked from the list: the
+// machines updating from a Chela build are the ones this release has to carry,
+// and their profile holds the paired device (site storage) and the encrypted
+// credentials, which stay readable only because the Keychain item does not move.
+test('a Chela profile, paired device and credentials included, becomes the current profile', () => {
+  const base = tmpAppData();
+  const old = seed(base, 'Chela', { 'config.json': '{"gateways":["https://gw.example.test"]}', 'credentials.json': 'ENCRYPTED' });
+  fs.mkdirSync(path.join(old, 'Local Storage', 'leveldb'), { recursive: true });
+  fs.writeFileSync(path.join(old, 'Local Storage', 'leveldb', '000003.log'), 'device-keypair');
+
+  const result = profile.migrate(base);
+
+  assert.equal(result.status, 'migrated');
+  assert.equal(path.basename(result.from), 'Chela');
+  assert.notEqual(CURRENT_NAME, 'Chela');
+  const now = path.join(base, CURRENT_NAME);
+  assert.equal(fs.readFileSync(path.join(now, 'credentials.json'), 'utf8'), 'ENCRYPTED');
+  assert.equal(fs.readFileSync(path.join(now, 'config.json'), 'utf8'), '{"gateways":["https://gw.example.test"]}');
+  assert.equal(fs.readFileSync(path.join(now, 'Local Storage', 'leveldb', '000003.log'), 'utf8'), 'device-keypair');
+  assert.equal(fs.existsSync(old), false, 'moved, not copied');
+  // The credentials were written under this item, so it must not follow the product.
+  assert.equal(profile.KEYCHAIN_NAME, 'Claw Desktop');
+});
+
 /* ------------------------------------------------------- the pinned identities */
 
 // That the directory named by CURRENT_NAME is the productName the build files

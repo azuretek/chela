@@ -27,7 +27,7 @@ class HostedPageTest {
     private val shim get() = ReconnectResumeShim(JSONObject(BundledSpec.text(assets, ReconnectResumeShim.SPEC)))
     private val outbox get() = OutboxReconcile(JSONObject(BundledSpec.text(assets, OutboxReconcile.SPEC)))
     private val frame get() = AppFrameInset(JSONObject(BundledSpec.text(assets, AppFrameInset.SPEC)))
-    private val affordance get() = AppSettingsAffordance(JSONObject(BundledSpec.text(assets, AppSettingsAffordance.SPEC)), "Chela")
+    private val affordance get() = AppSettingsAffordance(JSONObject(BundledSpec.text(assets, AppSettingsAffordance.SPEC)), "Núcleo")
 
     private fun signedIn(gateway: FakeGateway, scenario: androidx.test.core.app.ActivityScenario<MainActivity>) {
         Launch.waitFor("the session to sign in", 30_000) {

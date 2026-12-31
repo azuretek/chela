@@ -1,6 +1,6 @@
 # Contributing
 
-Chela is one project with a shared core and one interface per form
+Núcleo is one project with a shared core and one interface per form
 factor, so a change usually belongs in one place and is consumed everywhere else.
 Where things belong is [DESIGN.md](DESIGN.md); what to run before you push is
 [TESTING.md](TESTING.md).

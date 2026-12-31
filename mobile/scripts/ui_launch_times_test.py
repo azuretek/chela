@@ -29,27 +29,27 @@ def check(name, condition):
 
 
 FAILED_LEG = """
-Test Case '-[ChelaUITests.AboutHeaderUITests testTheAboutHeaderAsDrawn]' started.
+Test Case '-[NucleoUITests.AboutHeaderUITests testTheAboutHeaderAsDrawn]' started.
     t =     0.84s Set Up
-Test Case '-[ChelaUITests.AboutHeaderUITests testTheAboutHeaderAsDrawn]' skipped (1.337 seconds).
-Test Case '-[ChelaUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' started.
+Test Case '-[NucleoUITests.AboutHeaderUITests testTheAboutHeaderAsDrawn]' skipped (1.337 seconds).
+Test Case '-[NucleoUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' started.
     t =     0.04s     Open com.azuretek.claw-mobile
     t =     0.04s         Launch com.azuretek.claw-mobile
-/Users/runner/work/chela/chela/mobile/ChelaUITests/NoticeBannerUITests.swift:22: error: -[ChelaUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway] : Failed to launch <XCUIApplicationImpl: 0x1061f1500 com.azuretek.claw-mobile at /Users/runner/work/_temp/DerivedData/Build/Products/Debug-iphonesimulator/Chela.app> via Xcode: Timed out while launching application via Xcode.
+/Users/runner/work/chela/chela/mobile/NucleoUITests/NoticeBannerUITests.swift:22: error: -[NucleoUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway] : Failed to launch <XCUIApplicationImpl: 0x1061f1500 com.azuretek.claw-mobile at /Users/runner/work/_temp/DerivedData/Build/Products/Debug-iphonesimulator/Nucleo.app> via Xcode: Timed out while launching application via Xcode.
     t =   202.36s     Tear Down
-Test Case '-[ChelaUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' failed (202.999 seconds).
-Test Case '-[ChelaUITests.NoticeBannerUITests testTheXOnACardMarksItRead]' started.
+Test Case '-[NucleoUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' failed (202.999 seconds).
+Test Case '-[NucleoUITests.NoticeBannerUITests testTheXOnACardMarksItRead]' started.
     t =     0.14s         Launch com.azuretek.claw-mobile
     t =     2.04s             Setting up automation session
     t =     6.79s             Wait for com.azuretek.claw-mobile to idle
-Test Case '-[ChelaUITests.NoticeBannerUITests testTheXOnACardMarksItRead]' passed (16.769 seconds).
+Test Case '-[NucleoUITests.NoticeBannerUITests testTheXOnACardMarksItRead]' passed (16.769 seconds).
 """.splitlines()
 
 SLOW_LEG = """
-Test Case '-[ChelaUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' started.
+Test Case '-[NucleoUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' started.
     t =     3.73s         Launch com.azuretek.claw-mobile
     t =    92.73s             Setting up automation session
-Test Case '-[ChelaUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' passed (114.941 seconds).
+Test Case '-[NucleoUITests.NoticeBannerUITests testMarkAllReadTakesTheWholeBannerAway]' passed (114.941 seconds).
 """.splitlines()
 
 records = ui.parse(FAILED_LEG)

@@ -25,12 +25,12 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
-        android:name=".ChelaApp"
+        android:name=".NucleoApp"
         android:allowBackup="false"
         android:icon="@mipmap/app_icon_h22_dark"
         android:label="@string/product_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Chela">
+        android:theme="@style/Theme.Nucleo">
         <activity
             android:name=".MainActivity"
             android:exported="true"

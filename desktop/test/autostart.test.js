@@ -57,7 +57,7 @@ test('the body is a valid desktop entry that runs the app', () => {
   const body = autostart.entryBody({ exec: '/home/example-user/chela-desktop.AppImage' });
   assert.match(body, /^\[Desktop Entry\]$/m);
   assert.match(body, /^Type=Application$/m);
-  assert.match(body, /^Name=Chela$/m);
+  assert.match(body, /^Name=Núcleo$/m);
   assert.match(body, /^Exec="\/home\/example-user\/chela-desktop\.AppImage"$/m);
   assert.match(body, /^Terminal=false$/m);
   // Redundant per the spec, but it is what GNOME Tweaks writes, and some
@@ -72,7 +72,7 @@ test('start-hidden reaches the entry as the flag main.js parses', () => {
 });
 
 test('a path with spaces stays one argument', () => {
-  // "~/My Apps/Chela.AppImage" unquoted would be read as three.
+  // "~/My Apps/Nucleo.AppImage" unquoted would be read as three.
   assert.match(autostart.entryBody({ exec: '/home/example-user/My Apps/chela-desktop.AppImage' }), /^Exec="\/home\/example-user\/My Apps\/chela-desktop\.AppImage"$/m);
 });
 

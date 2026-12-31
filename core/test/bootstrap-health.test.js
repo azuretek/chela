@@ -205,7 +205,7 @@ test('a suppression for a DIFFERENT reason or version does not block the rollbac
   assert.strictEqual(rollbackPlan({ version: V, verdict: BAD, lastKnownGood: GOOD_PIN, canInstall: true, suppression: otherVersion }).rollBack, true);
 });
 
-// The golden decisions the phone asserts too (ChelaTests/BootstrapHealthParityTests.swift).
+// The golden decisions the phone asserts too (NucleoTests/BootstrapHealthParityTests.swift).
 // Generated from this module, so a rule that changes here without the fixture
 // being regenerated fails on both sides rather than drifting on one.
 // The JSON form, which is what the fixture and the phone hold: a field the module

@@ -30,7 +30,7 @@ test('native resume paths delegate transport recovery without navigating', () =>
   const main = fs.readFileSync(new URL('../../desktop/src/main.js', import.meta.url), 'utf8');
   const wake = main.slice(main.indexOf('const wake = createWake('), main.indexOf('let onlinePoll'));
   assert.doesNotMatch(wake, /loadActiveGateway|showLoadingCover|payloadGateway = null/);
-  const mobile = fs.readFileSync(new URL('../../mobile/Chela/ContentView.swift', import.meta.url), 'utf8');
+  const mobile = fs.readFileSync(new URL('../../mobile/Nucleo/ContentView.swift', import.meta.url), 'utf8');
   assert.doesNotMatch(mobile, /wake.reconnect = .*pairing.reconnectNow/);
 });
 

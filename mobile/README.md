@@ -1,8 +1,8 @@
-# Chela (chela-mobile)
+# Núcleo (chela-mobile)
 
 The native iOS client for the OpenClaw Control UI. SwiftUI wrapping the Control
 UI in a `WKWebView`, signed with an Apple Developer account and delivered via
-TestFlight. The home-screen label is **Chela**.
+TestFlight. The home-screen label is **Núcleo**.
 
 Status: **in development**. The design and phased plan live in the Projects
 database; this directory fills in as the phases land.
@@ -35,7 +35,7 @@ close-to-tray, and the self-updater (the App Store and TestFlight own updates).
 ## Building
 
 The Xcode project is generated, not committed. `project.yml` describes it and
-is the single source of truth; `Chela.xcodeproj` and `xcuserdata/` are gitignored
+is the single source of truth; `Nucleo.xcodeproj` and `xcuserdata/` are gitignored
 output, so the project's shape has exactly one owner and a change to it arrives
 in review as a readable diff rather than as an unreadable `pbxproj` one.
 
@@ -46,26 +46,26 @@ Regenerate after anything that changes the project's shape, meaning
 cd mobile && xcodegen generate
 ```
 
-From the repo root the same step, and the lint that goes with it, are `node scripts/mobile.mjs build` (which generates the project first), `node scripts/mobile.mjs test` (which generates it and builds for testing on the simulator) and `node scripts/mobile.mjs lint` (SwiftLint). `pnpm run lint` at the root runs SwiftLint alongside the JS lint. A fresh checkout has no `Chela.xcodeproj` until one of them, or `xcodegen generate`, has run, and `xcodebuild` before then exits 66 with `'Chela.xcodeproj' does not exist` and builds nothing.
+From the repo root the same step, and the lint that goes with it, are `node scripts/mobile.mjs build` (which generates the project first), `node scripts/mobile.mjs test` (which generates it and builds for testing on the simulator) and `node scripts/mobile.mjs lint` (SwiftLint). `pnpm run lint` at the root runs SwiftLint alongside the JS lint. A fresh checkout has no `Nucleo.xcodeproj` until one of them, or `xcodegen generate`, has run, and `xcodebuild` before then exits 66 with `'Nucleo.xcodeproj' does not exist` and builds nothing.
 
 Then, from `mobile/`:
 
 ```
 # build for the simulator
-xcodebuild -project Chela.xcodeproj -scheme Chela -sdk iphonesimulator \
+xcodebuild -project Nucleo.xcodeproj -scheme Nucleo -sdk iphonesimulator \
   -destination 'generic/platform=iOS Simulator' build
 
 # run the shared-core parity tests
-xcodebuild test -project Chela.xcodeproj -scheme Chela \
+xcodebuild test -project Nucleo.xcodeproj -scheme Nucleo \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-To run part of a suite, name it with `-only-testing` as `<target>/<class>` or `<target>/<class>/<test>`, where the target is `ChelaTests` or `ChelaUITests`:
+To run part of a suite, name it with `-only-testing` as `<target>/<class>` or `<target>/<class>/<test>`, where the target is `NucleoTests` or `NucleoUITests`:
 
 ```
-xcodebuild test -project Chela.xcodeproj -scheme Chela \
+xcodebuild test -project Nucleo.xcodeproj -scheme Nucleo \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -only-testing:ChelaUITests/<class>
+  -only-testing:NucleoUITests/<class>
 ```
 
 Signing is `CODE_SIGN_STYLE = Automatic` with `DEVELOPMENT_TEAM` deliberately
@@ -105,7 +105,7 @@ Where a check needs a state none of these reaches, add an argument the same way:
 ## Native Home/activate continuity fixture
 
 `WakeReconnectUITests/testActualHomeActivateKeepsFixtureDocument` is opt-in.
-Serve `ChelaUITests/Fixtures/wake-continuity.html` on an isolated loopback HTTP
+Serve `NucleoUITests/Fixtures/wake-continuity.html` on an isolated loopback HTTP
 server and forward its full URL with
 `TEST_RUNNER_CLAW_FIXTURE_GATEWAY=http://127.0.0.1:18996/wake-continuity.html`
 when running `xcodebuild test-without-building`. Build for testing before booting
@@ -122,29 +122,29 @@ or host sleep. Without the fixture URL the test skips explicitly.
 
 ## Background visibility fixture
 
-`FormAccessoryUITests` is opt-in in the same way. Serve `ChelaUITests/Fixtures/form-accessory.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_FORM_ACCESSORY_FIXTURE`. The test focuses the fixture's message field, types, and asserts the keyboard carries no form accessory bar (no `Previous`, `Next` or `Done` button, `FormAccessory.swift`), then that a press on the page's Send reaches the page. It uses no real gateway or credential.
+`FormAccessoryUITests` is opt-in in the same way. Serve `NucleoUITests/Fixtures/form-accessory.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_FORM_ACCESSORY_FIXTURE`. The test focuses the fixture's message field, types, and asserts the keyboard carries no form accessory bar (no `Previous`, `Next` or `Done` button, `FormAccessory.swift`), then that a press on the page's Send reaches the page. It uses no real gateway or credential.
 
-`BackgroundVisibilityUITests/testLeavingTheAppTellsThePageItIsHidden` is opt-in, like the continuity fixture above. Serve `ChelaUITests/Fixtures/background-visibility.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_VISIBILITY_FIXTURE`. The page writes down every `visibilitychange`, `pagehide`, `freeze`, `resume` and `openclaw:shell-visibility` event with its time. The test presses Home, stays away 8 seconds, activates the app, and asserts the app's own hidden signal reached the page while it was away; what WebKit itself told the page is recorded in the `background-visibility` attachment and the log line `[claw] background visibility`, not asserted. Like the continuity fixture it tests a simulator, not a locked physical phone.
+`BackgroundVisibilityUITests/testLeavingTheAppTellsThePageItIsHidden` is opt-in, like the continuity fixture above. Serve `NucleoUITests/Fixtures/background-visibility.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_VISIBILITY_FIXTURE`. The page writes down every `visibilitychange`, `pagehide`, `freeze`, `resume` and `openclaw:shell-visibility` event with its time. The test presses Home, stays away 8 seconds, activates the app, and asserts the app's own hidden signal reached the page while it was away; what WebKit itself told the page is recorded in the `background-visibility` attachment and the log line `[claw] background visibility`, not asserted. Like the continuity fixture it tests a simulator, not a locked physical phone.
 
 ## Attention notifications
 
-With the app closed or in the background, an approval waiting, an agent's question and an agent's reply each raise one notification from Chela, titled with the session. When the agent is not the gateway's default one, its name is the line under the title (the notice's optional `subtitle`); a notice from an older gateway carries none and reads as it always has. Tapping it opens the app straight onto that approval, question or reply. Nothing is shown while the app is in front.
+With the app closed or in the background, an approval waiting, an agent's question and an agent's reply each raise one notification from Núcleo, titled with the session. When the agent is not the gateway's default one, its name is the line under the title (the notice's optional `subtitle`); a notice from an older gateway carries none and reads as it always has. Tapping it opens the app straight onto that approval, question or reply. Nothing is shown while the app is in front.
 
 The web view has no Web Push, so the gateway reaches the phone through a push relay, the way Cuate does:
 
 1. Once the Control UI connects, it calls `window.openclawShell.pushRegistration()`, which `PushBridge.swift` answers. The first call asks for permission. `Push.swift` gets a Firebase push token and makes a random 32-byte key once, kept in the Keychain group the app shares with its extension (`PushKey`), and the page registers both with the gateway for this paired device (`push.native.register`).
 2. The gateway registers the token with the relay for a ticket. For each alert, and only while nobody is looking at this phone, it seals the notice (title, body, the Control UI path) with AES-256-GCM under the key and hands the relay only the token, the ticket and the sealed bytes.
    Nobody is looking unless the page has said, within the last 25 seconds, that it is visible. An open connection is not enough, because iOS keeps a suspended app's socket open. The page reports its own visibility, and the app tells it when it leaves or returns to the screen, from `scenePhase` (`ShellVisibility.swift`, through `GatewayPage.reportVisibility`): it dispatches `openclaw:shell-visibility` on the page and holds a background task until the page's report is sent, at most 4 seconds, so iOS does not suspend the page before it is said.
-3. `ChelaNotify`, the notification service extension, opens the notice with the key and shows it. A notice it cannot open shows the relay's placeholder.
+3. `NucleoNotify`, the notification service extension, opens the notice with the key and shows it. A notice it cannot open shows the relay's placeholder.
 4. A tap reaches `AppDelegate`, which queues the path in `AttentionPath` and tells the page; the page takes it with `takeAttentionPath()` and opens it, whether the tap launched the app or arrived while it ran.
 
-**Is this phone registered?** Chela's own Settings has a Notifications tab with one row that says, in plain words, where push stands for the active gateway: not in this build (no Firebase config), notifications not allowed (with a button to this app's page in iOS Settings), waiting for a push token, registering, registered with that gateway and when, the gateway's refusal, or native push switched off on the gateway. The page drops the gateway's answer to `push.native.register`, so `PushBridge`'s script watches the page's socket for that one request and its response, without changing a frame, and posts the answer back; `Push` records it per gateway origin, and `PushStatus.swift` maps what `Push` holds to the row. There is no test notification: the gateway's `push.test` sends to an APNs node by its node id and has no form that reaches a native push registration. Open the tab directly with `-claw-open-settings -claw-settings-tab notifications`.
+**Is this phone registered?** Núcleo's own Settings has a Notifications tab with one row that says, in plain words, where push stands for the active gateway: not in this build (no Firebase config), notifications not allowed (with a button to this app's page in iOS Settings), waiting for a push token, registering, registered with that gateway and when, the gateway's refusal, or native push switched off on the gateway. The page drops the gateway's answer to `push.native.register`, so `PushBridge`'s script watches the page's socket for that one request and its response, without changing a frame, and posts the answer back; `Push` records it per gateway origin, and `PushStatus.swift` maps what `Push` holds to the row. There is no test notification: the gateway's `push.test` sends to an APNs node by its node id and has no form that reaches a native push registration. Open the tab directly with `-claw-open-settings -claw-settings-tab notifications`.
 
-**A dropped clear is caught up.** iOS may drop a silent background push, so a clear notice can be lost and a notification read elsewhere stays. When the app comes to the front, when the page's socket connects (once after launch, and after a reconnect), when the page becomes visible and when any push arrives, `WithdrawalsBridge` asks the page to call the gateway's `attention.withdrawals.since` with the cursor stored for that gateway's origin, one call in flight at a time with one rerun queued. The shared script (`core/spec/attention.json`, withdrawals) sends it on the page's own socket once its connect was answered, and posts the answer back; `CatchUp` removes the delivered notifications whose thread or notice tag was withdrawn and whose `at` (the Gateway's time it sent the alert, which `SealedNotice.show` keeps in `userInfo` with the thread and the tag) is not later than the withdrawal's, so a newer alert in the same thread stays and the phone's clock is never read. It stores the cursor, once the page is applied, in the defaults of the app group the notification service extension shares (`ChelaAppGroup`), with who it was issued for, so an answer for another signed-in profile replaces or clears it, and asks again while the gateway says there is more. The sealed `clear` notice is still handled as before. A gateway that does not know the method is asked once and not again until the app is next launched. `WithdrawalsParityTests` holds it to `core/fixtures/withdrawals.json`.
+**A dropped clear is caught up.** iOS may drop a silent background push, so a clear notice can be lost and a notification read elsewhere stays. When the app comes to the front, when the page's socket connects (once after launch, and after a reconnect), when the page becomes visible and when any push arrives, `WithdrawalsBridge` asks the page to call the gateway's `attention.withdrawals.since` with the cursor stored for that gateway's origin, one call in flight at a time with one rerun queued. The shared script (`core/spec/attention.json`, withdrawals) sends it on the page's own socket once its connect was answered, and posts the answer back; `CatchUp` removes the delivered notifications whose thread or notice tag was withdrawn and whose `at` (the Gateway's time it sent the alert, which `SealedNotice.show` keeps in `userInfo` with the thread and the tag) is not later than the withdrawal's, so a newer alert in the same thread stays and the phone's clock is never read. It stores the cursor, once the page is applied, in the defaults of the app group the notification service extension shares (`NucleoAppGroup`), with who it was issued for, so an answer for another signed-in profile replaces or clears it, and asks again while the gateway says there is more. The sealed `clear` notice is still handled as before. A gateway that does not know the method is asked once and not again until the app is next launched. `WithdrawalsParityTests` holds it to `core/fixtures/withdrawals.json`.
 
 Which alerts this phone gets, and how they read, are this device's own settings in the Control UI's Settings, Notifications, so another device of the same profile is unaffected. `core/fixtures/push-notice.json` holds sealed cases that `core/test/push-notice.test.js` and `SealedNoticeParityTests` both open.
 
-**Firebase config.** Firebase needs the app's `GoogleService-Info.plist`, which carries an API key and is never committed (`.gitignore`). The release writes it from the `CHELA_GOOGLE_SERVICE_INFO_PLIST` repository secret, the base64 of the file; a local build reads one placed at `Chela/GoogleService-Info.plist` before `xcodegen generate`. A build without it runs without push. The file comes from the Firebase project the relay sends through, with an iOS app for this bundle id and the team's APNs key uploaded to it.
+**Firebase config.** Firebase needs the app's `GoogleService-Info.plist`, which carries an API key and is never committed (`.gitignore`). The release writes it from the `CHELA_GOOGLE_SERVICE_INFO_PLIST` repository secret, the base64 of the file; a local build reads one placed at `Nucleo/GoogleService-Info.plist` before `xcodegen generate`. A build without it runs without push. The file comes from the Firebase project the relay sends through, with an iOS app for this bundle id and the team's APNs key uploaded to it.
 
 ## The gateway the app loads
 
@@ -159,11 +159,11 @@ Where it lives:
 
 | Where | What it does |
 |---|---|
-| `Chela/Gateway.swift` | Turns what someone typed into the address the web view loads, or refuses it. |
-| `Chela/ConfigModel.swift` | The list's rules: add, edit, remove, and which one is active. A port of `core/config-model.js`, proven against `core/fixtures/config-model.json`. |
-| `Chela/GatewayStore.swift` | The persistence, and the only reader and writer of the key. `UserDefaults`, and it reads the single address an older build left behind. |
-| `Chela/GatewayURL.swift` | Hands a stored token over on the URL fragment, ported from `core/gateway-url.js`. |
-| `Chela/SettingsCredentials.swift` | The token and password, in the Keychain, write-only from the page. |
+| `Nucleo/Gateway.swift` | Turns what someone typed into the address the web view loads, or refuses it. |
+| `Nucleo/ConfigModel.swift` | The list's rules: add, edit, remove, and which one is active. A port of `core/config-model.js`, proven against `core/fixtures/config-model.json`. |
+| `Nucleo/GatewayStore.swift` | The persistence, and the only reader and writer of the key. `UserDefaults`, and it reads the single address an older build left behind. |
+| `Nucleo/GatewayURL.swift` | Hands a stored token over on the URL fragment, ported from `core/gateway-url.js`. |
+| `Nucleo/SettingsCredentials.swift` | The token and password, in the Keychain, write-only from the page. |
 
 A bare host is accepted and given `https`, because that is what a phone keyboard
 makes easy to type. When a load fails the connection notice offers **Open
@@ -181,7 +181,7 @@ edits one.
 
 What differs between the clients is which tabs and which settings apply, and that
 is data in `core/spec/settings.json`, handed to the page at runtime by whichever
-host is running it. On this client the host is `Chela/SettingsHost.swift`: it
+host is running it. On this client the host is `Nucleo/SettingsHost.swift`: it
 answers the command names the desktop's preload answers, over a
 `WKScriptMessageHandler` instead of IPC, and the page never asks which client it is.
 
@@ -198,7 +198,7 @@ shortcut, automatic updates), and the extra request headers on a gateway, each w
 its reason written beside it in that spec.
 
 Every one of those absences is a decision recorded there rather than a gap, and
-`ChelaTests/SettingsSpecTests.swift` asserts the split agrees with what this client
+`NucleoTests/SettingsSpecTests.swift` asserts the split agrees with what this client
 implements, in both directions. `-claw-settings-tab <id>` opens a named tab in a
 debug build, for the same reason `-claw-seed-notices` exists: a simulator cannot be
 tapped by a script, and a screen nobody has looked at is a screen nobody has
@@ -222,7 +222,7 @@ pnpm --filter chela-desktop run icons
 
 The icon follows the Control UI's theme without knowing any theme. `core/app-icons.js` owns the design's two palettes (neon for dark, paper for light) and one rule that recolours them for any accent: the accent's hue first, a near-complement 130 degrees round the wheel as a small second accent. The app ships one pair per hue step round the wheel plus a neutral pair, and each half of a pair is its own alternate icon set with a single rendition: paper for light and neon for dark. They are separate sets, not one set with a dark-appearance rendition, because iOS picks a set's rendition by the home screen's icon appearance rather than the app's theme, so with the interface in one mode and the phone in the other, switching to a two-rendition set changes nothing visible. The primary `AppIcon`, the one the App Store and a fresh install show, keeps both renditions. `AppIcons.swift` sets the icon for the live accent in the mode the Control UI resolved (the device's, when the page resolved none), whenever the theme changes and when the app returns to the foreground, and iOS confirms each change with its own alert. The buckets it reads come from `core/spec/app-icons.json`, which is generated.
 
-That writes `Chela/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`, which is
+That writes `Nucleo/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`, which is
 the file the icon set names in its `Contents.json`, alongside the desktop app's
 own PNGs. A bitmap copied from one platform to another would be a second owner
 of the artwork, and the two copies would disagree the first time only one of
@@ -250,7 +250,7 @@ requirement rather than a style choice:
   Hand-authoring the legacy sizes would be several files that can only disagree
   with each other.
 
-Styling comes from the same place as the desktop's. `Chela/Assets.xcassets/AccentColor`
+Styling comes from the same place as the desktop's. `Nucleo/Assets.xcassets/AccentColor`
 carries the desktop's own accent reds, `#c62828` in the light appearance and
 `#ff4d4d` in the dark one, which is what `desktop/src/ui/ui.css` declares for
 the same two appearances.
@@ -284,7 +284,7 @@ interface:
   (#190). The run summary lists how long every UI test waited for the app to
   launch (`scripts/ui_launch_times.py`), with a warning on the run when a launch
   takes over 20 s.
-- The UI tests (`ChelaUITests`) run in their own job on a self-hosted Mac
+- The UI tests (`NucleoUITests`) run in their own job on a self-hosted Mac
   (labels `self-hosted`, `macOS`, `chela-ios`), because the free runners could not
   carry the simulator (#190). Only a push, a workflow_dispatch or a pull request
   from this repository reaches that runner; a pull request from a fork runs the
@@ -298,13 +298,13 @@ interface:
 | Path | What it is |
 |---|---|
 | `project.yml` | The xcodegen spec, and the project's only source of truth. |
-| `Chela/` | The app: the SwiftUI shell, the web view host, and the Swift port of the pieces of `core/` the client needs. |
-| `ChelaTests/` | Parity tests, run against `core/fixtures/`. |
-| `ChelaUITests/` | UI tests through XCUITest, which launch the app with the debug arguments above and assert what it draws. |
+| `Nucleo/` | The app: the SwiftUI shell, the web view host, and the Swift port of the pieces of `core/` the client needs. |
+| `NucleoTests/` | Parity tests, run against `core/fixtures/`. |
+| `NucleoUITests/` | UI tests through XCUITest, which launch the app with the debug arguments above and assert what it draws. |
 
 ## Parity with the desktop client
 
-`ChelaTests` reads `core/fixtures/*.json` and asserts that the Swift port
+`NucleoTests` reads `core/fixtures/*.json` and asserts that the Swift port
 reproduces them, which is the same contract `core/test/fixtures.test.js` asserts
 for the JS. A port that disagrees with a fixture fails the test; so does a
 checkout where the fixtures cannot be found, because a parity test that silently

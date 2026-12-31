@@ -38,7 +38,7 @@ class PushStatusTest {
     @Test
     fun theRowNamesTheGatewayAndOffersTheWayToSettingsOnlyWhenRefused() {
         val registered = PushStatus.derive(base.copy(outcome = PushStatus.Outcome(true, null, null, null, 0))) { "today at 9:00 AM" }
-        assertEquals("Registered with Home today at 9:00 AM. It notifies this phone while Chela is closed or in the background.", registered.detail)
+        assertEquals("Registered with Home today at 9:00 AM. It notifies this phone while Núcleo is closed or in the background.", registered.detail)
         assertNull(registered.action)
         val refused = PushStatus.derive(base.copy(authorization = PushStatus.Authorization.DENIED))
         assertEquals(PushStatus.OPEN_NOTIFICATION_SETTINGS, refused.action)

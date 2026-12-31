@@ -1,4 +1,4 @@
-// Reproduces the Control UI queued-send fault in a plain browser, with no Chela
+// Reproduces the Control UI queued-send fault in a plain browser, with no Núcleo
 // code in the page: a message typed while a reply is running must reach the
 // gateway exactly once and must never sit in a reconnect or failed state on a
 // socket that never closed.

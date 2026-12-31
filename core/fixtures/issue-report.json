@@ -1,20 +1,20 @@
 {
-  "_comment": "Golden issue reports generated from core/issue-report.js: what scrub() makes of a free-text value, and what buildReport() emits for a set of facts, forbidden fields included. core/test/issue-report.test.js and ChelaTests/IssueReportParityTests.swift assert the same cases, so the two reporters agree about what leaves. Regenerate from the module when a rule changes.",
+  "_comment": "Golden issue reports generated from core/issue-report.js: what scrub() makes of a free-text value, and what buildReport() emits for a set of facts, forbidden fields included. core/test/issue-report.test.js and NucleoTests/IssueReportParityTests.swift assert the same cases, so the two reporters agree about what leaves. Regenerate from the module when a rule changes.",
   "maxFieldLength": 2048,
   "scrub": [
     {
       "name": "a macOS home path",
-      "input": "at readCredentials (/Users/example-user/Library/Application Support/Chela/credentials.json:12:3)",
-      "output": "at readCredentials (<path> Support/Chela/credentials.json:12:3)"
+      "input": "at readCredentials (/Users/example-user/Library/Application Support/Núcleo/credentials.json:12:3)",
+      "output": "at readCredentials (<path> Support/Núcleo/credentials.json:12:3)"
     },
     {
       "name": "a Linux home path",
-      "input": "ENOENT: open /home/example/.config/Chela/config.json",
+      "input": "ENOENT: open /home/example/.config/Núcleo/config.json",
       "output": "ENOENT: open <path>"
     },
     {
       "name": "a Windows home path",
-      "input": "at C:\\Users\\example-user\\AppData\\Roaming\\Chela\\log.txt:1:1",
+      "input": "at C:\\Users\\example-user\\AppData\\Roaming\\Núcleo\\log.txt:1:1",
       "output": "at <path>"
     },
     {
@@ -93,7 +93,7 @@
         "kind": "uncaughtException",
         "errorName": "Error",
         "errorMessage": "connect to https://my-gateway.example.ts.net:18789/ with gk_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0 failed",
-        "stack": "Error\n    at readCredentials (/Users/example-user/Library/Chela/credentials.json:12:3)",
+        "stack": "Error\n    at readCredentials (/Users/example-user/Library/Núcleo/credentials.json:12:3)",
         "gatewayUrl": "https://my-gateway.example.ts.net:18789/",
         "token": "gk_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0",
         "hostname": "example-host",

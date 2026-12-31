@@ -69,13 +69,13 @@ export async function proof(args) {
   try {
     await quiet('quiet-build');
     await run('xcodegen', ['generate'], 'generate');
-    const common = ['-project', 'Chela.xcodeproj', '-scheme', 'Chela', '-derivedDataPath', path.join(out, 'derived-data')];
+    const common = ['-project', 'Nucleo.xcodeproj', '-scheme', 'Nucleo', '-derivedDataPath', path.join(out, 'derived-data')];
     await run('nice', ['-n', '10', 'xcodebuild', 'build-for-testing', ...common, '-sdk', 'iphonesimulator', '-destination', 'generic/platform=iOS Simulator'], 'build');
     server = createServer((req, res) => {
       const name = new URL(req.url, 'http://localhost').pathname;
       if (!['/sheet-band.html', '/surface-backdrop.html'].includes(name)) { res.writeHead(404); res.end(); return; }
       res.setHeader('Content-Type', 'text/html');
-      res.end(readFileSync(path.join(root, 'mobile/ChelaUITests/Fixtures', name.slice(1))));
+      res.end(readFileSync(path.join(root, 'mobile/NucleoUITests/Fixtures', name.slice(1))));
     });
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
     const base = 'http://127.0.0.1:' + server.address().port;
@@ -89,7 +89,7 @@ export async function proof(args) {
       await run('nice', ['-n', '10', 'xcodebuild', 'test-without-building', ...common, '-destination', 'id=' + device,
         '-parallel-testing-enabled', 'NO', '-maximum-concurrent-test-simulator-destinations', '1',
         '-resultBundlePath', path.join(out, appearance + '.xcresult'), '-collect-test-diagnostics', 'never',
-        '-only-testing:ChelaUITests/SheetBandUITests', '-only-testing:ChelaUITests/SurfacesHandoffUITests'], 'test-' + appearance, {
+        '-only-testing:NucleoUITests/SheetBandUITests', '-only-testing:NucleoUITests/SurfacesHandoffUITests'], 'test-' + appearance, {
           TEST_RUNNER_CLAW_SHEET_BAND_FIXTURE: base + '/sheet-band.html',
           TEST_RUNNER_CLAW_SHEET_BAND_APPEARANCE: appearance,
           TEST_RUNNER_CLAW_SHEET_BAND_SHOTS: shots,

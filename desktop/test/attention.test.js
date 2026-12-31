@@ -154,7 +154,7 @@ test('★ on Linux the notification is built and shown under the product name, t
   // a Linux notification server is told is the retired name.
   let name = 'Old Keychain Name';
   const seenAs = [];
-  const asSender = senderNameWrapper({ platform: 'linux', getName: () => name, setName: (n) => { name = n; }, product: 'Chela' });
+  const asSender = senderNameWrapper({ platform: 'linux', getName: () => name, setName: (n) => { name = n; }, product: 'Núcleo' });
   const { FakeNotification } = fakeElectron();
   class Recording extends FakeNotification {
     static isSupported() { seenAs.push(['isSupported', name]); return true; }
@@ -165,7 +165,7 @@ test('★ on Linux the notification is built and shown under the product name, t
   attention.show({ id: 'n1-a', title: 'One' });
   // The support check too: it is the first call to reach the platform, and the
   // one that fixes the name (measured on Linux before it was inside the window).
-  assert.deepEqual(seenAs, [['isSupported', 'Chela'], ['construct', 'Chela'], ['show', 'Chela']]);
+  assert.deepEqual(seenAs, [['isSupported', 'Núcleo'], ['construct', 'Núcleo'], ['show', 'Núcleo']]);
   assert.equal(name, 'Old Keychain Name', 'the keychain name is back in place');
   assert.throws(() => asSender(() => { throw new Error('boom'); }), /boom/);
   assert.equal(name, 'Old Keychain Name', 'restored even when showing throws');
@@ -174,7 +174,7 @@ test('★ on Linux the notification is built and shown under the product name, t
 test('on macOS and Windows the app name is never touched', () => {
   for (const platform of ['darwin', 'win32']) {
     let sets = 0;
-    const asSender = senderNameWrapper({ platform, getName: () => 'Old Keychain Name', setName: () => { sets += 1; }, product: 'Chela' });
+    const asSender = senderNameWrapper({ platform, getName: () => 'Old Keychain Name', setName: () => { sets += 1; }, product: 'Núcleo' });
     assert.equal(asSender(() => 'shown'), 'shown');
     assert.equal(sets, 0, platform);
   }

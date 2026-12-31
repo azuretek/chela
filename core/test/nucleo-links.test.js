@@ -1,7 +1,7 @@
-// Every link Chela shows goes to Núcleo or Chela, never to OpenClaw.
+// Every link this app shows goes to Núcleo's own site or repos, never to OpenClaw.
 //
-// Chela is the Núcleo client, so a help or docs link that sends a reader to OpenClaw sends them away
-// from the product they are using. The specs and pages are where Chela's own links live, so this reads
+// This app is the Núcleo client, so a help or docs link that sends a reader to OpenClaw sends them away
+// from the product they are using. The specs and pages are where Núcleo's own links live, so this reads
 // them all and fails on any OpenClaw address.
 
 import test from 'node:test';
@@ -29,7 +29,7 @@ test('no spec or page links to OpenClaw', () => {
   assert.deepStrictEqual(offenders, []);
 });
 
-test('the pairing help link opens Chela\'s pairing page on Núcleo\'s site', () => {
+test('the pairing help link opens the client pairing page on Núcleo\'s site', () => {
   const pairing = readFileSync(path.join(CORE, 'spec', 'pairing.json'), 'utf8');
   assert.match(pairing, /https:\/\/nucleo\.azuretek\.com\/chela\/pairing\b/u);
 });
