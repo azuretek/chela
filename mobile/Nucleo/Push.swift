@@ -113,12 +113,10 @@ final class Push: NSObject {
         Messaging.messaging().apnsToken = data
     }
 
-    /// What the page registers with the gateway: the push token, the platform and
-    /// the key, or nil when push cannot work here (no Firebase config, notifications
-    /// not allowed, or no token within the wait). Asks for permission the first time.
-    /// It names the notices beyond alerts this phone handles (`accepts`) when
-    /// `Attention.acceptsClear` is on; the page drops it, so the shared observer adds
-    /// it to the page's own registration frame.
+    /// What the page registers with the gateway: the push token, the platform, the
+    /// key and the app (`registrationBody`), or nil when push cannot work here (no
+    /// Firebase config, notifications not allowed, or no token within the wait). Asks
+    /// for permission the first time.
     func registration() async -> [String: Any]? {
         guard configured else { return nil }
         let center = UNUserNotificationCenter.current()
@@ -139,8 +137,18 @@ final class Push: NSObject {
             changed.send()
         }
         guard let key else { return nil }
-        var registration: [String: Any] = ["token": token, "platform": "ios", "key": key]
-        if Attention.acceptsClear { registration["accepts"] = ["clear"] }
+        return Self.registrationBody(token: token, key: key, acceptsClear: Attention.acceptsClear, client: ClientIdentity.registrationClient())
+    }
+
+    /// The registration itself, by one rule with Android's (core/fixtures/push-registration.json).
+    /// It names the notices beyond alerts this phone handles (`accepts`) when clears
+    /// are on; the page drops that, so the shared observer adds it to the page's own
+    /// registration frame. It names the app (`client`), which a Control UI that reads
+    /// it forwards for the gateway's Devices list, and an older one drops, so a gateway
+    /// that does not know the field registers this phone exactly as before.
+    nonisolated static func registrationBody(token: String, key: String, acceptsClear: Bool, client: [String: String]) -> [String: Any] {
+        var registration: [String: Any] = ["token": token, "platform": "ios", "key": key, "client": client]
+        if acceptsClear { registration["accepts"] = ["clear"] }
         return registration
     }
 

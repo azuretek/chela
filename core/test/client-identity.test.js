@@ -14,10 +14,12 @@ import {
   parseGatewayIdentity,
   GATEWAY_IDENTITY_GLOBAL,
   splitBuildVersion,
+  registrationClient,
 } from '../client-identity.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const fixture = JSON.parse(readFileSync(path.join(HERE, '..', 'fixtures', 'client-identity.json'), 'utf8'));
+const registrations = JSON.parse(readFileSync(path.join(HERE, '..', 'fixtures', 'push-registration.json'), 'utf8'));
 
 for (const c of fixture.cases) {
   test(`build version: ${c.name}`, () => {
@@ -29,6 +31,16 @@ test('the identity carries the spec fields in the spec order', () => {
   const identity = identityOf({ product: 'Núcleo', client: 'nucleo-desktop', buildVersion: '0.0.1-dev.440.eccfd0ca61' });
   assert.deepStrictEqual(Object.keys(identity), CLIENT_IDENTITY_FIELDS);
   assert.deepStrictEqual(identity, { client: 'nucleo-desktop', commit: 'eccfd0ca61', dirty: false, product: 'Núcleo', version: '0.0.1-dev.440' });
+});
+
+test('a push registration names the app by its id, product and version, the way every phone names it', () => {
+  assert.ok(registrations.clients.length > 0, 'the fixture has no cases, so this test would prove nothing');
+  for (const c of registrations.clients) {
+    assert.deepStrictEqual(registrationClient(identityOf(c.identity)), c.client, c.name);
+  }
+  for (const c of registrations.registrations) {
+    assert.deepStrictEqual(c.registration.client, registrationClient(identityOf(c.identity)), c.name);
+  }
 });
 
 function runInPage(source) {

@@ -207,7 +207,12 @@ Android the way they reach the iPhone, through the same push relay (#205):
   `window.openclawShell.pushRegistration()` (`PushBridge`, over the gateway
   transport's door, which only the gateway's origin can reach) and registers them
   with `push.native.register`, platform `android`. Android 13 and later ask the
-  person once, the first time the page registers.
+  person once, the first time the page registers. The registration also names the
+  app as `client` (its id, product and version, `ClientIdentity.registrationClient`),
+  which a gateway keeps for its Devices list ("Núcleo app 0.0.1-dev.450 on ..."); a
+  gateway whose Control UI does not read it drops it in the page and registers the
+  phone as before. `PushRegistrationParityTest` holds it to
+  `core/fixtures/push-registration.json`.
 - **Opening a notice.** `PushService` receives the relay's data message and opens the
   sealed notice with `SealedNotice.open`, the AES-GCM rule `SealedNoticeParityTest`
   holds to `core/fixtures/push-notice.json`.

@@ -1,0 +1,158 @@
+{
+  "description": "The push registration each phone hands the gateway page, with the app named in it: `client` is the app's own id, product name and version, read out of the client identity (core/spec/client-identity.json) by one rule, so a gateway's Devices list can say \"Núcleo app 0.0.1-dev.450 on iPhone\". The version is the identity's version, the count kept and the commit and dirty marker left out, because the Devices list shows a person which build a device runs and the commit is already on the client's own About. core/test/client-identity.test.js asserts the `clients` cases against core/client-identity.js, mobile/NucleoTests/PushRegistrationParityTests.swift and the Android PushRegistrationParityTest assert both lists against their ports, and desktop/test/push-registration.test.js proves the desktop hands the page no registration.",
+  "why": [
+    "A gateway that does not know `client` is never sent it. The Control UI the gateway serves is what forwards a shell's registration, and before this field it forwards only the token, the platform and the key (readNativePushRegistration in nucleo ui/src/app/native-push-registration.ts), so against 0.0.1-dev.201 and older the extra field stays in the page and the registration goes through unchanged; a gateway whose Control UI forwards it also accepts it. The shared observer (core/spec/attention.json) adds `accepts` to the page's frame and is not used for `client`, because a gateway's push.native.register refuses a parameter it does not know.",
+    "The relay is never told: the gateway keeps `client` with the device's registration and registers only the token and the platform with the relay.",
+    "The desktop registers no native push (it declares notifications.local), so it hands the page no registration and its device names no app in the Devices list, which is how a device that never reported shows."
+  ],
+  "clients": [
+    {
+      "name": "a dev build names its count, and the commit stays out",
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-mobile",
+        "buildVersion": "0.0.1-dev.450.eccfd0ca61"
+      },
+      "client": {
+        "id": "nucleo-mobile",
+        "product": "Núcleo",
+        "version": "0.0.1-dev.450"
+      }
+    },
+    {
+      "name": "a dirty build names its version without the marker",
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-android",
+        "buildVersion": "1.0.1-dev.5.abc1234567.dirty"
+      },
+      "client": {
+        "id": "nucleo-android",
+        "product": "Núcleo",
+        "version": "1.0.1-dev.5"
+      }
+    },
+    {
+      "name": "a release names its version",
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-mobile",
+        "buildVersion": "1.0.1"
+      },
+      "client": {
+        "id": "nucleo-mobile",
+        "product": "Núcleo",
+        "version": "1.0.1"
+      }
+    },
+    {
+      "name": "a count with no commit keeps the count",
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-android",
+        "buildVersion": "0.0.1-dev.450"
+      },
+      "client": {
+        "id": "nucleo-android",
+        "product": "Núcleo",
+        "version": "0.0.1-dev.450"
+      }
+    }
+  ],
+  "registrations": [
+    {
+      "name": "an iPhone that takes clears hands its token, platform, key, accepts and app",
+      "platform": "ios",
+      "token": "fcm:token-1",
+      "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+      "acceptsClear": true,
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-mobile",
+        "buildVersion": "0.0.1-dev.450.eccfd0ca61"
+      },
+      "registration": {
+        "token": "fcm:token-1",
+        "platform": "ios",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+        "accepts": [
+          "clear"
+        ],
+        "client": {
+          "id": "nucleo-mobile",
+          "product": "Núcleo",
+          "version": "0.0.1-dev.450"
+        }
+      }
+    },
+    {
+      "name": "an iPhone with clears off still names its app",
+      "platform": "ios",
+      "token": "fcm:token-2",
+      "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+      "acceptsClear": false,
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-mobile",
+        "buildVersion": "1.0.1"
+      },
+      "registration": {
+        "token": "fcm:token-2",
+        "platform": "ios",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+        "client": {
+          "id": "nucleo-mobile",
+          "product": "Núcleo",
+          "version": "1.0.1"
+        }
+      }
+    },
+    {
+      "name": "an Android phone that takes clears hands its token, platform, key, accepts and app",
+      "platform": "android",
+      "token": "fcm:token-3",
+      "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+      "acceptsClear": true,
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-android",
+        "buildVersion": "0.0.1-dev.450.eccfd0ca61"
+      },
+      "registration": {
+        "token": "fcm:token-3",
+        "platform": "android",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+        "accepts": [
+          "clear"
+        ],
+        "client": {
+          "id": "nucleo-android",
+          "product": "Núcleo",
+          "version": "0.0.1-dev.450"
+        }
+      }
+    },
+    {
+      "name": "an Android phone with clears off still names its app",
+      "platform": "android",
+      "token": "fcm:token-4",
+      "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+      "acceptsClear": false,
+      "identity": {
+        "product": "Núcleo",
+        "client": "nucleo-android",
+        "buildVersion": "1.0.1-dev.5.abc1234567.dirty"
+      },
+      "registration": {
+        "token": "fcm:token-4",
+        "platform": "android",
+        "key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE",
+        "client": {
+          "id": "nucleo-android",
+          "product": "Núcleo",
+          "version": "1.0.1-dev.5"
+        }
+      }
+    }
+  ]
+}

@@ -1358,6 +1358,65 @@
         }
       ]
     },
+    "push-registration": {
+      "what": "the push registration a phone hands the gateway page names its app by id, product and version, for the gateway's Devices list, and a gateway that does not read it registers the phone as before",
+      "desktop": [
+        {
+          "kind": "equivalent",
+          "substitutes": "no registration at all, for a registration that names the app: the desktop registers no native push (it declares notifications.local), so the proof is that the shell the page reads offers no pushRegistration, which leaves its device showing no app the way any device that never reported shows, and that the identity it publishes names itself by the same rule",
+          "file": "desktop/test/push-registration.test.js",
+          "test": "★ the desktop hands the page no push registration, so its device names no app, and names itself by the phones' rule",
+          "loads": [
+            "core/fixtures/push-registration.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "core/test/client-identity.test.js",
+          "test": "a push registration names the app by its id, product and version, the way every phone names it",
+          "loads": [
+            "core/fixtures/push-registration.json"
+          ],
+          "runs": "core/client-identity.js"
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoTests/PushRegistrationParityTests.swift",
+          "test": "testTheAppIsNamedByItsIdProductAndVersionTheWayTheDesktopNamesIt",
+          "loads": [
+            "core/fixtures/push-registration.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoTests/PushRegistrationParityTests.swift",
+          "test": "testEveryIPhoneRegistrationIsTheOneTheFixtureNames",
+          "loads": [
+            "core/fixtures/push-registration.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PushRegistrationParityTest.kt",
+          "test": "theAppIsNamedByItsIdProductAndVersionTheWayTheOtherClientsNameIt",
+          "loads": [
+            "core/fixtures/push-registration.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PushRegistrationParityTest.kt",
+          "test": "everyAndroidRegistrationIsTheOneTheFixtureNames",
+          "loads": [
+            "core/fixtures/push-registration.json"
+          ]
+        }
+      ]
+    },
     "quips": {
       "what": "the lines the loading page rotates",
       "desktop": [
