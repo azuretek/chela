@@ -2,7 +2,7 @@
 // Control UI address a client loads and the one-time bootstrap token. These are
 // the golden cases the iOS and Android ports are proven against
 // (mobile/NucleoTests/PairingCodeParityTests.swift and
-// android/app/src/test/kotlin/com/azuretek/claw/android/PairingCodeParityTest.kt).
+// android/app/src/test/kotlin/<package>/PairingCodeParityTest.kt).
 
 import test from 'node:test';
 import assert from 'node:assert';

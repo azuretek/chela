@@ -1,5 +1,5 @@
 {
-  "description": "Golden cases for reading a pairing code (core/spec/pairing-code.json). core/test/pairing-code.test.js runs core/pairing-code.js against them; mobile/NucleoTests/PairingCodeParityTests.swift and android/app/src/test/kotlin/com/azuretek/claw/android/PairingCodeParityTest.kt run the iOS and Android ports against the same file. Every token here is made up for the fixture and pairs nothing.",
+  "description": "Golden cases for reading a pairing code (core/spec/pairing-code.json). core/test/pairing-code.test.js runs core/pairing-code.js against them; mobile/NucleoTests/PairingCodeParityTests.swift and android/app/src/test/kotlin/<package>/PairingCodeParityTest.kt run the iOS and Android ports against the same file. Every token here is made up for the fixture and pairs nothing.",
   "nowMs": 1800000000000,
   "cases": [
     {
