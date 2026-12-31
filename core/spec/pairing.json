@@ -54,7 +54,7 @@
     "deviceIdLabel": "Device",
     "waiting": "Waiting for approval. This connects on its own once the request is approved.",
     "cannotRunHere": "This device cannot approve itself; the command runs on the gateway host.",
-    "docsHref": "https://nucleo.azuretek.com/chela/pairing"
+    "docsHref": "https://nucleo.azuretek.com/clients/pairing"
   },
   "global": "__clawPairing",
   "messageName": "clawPairing",
