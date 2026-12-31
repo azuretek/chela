@@ -31,9 +31,14 @@ test('no spec or page links to OpenClaw', () => {
 
 test('the pairing help link opens the client pairing page on Núcleo\'s site', () => {
   const pairing = readFileSync(path.join(CORE, 'spec', 'pairing.json'), 'utf8');
-  assert.match(pairing, /https:\/\/nucleo\.azuretek\.com\/chela\/pairing\b/u);
+  assert.match(pairing, /https:\/\/nucleo\.azuretek\.com\/clients\/pairing\b/u);
 });
 
-test('the pairing page the link opens exists', () => {
-  assert.ok(existsSync(path.join(CORE, '..', 'docs', 'site', 'pairing.md')));
+// The client's pages live in Núcleo's docs now (distro/docs/site/clients), where the
+// site's own links test holds every page to existing. What this repo can hold is that
+// it keeps no second copy, and that its README sends people to the same page the app does.
+test('the client keeps no copy of the pages Núcleo\'s site serves', () => {
+  assert.equal(existsSync(path.join(CORE, '..', 'docs', 'site')), false, 'docs/site moved to Núcleo; a copy here would drift');
+  const readme = readFileSync(path.join(CORE, '..', 'README.md'), 'utf8');
+  assert.ok(readme.includes('https://nucleo.azuretek.com/clients/pairing'), 'the README links the pairing page the app opens');
 });

@@ -3,6 +3,12 @@
 Native clients for the [OpenClaw](https://github.com/openclaw/openclaw) Control
 UI. **One project, one shared core, one interface per form factor.**
 
+**Installing and using the app** is documented with the gateway it talks to, in
+Núcleo's docs: [the Núcleo app](https://nucleo.azuretek.com/clients), with
+[install](https://nucleo.azuretek.com/clients/install) and
+[connect and pair](https://nucleo.azuretek.com/clients/pairing). This repository
+holds the code and how it is built and released.
+
 | Tree | What it is |
 |---|---|
 | [`core/`](core/) | The platform-agnostic rules both interfaces share: gateway config model, token handoff, connection state, loading progress, notices, the release primitives, and the app's own pages. No Electron, no SwiftUI. |
