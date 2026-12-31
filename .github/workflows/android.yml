@@ -53,6 +53,7 @@ jobs:
       fail-fast: false
       matrix:
         repeat: [1, 2, 3, 4, 5, 6, 7, 8]
+        variant: [control, gpu-guest, cores4-ram4g]
     defaults:
       run:
         working-directory: android
@@ -104,7 +105,7 @@ jobs:
       - name: Keep the debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: nucleo-android-debug-apk-${{ matrix.repeat }}
+          name: nucleo-android-debug-apk-${{ matrix.variant }}-${{ matrix.repeat }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
@@ -133,6 +134,9 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          cores: ${{ matrix.variant == 'cores4-ram4g' && 4 || 2 }}
+          ram-size: ${{ matrix.variant == 'cores4-ram4g' && '4096M' || '' }}
+          emulator-options: ${{ matrix.variant == 'gpu-guest' && '-no-window -gpu guest -no-snapshot -noaudio -no-boot-anim' || '-no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim' }}
           emulator-boot-timeout: 600
           working-directory: android
           # The settle step waits until the device answers property reads promptly,
@@ -185,7 +189,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-diagnostics-${{ matrix.repeat }}
+          name: android-diagnostics-${{ matrix.variant }}-${{ matrix.repeat }}
           path: android/diagnostics
           if-no-files-found: warn
 
@@ -193,6 +197,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-boot-proof-${{ matrix.repeat }}
+          name: android-boot-proof-${{ matrix.variant }}-${{ matrix.repeat }}
           path: android/proof
           if-no-files-found: warn
