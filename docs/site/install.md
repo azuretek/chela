@@ -7,7 +7,7 @@ title: "Install Núcleo"
 
 ## Desktop
 
-Take the installer for your platform from [Núcleo's releases](https://github.com/azuretek/chela/releases):
+Take the installer for your platform from [Núcleo's releases](https://github.com/azuretek/nucleo-client/releases):
 
 - **macOS**: open the `.dmg` and drag Núcleo to Applications. Releases are signed and notarized, so it opens without a warning.
 - **Windows**: run `chela-desktop-Setup-<version>-<arch>.exe`. It installs for you only and needs no admin. Windows builds are not signed yet, so SmartScreen warns: choose *More info*, then *Run anyway*.
@@ -27,7 +27,7 @@ Where Núcleo keeps its data:
 
 ## iPhone
 
-Núcleo for iPhone is delivered through TestFlight. To be added as a tester, [ask on the client's issues](https://github.com/azuretek/chela/issues).
+Núcleo for iPhone is delivered through TestFlight. To be added as a tester, [ask on the client's issues](https://github.com/azuretek/nucleo-client/issues).
 
 ## Android
 

@@ -83,8 +83,8 @@ class ReleasesParityTest {
         val assets = Releases.assets(spec("release.json"), spec("feed.json"), spec("naming.json"), version)!!
         assertEquals("chela-android-" + version + ".apk", assets.apkName)
         assertEquals("chela-android-" + version + ".manifest.json", assets.manifestName)
-        assertEquals("https://github.com/azuretek/chela/releases/download/v" + version + "/" + assets.apkName, assets.apkUrl)
-        assertEquals("https://github.com/azuretek/chela/releases.atom", assets.feedUrl)
+        assertEquals("https://github.com/azuretek/nucleo-client/releases/download/v" + version + "/" + assets.apkName, assets.apkUrl)
+        assertEquals("https://github.com/azuretek/nucleo-client/releases.atom", assets.feedUrl)
         assertNull(Releases.channelOf("1.0.1"))
         assertEquals("dev", Releases.channelOf(version))
     }
