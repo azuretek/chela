@@ -776,6 +776,39 @@
         }
       ]
     },
+    "gateway-release": {
+      "what": "the Núcleo gateway release the release train last verified this client against: release metadata that no client reads at runtime, so About names the live gateway and never the pin",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "desktop/test/gateway-release.test.js",
+          "test": "the committed pin is a Núcleo release whose commit is the one its tag names",
+          "loads": [
+            "core/spec/gateway-release.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoTests/AboutHostTests.swift",
+          "test": "testTheBundleCarriesNoGatewayReleasePin",
+          "loads": [
+            "core/spec/gateway-release.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/AboutHostTest.kt",
+          "test": "theApkCarriesNoGatewayReleasePin",
+          "loads": [
+            "core/spec/gateway-release.json"
+          ]
+        }
+      ]
+    },
     "gateway-identity": {
       "what": "whether an address is an OpenClaw gateway, and the sentence that says so",
       "desktop": [

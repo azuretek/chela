@@ -1,0 +1,146 @@
+name: gateway release pin
+
+# ★ The client half of the release train. A Núcleo release that changes a file
+# this client depends on (Núcleo's distro/nucleo.json clientContract) sends this
+# repository a `nucleo-release` repository_dispatch naming the release, and this
+# workflow opens the pull request that moves core/spec/gateway-release.json to
+# it; scripts/release/gateway-release.mjs owns the rule. That pull request runs
+# the whole client gate against the release, and its merge ships a dev build,
+# because core/ ships (scripts/release/changes.mjs).
+#
+# ★ Why the release-train GitHub App opens the pull request, not GITHUB_TOKEN.
+# A pull request opened with GITHUB_TOKEN starts no workflow until a maintainer
+# approves it (the release-please pull requests sit at action_required), so the
+# gate would never run on a bump by itself. The App is installed on this
+# repository alone, with contents and pull-requests write, and its client id and
+# key are the RELEASE_TRAIN_APP_CLIENT_ID and RELEASE_TRAIN_APP_KEY secrets.
+# Without them the job fails and says so, rather than opening a pull request no
+# gate runs on.
+#
+# ★ A rehearsal (client_payload.rehearsal true, or the rehearsal input, which
+# defaults to true by hand) opens the pull request as a draft and closes it at
+# once with its branch deleted: it proves the whole chain and leaves the pin
+# where it is.
+#
+# A real bump closes any older bump pull request still open, because the newer
+# release carries everything the older one changed.
+
+on:
+  repository_dispatch:
+    types: [nucleo-release]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The Núcleo release tag to pin, v<version>-dev.<build>.<sha> or v<version>
+        required: true
+      rehearsal:
+        description: Open the pull request as a draft and close it at once, leaving the pin where it is
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gateway-release-pin
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: open the gateway release pin pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Resolve the release on the gateway repository
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+          SENT_COMMIT: ${{ github.event.client_payload.commit }}
+        run: |
+          set -euo pipefail
+          node --input-type=module -e "import { parseTag } from './scripts/release/gateway-release.mjs'; if (!parseTag(process.env.TAG)) { console.error('::error::not a Núcleo release tag: ' + JSON.stringify(process.env.TAG)); process.exit(1); }"
+          repo=$(node -p "const r = require('./core/spec/naming.json').server.repo; r.owner + '/' + r.name")
+          commit=$(gh api "repos/$repo/commits/$TAG" --jq .sha)
+          if [ -n "$SENT_COMMIT" ] && [ "$SENT_COMMIT" != "$commit" ]; then
+            echo "::error::the dispatch names $SENT_COMMIT for $TAG, but $repo has $TAG at $commit"
+            exit 1
+          fi
+          echo "$repo has $TAG at $commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+      - name: Move the pin
+        id: plan
+        env:
+          TAG: ${{ github.event.client_payload.tag || inputs.tag }}
+          COMMIT: ${{ steps.release.outputs.commit }}
+          TOUCHED: ${{ toJSON(github.event.client_payload.touched) }}
+        run: node scripts/release/gateway-release.mjs --tag "$TAG" --commit "$COMMIT" --touched "$TOUCHED" --write --body "$RUNNER_TEMP/body.md"
+      - name: The release-train App is configured
+        if: steps.plan.outputs.changed == 'true'
+        env:
+          HAS_ID: ${{ secrets.RELEASE_TRAIN_APP_CLIENT_ID != '' }}
+          HAS_KEY: ${{ secrets.RELEASE_TRAIN_APP_KEY != '' }}
+        run: |
+          if [ "$HAS_ID" != true ] || [ "$HAS_KEY" != true ]; then
+            echo "::error::RELEASE_TRAIN_APP_CLIENT_ID and RELEASE_TRAIN_APP_KEY are not both set, so no pull request can be opened that the gate will run on"
+            exit 1
+          fi
+      - name: Mint the release-train token
+        if: steps.plan.outputs.changed == 'true'
+        id: app
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.RELEASE_TRAIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_TRAIN_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open the pull request
+        if: steps.plan.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+          PREVIOUS: ${{ steps.plan.outputs.previous }}
+          BASE: ${{ github.event.repository.default_branch }}
+          REHEARSAL: ${{ github.event.client_payload.rehearsal || inputs.rehearsal }}
+        run: |
+          set -euo pipefail
+          file=core/spec/gateway-release.json
+          if [ "$REHEARSAL" = true ]; then
+            branch="gateway-release/rehearsal-$TAG-$GITHUB_RUN_ID"
+            title="chore(spec): rehearse pinning the Núcleo gateway release $TAG"
+          else
+            branch="gateway-release/$TAG"
+            title="chore(spec): pin the Núcleo gateway release $TAG"
+          fi
+          existing=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "pull request #$existing already moves the pin to $TAG"
+            exit 0
+          fi
+          # The commit is made through the API with the App's token, so it is the
+          # App's commit and needs no git identity on the runner.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$branch" -f sha="$GITHUB_SHA" > /dev/null
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$file" \
+            -f message="$title" -f branch="$branch" \
+            -f sha="$(git rev-parse "HEAD:$file")" -f content="$(base64 -w0 "$file")" > /dev/null
+          draft=()
+          if [ "$REHEARSAL" = true ]; then draft=(--draft); fi
+          url=$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$BASE" --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/body.md" "${draft[@]}")
+          number=${url##*/}
+          echo "opened $url"
+          echo "Opened $url, moving the pin from $PREVIOUS to $TAG." >> "$GITHUB_STEP_SUMMARY"
+          if [ "$REHEARSAL" = true ]; then
+            gh pr close "$number" --repo "$GITHUB_REPOSITORY" --delete-branch \
+              --comment "Rehearsal of the gateway release train: the pull request opened, so it is closed with its branch deleted. The pin stays at $PREVIOUS."
+            echo "rehearsal: closed #$number and deleted $branch" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for old in $(gh pr list --repo "$GITHUB_REPOSITORY" --state open --json number,headRefName \
+              --jq ".[] | select(.headRefName | startswith(\"gateway-release/v\")) | select(.number != $number) | .number"); do
+            gh pr close "$old" --repo "$GITHUB_REPOSITORY" --delete-branch --comment "Superseded by #$number, which pins a newer release."
+            echo "closed #$old, superseded by #$number"
+          done

@@ -174,6 +174,16 @@ final class AboutHostTests: XCTestCase {
         )
     }
 
+    func testTheBundleCarriesNoGatewayReleasePin() throws {
+        // core/spec/gateway-release.json names the Núcleo release the release train
+        // last verified this client against. That is release metadata: About names the
+        // gateway the reader is connected to, so the pin must not ship to be read.
+        XCTAssertNil(
+            Bundle.main.url(forResource: "gateway-release", withExtension: "json"),
+            "core/spec/gateway-release.json is bundled, so About could name the verified release instead of the live gateway"
+        )
+    }
+
     func testTheLiveReadIsTheSharedScript() throws {
         XCTAssertFalse(ClientIdentity.gatewayRead.isEmpty, "the gateway read is empty, so About can never name the gateway")
         XCTAssertTrue(ClientIdentity.gatewayRead.contains("__NUCLEO_GATEWAY_IDENTITY__"))

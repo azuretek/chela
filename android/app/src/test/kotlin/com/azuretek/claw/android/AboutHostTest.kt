@@ -42,6 +42,17 @@ class AboutHostTest {
     }
 
     @Test
+    fun theApkCarriesNoGatewayReleasePin() {
+        // The Núcleo release the release train last verified this client against is
+        // release metadata: About names the live gateway, so the pin must not ship.
+        val pin = File(core, "spec/gateway-release.json")
+        assertTrue("the release pin is gone from core/spec, so this test proves nothing", pin.exists())
+        val specs = shipped()
+        assertTrue("the copy list was read", specs.contains("client-identity.json"))
+        assertFalse("core/spec/gateway-release.json is bundled, so About could name the verified release instead of the live gateway", specs.contains(pin.name))
+    }
+
+    @Test
     fun theStateNamesNoGatewayBeforeOneIsRead() {
         val state = AboutHost.state("0.0.1", "No check yet this run.", JSONArray(), null, null)
         assertTrue("the About state named a gateway nobody read", state.isNull("gateway"))
