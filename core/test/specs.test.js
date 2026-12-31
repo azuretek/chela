@@ -115,6 +115,7 @@ const ANDROID_BUNDLED = {
 
 // Read by nothing in this repo's clients.
 const NOT_READ_HERE = {
+  'gateway-release.json': 'names the Núcleo release this client was last verified against; read only by the release train (scripts/release/gateway-release.mjs and its workflow), never by a client at runtime, since About names the live gateway instead',
   'upstream-reference.json': 'records the revision our borrowed classes came from; read only by the class guard and the desktop token test, never by a client at runtime, since About names the live gateway instead',
   'platforms.json': 'the parity inventory: which test holds each shared behaviour on each platform, read only by core/test/platforms.test.js',
 };

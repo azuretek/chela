@@ -1,0 +1,16 @@
+{
+  "description": "The Núcleo gateway release this client was last verified against, and the ONE owner of that answer. The release train moves it: a Núcleo release that changes a file this client depends on sends this repository a repository_dispatch naming the release, and .github/workflows/gateway-release.yml opens a pull request that moves this pin to it. scripts/release/gateway-release.mjs is the logic over this file; desktop/test/gateway-release.test.js holds both. The gateway's repository is core/spec/naming.json's server.repo, so this file names only the release.",
+  "why": [
+    "The client depends on the gateway in ways no type system sees: the Control UI shell's marker attributes, the hello fields About reads, the client-identity and gateway-identity globals, the pairing close and its reason strings, the chat.send frame the reconnect shim rewrites, and the classes our chrome borrows. Each of those has its own spec here, and each spec says what it was measured against. What was missing is the other direction: when the gateway changed one of them, nothing told this client, so a contract could move on a gateway release and the client would learn of it from a person.",
+    "A pull request is the unit of verification, which is why the train bumps a file rather than starting a build. The bump runs this client's whole gate (desktop, iOS and Android) on a commit that names the release, and its merge ships a dev build, because core/ ships (scripts/release/changes.mjs). A bump whose gate goes red is the signal: the release changed a contract and the client has to answer it before the pin can move.",
+    "The release, not a version number. Núcleo publishes a dev pre-release for every green build of its main, tagged v<version>-dev.<build>.<sha>, and the build number is what orders them. The commit is recorded beside the tag because a tag can be deleted (Núcleo keeps only its newest dev releases) while the commit stays in its history, so the pin can always be read back to the tree it names.",
+    "The pin only moves forward. A dispatch can arrive late, or twice, and a pin moved back to an older release would claim the client was verified against a tree it was not checked on last. A release equal to the pin opens nothing.",
+    "`event` is the repository_dispatch type the train sends. It has to match in two repositories, so it is written here and in Núcleo's distro/nucleo.json clientContract.event, and the test holds the workflow's trigger to this value.",
+    "Which files count as a client contract is Núcleo's list, not this client's: the release job is the only place that can see what a release changed, so it is the place that decides whether to send the dispatch at all. This file does not repeat that list."
+  ],
+  "event": "nucleo-release",
+  "release": {
+    "tag": "v0.0.1-dev.201.19e144eec0",
+    "commit": "19e144eec036da00c52d6b49683bbd5ee98976bb"
+  }
+}
