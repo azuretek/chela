@@ -34,6 +34,8 @@ class PushBridge(
     private val store: SecureStore,
     private val origin: String?,
     private val acceptsClear: Boolean,
+    /** This app as the registration names it ([ClientIdentity.registrationClient]). */
+    private val client: JSONObject,
     private val webView: () -> WebView?,
 ) {
     companion object {
@@ -143,7 +145,7 @@ class PushBridge(
             "registration" -> worker.execute {
                 val answer = try {
                     askForNotificationsOnce()
-                    Push.registration(activity, store, acceptsClear)
+                    Push.registration(activity, store, acceptsClear, client)
                 } catch (e: Exception) {
                     null
                 }

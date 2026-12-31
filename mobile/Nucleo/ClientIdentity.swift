@@ -105,6 +105,14 @@ enum ClientIdentity {
         identity(product: Naming.product, client: Naming.mobileToken, buildVersion: Naming.buildVersion)
     }
 
+    /// The app as a push registration names it, `client` in what the page hands
+    /// the gateway: its id, product name and version, the commit and the dirty
+    /// marker left out. The same rule as `registrationClient` in
+    /// `core/client-identity.js`; `core/fixtures/push-registration.json` pins it.
+    static func registrationClient(_ identity: Identity = current) -> [String: String] {
+        ["id": identity.client, "product": identity.product, "version": identity.version]
+    }
+
     /// The shared script plus the call that hands it this client's identity.
     static func installation(_ identity: Identity = current) -> String {
         guard !source.isEmpty else { return "" }

@@ -147,7 +147,13 @@ class GatewaySession(
         remove = { Notifier.withdraw(activity, it) },
         ask = { at, cursor, who -> if (!closed && !renderGone && at == origin) gatewayView.evaluateJavascript(withdrawals.statement(cursor, who), null) },
     )
-    private val push = PushBridge(activity, SecureStore(activity), PushStatus.origin(gatewayUrl), attention.acceptsClear) { if (closed) null else gatewayView }
+    private val push = PushBridge(
+        activity,
+        SecureStore(activity),
+        PushStatus.origin(gatewayUrl),
+        attention.acceptsClear,
+        ClientIdentity.registrationClient(product, Naming.client(assets).ifEmpty { "nucleo-android" }, versionName()),
+    ) { if (closed) null else gatewayView }
     val cover = LoadingCover(activity, gateway.label, gatewayUrl) { connect() }
     val pairingScreen = PairingScreen(activity, pairing)
     val state = PairingState(pairing, scheduler, onChange = { render() }, onRetry = { reload() })
