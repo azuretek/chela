@@ -147,7 +147,7 @@ test('the UI tests run on the self-hosted Mac, and only for this repository\'s o
   assert.equal(others.length, 1, 'only the ui-tests job may run on the self-hosted runner: ' + others.join(' | '));
   const tests = testJobSteps()[stepIndex(testJobSteps(), 'Test on the resolved simulator')];
   assert.ok(tests.block.includes('TRUSTED: $' + '{{ ' + TRUSTED + ' }}'), 'the test legs must skip the UI tests under the same condition, or a fork\'s pull request runs no UI tests at all');
-  assert.match(tests.block, /if \[ "\$TRUSTED" = true \]; then\n\s+skip=\(-skip-testing:ChelaUITests\)/, 'the test legs no longer skip the UI tests when the ui-tests job runs them');
+  assert.match(tests.block, /if \[ "\$TRUSTED" = true \]; then\n\s+skip=\(-skip-testing:NucleoUITests\)/, 'the test legs no longer skip the UI tests when the ui-tests job runs them');
   const release = jobText('release');
   assert.match(release, /needs: \[[^\]]*\bui-tests\b[^\]]*\]/, 'the release no longer waits on the UI tests');
   assert.ok(release.includes("needs['ui-tests'].result == 'success'"), 'the release no longer asserts that the UI tests passed');
@@ -163,7 +163,7 @@ test('the self-hosted job builds, boots, lets the simulator settle, tests the UI
   assert.ok(build < boot && boot < tests && tests < report && report < down, 'the order must be build, boot, test, report, then shut down');
   assert.match(steps[boot].block, /simctl bootstatus "\$SIMULATOR_UDID" -b/, 'the boot is no longer waited for');
   assert.match(steps[boot].block, /while \[ "\$quiet" -lt 3 \]; do[\s\S]*-ge 420 \][\s\S]*"\$rate" -le 1000/, 'the simulator is no longer left to settle after its boot, which is when a first launch was slow on this host');
-  assert.match(steps[tests].block, /-only-testing:ChelaUITests/, 'the self-hosted job must run the UI tests and only them');
+  assert.match(steps[tests].block, /-only-testing:NucleoUITests/, 'the self-hosted job must run the UI tests and only them');
   assert.match(steps[tests].block, /tee "\$RUNNER_TEMP\/test\.log"/, 'the test step no longer keeps the log the launch report reads');
   assert.match(steps[report].block, /if: always\(\)/, 'the launch report must run when the tests fail too');
   assert.match(steps[down].block, /if: always\(\)/, 'the simulator must be shut down whatever the result, the host is shared');

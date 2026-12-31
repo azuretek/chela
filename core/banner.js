@@ -2,7 +2,7 @@
 //
 // core/spec/banner.json is the one owner of what a banner card draws, what its
 // controls say and when the sweep is offered; the iOS app bundles the same file
-// (mobile/Chela/BannerSpec.swift). The banner's pages are sandboxed and cannot
+// (mobile/Nucleo/BannerSpec.swift). The banner's pages are sandboxed and cannot
 // import this, so the main process hands them forPages() over IPC
 // ('app:banner-spec'), and the pages draw from what they are given rather than
 // from literals of their own. core/test/banner-spec.test.js holds both clients to

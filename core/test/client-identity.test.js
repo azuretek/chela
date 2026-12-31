@@ -26,9 +26,9 @@ for (const c of fixture.cases) {
 }
 
 test('the identity carries the spec fields in the spec order', () => {
-  const identity = identityOf({ product: 'Chela', client: 'chela-desktop', buildVersion: '0.0.1-dev.440.eccfd0ca61' });
+  const identity = identityOf({ product: 'Núcleo', client: 'chela-desktop', buildVersion: '0.0.1-dev.440.eccfd0ca61' });
   assert.deepStrictEqual(Object.keys(identity), CLIENT_IDENTITY_FIELDS);
-  assert.deepStrictEqual(identity, { client: 'chela-desktop', commit: 'eccfd0ca61', dirty: false, product: 'Chela', version: '0.0.1-dev.440' });
+  assert.deepStrictEqual(identity, { client: 'chela-desktop', commit: 'eccfd0ca61', dirty: false, product: 'Núcleo', version: '0.0.1-dev.440' });
 });
 
 function runInPage(source) {
@@ -38,7 +38,7 @@ function runInPage(source) {
 }
 
 test('the installed global is the identity, frozen, and the page cannot replace it', () => {
-  const identity = identityOf({ product: 'Chela', client: 'chela-desktop', buildVersion: '0.0.1-dev.440.eccfd0ca61' });
+  const identity = identityOf({ product: 'Núcleo', client: 'chela-desktop', buildVersion: '0.0.1-dev.440.eccfd0ca61' });
   const window = runInPage(installation(identity));
   const published = window[CLIENT_IDENTITY_GLOBAL];
   assert.deepStrictEqual({ ...published }, identity);
@@ -50,11 +50,11 @@ test('the installed global is the identity, frozen, and the page cannot replace 
 });
 
 test('a second run keeps the first identity', () => {
-  const first = identityOf({ product: 'Chela', client: 'chela-desktop', buildVersion: '0.0.1-dev.1.aaaaaaaaaa' });
+  const first = identityOf({ product: 'Núcleo', client: 'chela-desktop', buildVersion: '0.0.1-dev.1.aaaaaaaaaa' });
   const second = identityOf({ product: 'Other', client: 'other', buildVersion: '9.9.9' });
   const window = {};
   vm.runInNewContext(installation(first) + installation(second), { window, Object });
-  assert.strictEqual(window[CLIENT_IDENTITY_GLOBAL].product, 'Chela');
+  assert.strictEqual(window[CLIENT_IDENTITY_GLOBAL].product, 'Núcleo');
 });
 
 test('the shared script names the global it defines and carries nothing from either client', () => {

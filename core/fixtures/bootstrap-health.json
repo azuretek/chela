@@ -1,5 +1,5 @@
 {
-  "_comment": "Golden crash-loop decisions generated from core/bootstrap-health.js: assess(), beginAttempt(), reachedStage(), brokenBuildBanner() and rollbackPlan() on the same inputs. core/test/bootstrap-health.test.js and ChelaTests/BootstrapHealthParityTests.swift assert the same cases, so the phone and the desktop agree about when a build is in a crash loop and what that means. Regenerate from the module when a rule changes.",
+  "_comment": "Golden crash-loop decisions generated from core/bootstrap-health.js: assess(), beginAttempt(), reachedStage(), brokenBuildBanner() and rollbackPlan() on the same inputs. core/test/bootstrap-health.test.js and NucleoTests/BootstrapHealthParityTests.swift assert the same cases, so the phone and the desktop agree about when a build is in a crash loop and what that means. Regenerate from the module when a rule changes.",
   "assess": [
     {
       "name": "no marker is a clean build",

@@ -14,7 +14,7 @@
 //
 // Every client uses this: the desktop runs RENDERED_PROBE in the gateway view,
 // and the iOS client bundles spec/render-ready.json, the one owner of the probe
-// and the backstop, and runs the same bytes (mobile/Chela/PageCover.swift).
+// and the backstop, and runs the same bytes (mobile/Nucleo/PageCover.swift).
 
 import spec from './spec/render-ready.json' with { type: 'json' };
 

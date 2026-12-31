@@ -1,5 +1,5 @@
 {
-  "description": "The client identity as golden pairs: a build version and the identity a client publishes for it. core/test/client-identity.test.js asserts them against core/client-identity.js, and mobile/ChelaTests/ClientIdentityParityTests.swift asserts them against the Swift port, so the two clients describe one build the same way. The script is not repeated here: its one owner is core/spec/client-identity.json.",
+  "description": "The client identity as golden pairs: a build version and the identity a client publishes for it. core/test/client-identity.test.js asserts them against core/client-identity.js, and mobile/NucleoTests/ClientIdentityParityTests.swift asserts them against the Swift port, so the two clients describe one build the same way. The script is not repeated here: its one owner is core/spec/client-identity.json.",
   "cases": [
     {
       "name": "a dev build names its count and its commit",

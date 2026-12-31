@@ -1,4 +1,4 @@
-# Chela
+# Núcleo
 
 Native clients for the [OpenClaw](https://github.com/openclaw/openclaw) Control
 UI. **One project, one shared core, one interface per form factor.**

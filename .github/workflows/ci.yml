@@ -133,7 +133,7 @@ jobs:
           # The parity guard (core/test/platforms.test.js) reads every platform's tests
           # and the conventions pages, so removing an iOS or Android proof, or a Held by
           # line, runs the js job too, which is where the guard runs (issue 208).
-          if matches '^(mobile/Chela(Tests|UITests)/|android/app/src/(test|androidTest)/|mobile/project\.yml|android/app/build\.gradle\.kts|CONVENTIONS\.md|\.github/workflows/CONVENTIONS\.md)'; then parity=true; fi
+          if matches '^(mobile/Nucleo(Tests|UITests)/|android/app/src/(test|androidTest)/|mobile/project\.yml|android/app/build\.gradle\.kts|CONVENTIONS\.md|\.github/workflows/CONVENTIONS\.md)'; then parity=true; fi
           echo "js=$js" >> "$GITHUB_OUTPUT"
           echo "ios=$ios" >> "$GITHUB_OUTPUT"
           echo "parity=$parity" >> "$GITHUB_OUTPUT"

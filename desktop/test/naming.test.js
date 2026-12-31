@@ -16,8 +16,8 @@
 // asset comment, a doc, and the README's own release filenames).
 //
 // Two surfaces are deliberately not asserted here, because they already have a
-// better witness: `mobile/Chela/Info.plist` and the Swift mirror are asserted
-// from the Swift side, where the value is used (mobile/ChelaTests/
+// better witness: `mobile/Nucleo/Info.plist` and the Swift mirror are asserted
+// from the Swift side, where the value is used (mobile/NucleoTests/
 // NamingParityTests.swift), and the profile-migration constants are asserted
 // through the behaviour they cause in test/profile.test.js.
 
@@ -233,6 +233,24 @@ test('every azuretek reference in the tree names a repo the spec names', () => {
   assert.deepStrictEqual(wrong, [], `these should name ${naming.repo} or ${naming.serverRepo}:\n  ${wrong.join('\n  ')}`);
 });
 
+// The accent-free form is the product with its accents removed and nothing else, so
+// the two spellings are one name: a surface that takes `ascii` cannot drift into a
+// different word, and the product keeps the accent a person reads.
+test('the accent-free name is the product without its accents', () => {
+  assert.equal(naming.ascii, naming.product.normalize('NFD').replace(/\p{M}/gu, ''));
+  assert.match(naming.ascii, /^[A-Za-z][A-Za-z0-9]*$/, 'an identifier: letters and digits only');
+});
+
+// Every name the desktop has shipped under is a directory some machine still has,
+// so retiring a product name without adding it to the migration chain would leave
+// that machine's settings, paired device and credentials behind on the next launch.
+test('every retired product name is a profile the desktop migrates from', () => {
+  for (const name of naming.retired) {
+    assert.ok(naming.desktop.profileNames.includes(name), `${name} is retired but not in clients.desktop.profileNames`);
+  }
+  assert.ok(!naming.desktop.profileNames.includes(naming.product), 'the current name is the target, never a source');
+});
+
 test('the retired list is not empty, and never contains the current name', () => {
   assert.ok(naming.retired.length > 0, 'a rename that leaves this empty has nothing to sweep for');
   assert.ok(!naming.retired.includes(naming.product), 'the current name cannot also be retired');
@@ -246,17 +264,18 @@ test('the retired list is not empty, and never contains the current name', () =>
 // shell scripts, and GitHub Actions. xcodegen renders whatever project.yml says,
 // so the failure a rename leaves behind is a command pointing at a scheme that no
 // longer exists. Assert both halves, over the three files that run xcodebuild.
-test('the Xcode project and its scheme are named after the product', () => {
+test('the Xcode project and its scheme are named after the product, in its accent-free form', () => {
   const lines = read(ROOT, 'mobile/project.yml').split(String.fromCharCode(10));
   const nameLine = lines.find((line) => line.startsWith('name: '));
   assert.ok(nameLine, 'project.yml should declare a project name');
-  assert.equal(nameLine.slice(6).trim(), naming.product, 'the Xcode project is named after the product');
+  assert.equal(nameLine.slice(6).trim(), naming.ascii, 'the Xcode project is named after the product, without its accent');
+  assert.ok(fs.existsSync(path.join(ROOT, 'mobile', naming.ascii, 'Info.plist')), 'the app sources live in mobile/' + naming.ascii);
 
   const builders = ['.github/workflows/mobile-pipeline.yml', 'mobile/build-sim.sh', 'mobile/build-device.sh'];
   for (const file of builders) {
     const body = read(ROOT, file);
-    assert.ok(body.includes('-project ' + naming.product + '.xcodeproj'), file + ' should build the project by name');
-    assert.ok(body.includes('-scheme ' + naming.product), file + ' should build the scheme by name');
+    assert.ok(body.includes('-project ' + naming.ascii + '.xcodeproj'), file + ' should build the project by name');
+    assert.ok(body.includes('-scheme ' + naming.ascii), file + ' should build the scheme by name');
   }
 });
 
@@ -272,7 +291,7 @@ test('the mobile tooling passes the scheme the project defines', () => {
     const body = read(ROOT, file);
     if (file === "desktop/test/naming.test.js") continue;
     if (body.includes(String.fromCharCode(39) + '-scheme' + String.fromCharCode(39))) {
-      const wanted = String.fromCharCode(39) + '-scheme' + String.fromCharCode(39) + ', ' + String.fromCharCode(39) + naming.product + String.fromCharCode(39);
+      const wanted = String.fromCharCode(39) + '-scheme' + String.fromCharCode(39) + ', ' + String.fromCharCode(39) + naming.ascii + String.fromCharCode(39);
       seen.push([file, body.includes(wanted)]);
     }
   }

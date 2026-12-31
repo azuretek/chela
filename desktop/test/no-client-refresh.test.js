@@ -18,7 +18,7 @@ test('client reload and cache-clear entry points are absent on every desktop pla
 
 test('shared About and native bridges have no cache-clear contract', () => {
   for (const file of ['core/ui/about.html', 'core/ui/about.js', 'desktop/src/preload.cjs',
-    'mobile/Chela/AboutHost.swift', 'mobile/Chela/GatewayPage.swift', 'mobile/Chela/ContentView.swift']) {
+    'mobile/Nucleo/AboutHost.swift', 'mobile/Nucleo/GatewayPage.swift', 'mobile/Nucleo/ContentView.swift']) {
     assert.doesNotMatch(read(file), /clear-cache|clearCacheAndReload|clearCachedCode|reloadFromServer|restartAfterClear/, file);
   }
 });
@@ -28,7 +28,7 @@ test('gateway loads and app upgrades cannot probe builds or clear caches', () =>
   assert.doesNotMatch(read('desktop/src/main.js'), /maybeRefreshForNewBuild|clearOnAppUpgrade|appBuildId|cache\.clear|SW_SOURCE_PROBE|app:clear-cache/);
   assert.doesNotMatch(read('core/config-model.js'), /swVersions|appBuild/);
   assert.doesNotMatch(read('desktop/src/config.js'), /swVersions/);
-  const webView = read('mobile/Chela/WebView.swift');
+  const webView = read('mobile/Nucleo/WebView.swift');
   const termination = webView.slice(webView.indexOf('func webViewWebContentProcessDidTerminate'),
     webView.indexOf('func resumeTerminatedRenderer'));
   assert.ok(termination.includes('resumeTerminatedRenderer()'));

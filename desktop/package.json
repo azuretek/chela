@@ -1,8 +1,8 @@
 {
   "name": "chela-desktop",
-  "productName": "Chela",
+  "productName": "Núcleo",
   "version": "0.0.0",
-  "description": "Chela - a desktop shell for the OpenClaw Control UI",
+  "description": "Núcleo - a desktop shell for the OpenClaw Control UI",
   "type": "module",
   "main": "src/main.js",
   "desktopName": "chela-desktop.desktop",

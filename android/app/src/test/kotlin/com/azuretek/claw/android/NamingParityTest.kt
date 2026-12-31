@@ -55,6 +55,21 @@ class NamingParityTest {
     }
 
     /**
+     * The Gradle project and the Application class take the accent-free form the spec
+     * names, the same split the iPhone makes for its Xcode target: an identifier drops
+     * the accent, and the launcher label above keeps it.
+     */
+    @Test
+    fun theIdentifiersTakeTheAccentFreeName() {
+        val ascii = spec.getString("ascii")
+        assertNotEquals("the product carries its accent; only the identifier drops it", spec.getString("product"), ascii)
+        val settings = File("../settings.gradle.kts").readText()
+        assertTrue("settings.gradle.kts does not name the project " + ascii, settings.contains("rootProject.name = \"" + ascii + "\""))
+        val manifest = File("src/main/AndroidManifest.xml").readText()
+        assertTrue("the Application class is not " + ascii + "App", manifest.contains("android:name=\"." + ascii + "App\""))
+    }
+
+    /**
      * The application id is identity rather than naming: it does not follow the product
      * name, and a rename that moved it would orphan every install that updates in place.
      */

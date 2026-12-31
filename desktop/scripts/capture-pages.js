@@ -573,7 +573,7 @@ async function resizePage(win, width) {
 }
 const PAGES = [
   { name: 'settings', file: 'settings.html', state: SMALL_STATE, title: 'Settings', back: true, iconPicker: true },
-  { name: 'about', file: 'about.html', state: ABOUT_STATE, title: 'Chela', back: true, reference: true },
+  { name: 'about', file: 'about.html', state: ABOUT_STATE, title: 'Núcleo', back: true, reference: true },
   { name: 'banner', file: 'banner.html', state: BANNER_STATE, title: null, back: false, cards: true },
   // The sweep, which is a page of its own: a view sized to exactly one control. The
   // sweep flag is that half of the harness, and it is the only page here whose

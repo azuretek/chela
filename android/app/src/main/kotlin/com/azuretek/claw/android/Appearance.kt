@@ -76,6 +76,6 @@ object Appearance {
         if (pageColorScheme(scheme) == SYSTEM) return base
         val config = Configuration(base.resources.configuration)
         config.uiMode = nightMode(scheme, config.uiMode)
-        return ContextThemeWrapper(base, R.style.Theme_Chela).apply { applyOverrideConfiguration(config) }
+        return ContextThemeWrapper(base, R.style.Theme_Nucleo).apply { applyOverrideConfiguration(config) }
     }
 }

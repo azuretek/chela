@@ -94,7 +94,7 @@ export function heldLongEnough(shownAt, minMs = MIN_VISIBLE_MS, now = Date.now()
 
 // The sheet, screen and spring values below are the ones core/ui/ui.css restates
 // as custom properties (a page cannot import this module), and core/test/
-// motion.test.js holds the two to each other. mobile/Chela/Motion.swift reads the
+// motion.test.js holds the two to each other. mobile/Nucleo/Motion.swift reads the
 // same spec on iOS. The rules that use them are ui/CONVENTIONS.md.
 
 /** How Settings and About arrive and leave: an iOS sheet's slide and its curve. */

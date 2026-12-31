@@ -1,11 +1,11 @@
 ---
-summary: "Chela is the client for Núcleo: the way you talk to your gateway, on desktop, iPhone, Android and the web."
-title: "Chela"
+summary: "The Núcleo app is the client for the Núcleo gateway: the way you talk to it, on desktop, iPhone, Android and the web."
+title: "Núcleo"
 ---
 
-# Chela
+# Núcleo
 
-If Núcleo is the nucleus of the system, Chela is how you talk to it. It is the Control UI as an app of its own, on every device you use, with the gateway's token kept for you so you never paste one in.
+If the Núcleo gateway is the nucleus of the system, the Núcleo app is how you talk to it. It is the Control UI as an app of its own, on every device you use, with the gateway's token kept for you so you never paste one in.
 
 | Platform | Status |
 | --- | --- |
@@ -14,7 +14,7 @@ If Núcleo is the nucleus of the system, Chela is how you talk to it. It is the 
 | Android | In development. |
 | Web | The Control UI in any browser, served by your gateway. |
 
-Every platform shows the same pages from one shared core, so a feature lands everywhere at once, and Chela names itself first on the version surfaces, then the Núcleo gateway it is connected to.
+Every platform shows the same pages from one shared core, so a feature lands everywhere at once, and the app names itself first on the version surfaces, then the gateway it is connected to.
 
 ## What it does
 
@@ -23,9 +23,9 @@ Every platform shows the same pages from one shared core, so a feature lands eve
 - On the desktop: a window of its own, a tray icon, close to tray, open at login and a global shortcut (`Cmd/Ctrl+Shift+O`).
 - Updates itself on the desktop; on iPhone, TestFlight does.
 
-Chela is a client only. It does not run a gateway or make the device a node.
+Núcleo is a client only. It does not run a gateway or make the device a node.
 
 ## Next
 
-- [Install Chela](/chela/install)
+- [Install Núcleo](/chela/install)
 - [Connect and pair](/chela/pairing)
