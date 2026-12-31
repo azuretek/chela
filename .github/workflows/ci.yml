@@ -372,6 +372,12 @@ jobs:
       CHELA_REQUIRE_MOBILE_TOOLS: '1'
     steps:
       - uses: actions/checkout@v4
+      # scripts/mobile.mjs runs on a Node of the job's own. On the self-hosted Mac
+      # the node on PATH is the host owner's Homebrew build, whose libraries the
+      # runner's user cannot load (dyld: libcrypto.3.dylib, errno 13).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       # Neither is part of Xcode and the image may not carry them.
       # HOMEBREW_NO_AUTO_UPDATE keeps each install from updating the tap index,
       # the same discipline mobile-pipeline.yml uses.

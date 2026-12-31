@@ -117,6 +117,10 @@ test('on the self-hosted runner the ios job gets its tools without Homebrew', ()
   assert.ok(selfHosted.includes('releases/download/' + pinned + '/portable_swiftlint.zip'), 'the fetched SwiftLint is not the ' + pinned + ' the lint container runs');
   assert.match(selfHosted, /shasum -a 256 -c/, 'the fetched SwiftLint is not checked against a pinned checksum');
   assert.match(selfHosted, /xcodegen is not installed on the self-hosted runner/, 'a missing xcodegen does not fail by name');
+  // The host's own Node is Homebrew's, whose libraries that user cannot load
+  // either (dyld errno 13 on libcrypto), so the job brings its own.
+  const beforeLint = job.slice(0, job.indexOf('- name: SwiftLint\n'));
+  assert.match(beforeLint, /- uses: actions\/setup-node@v4\n\s+with:\n\s+node-version: 22\n/, 'the ios job runs scripts/mobile.mjs on whatever node the runner has');
 });
 
 test('the merge gate needs the desktop job and the iOS suites, read at the head commit', () => {
