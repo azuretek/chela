@@ -99,6 +99,9 @@ class GatewaySession(
 
         /** The page reported its own background, which the strips around it are painted with ([StripColour]). */
         fun pageBackground(colour: Int)
+
+        /** The page at [origin] posted the gateway's word on this build ([ClientSupport]), each time its Control UI publishes it. */
+        fun clientSupport(origin: String, body: JSONObject?)
     }
 
     private val gatewayUrl: String = gateway.url
@@ -116,6 +119,7 @@ class GatewaySession(
     val affordance = AppSettingsAffordance.bundled(assets, product)
     val attention = Attention.Spec.bundled(assets)
     val withdrawals = Withdrawals.Spec.bundled(assets)
+    val clientSupport = ClientSupport.Spec.bundled(assets)
     private val renderReady = RenderReady.bundled(assets)
     private val gatewayRead = ClientIdentity.gatewayRead(assets)
     val promptMetadata = PromptMetadata.bundled(assets)
@@ -461,6 +465,7 @@ class GatewaySession(
             PushBridge.MESSAGE_NAME -> message.optJSONObject("body")?.let { push.receive(it) }
             attention.messageName -> Notifier.clear(activity, Attention.Report.from(message.optJSONObject("body")))
             withdrawals.messageName -> catchUp.receive(origin, message.optJSONObject("body"))
+            clientSupport.messageName -> origin?.let { hooks.clientSupport(it, message.optJSONObject("body")) }
             RenderReady.MESSAGE_NAME -> {
                 val body = message.optJSONObject("body") ?: return
                 paint.painted(body.optInt("generation", -1), body.optString("how", "rendered"))
@@ -524,7 +529,7 @@ class GatewaySession(
 
     /** The scripts every load carries, in the order they must run, the transport first. */
     private fun persistent(): List<String> = listOfNotNull(
-        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, withdrawals.messageName, RenderReady.MESSAGE_NAME, StripColour.MESSAGE_NAME, selectionMenu.messageName, AppSettingsAffordance.MESSAGE_NAME)),
+        GatewayTransport.prelude(listOf(pairing.messageName, device.messageName, PushBridge.MESSAGE_NAME, attention.messageName, withdrawals.messageName, clientSupport.messageName, RenderReady.MESSAGE_NAME, StripColour.MESSAGE_NAME, selectionMenu.messageName, AppSettingsAffordance.MESSAGE_NAME)),
         frameInset.installation(0.0, 0.0),
         identityScript.ifEmpty { null },
         device.captureScript,
@@ -536,6 +541,7 @@ class GatewaySession(
         PushBridge.script,
         attention.observerScript,
         withdrawals.script,
+        clientSupport.script,
         StripColour.script,
         selectionMenu.script,
     )

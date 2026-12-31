@@ -246,6 +246,27 @@ if (!isLocalPage) {
     catchUpReport = { ok: false, error: (err && err.message) || String(err) };
   }
   try { ipcRenderer.send('withdrawals:injected', catchUpReport); } catch { /* nothing left to report it to */ }
+
+  /* The update prompt (core/client-support.js, core/spec/client-support.json): the
+     shared script hears the Control UI publish the gateway's identity and posts the
+     gateway's entry for this app here, and main decides whether this build is older
+     than the gateway supports. One direction and no reply, read only from the live
+     gateway page. At document start, so it is listening before the first publish. */
+  let supportReport = { ok: false, error: 'no script from main' };
+  try {
+    const injection = ipcRenderer.sendSync('client-support:script') || {};
+    if (!injection.script || !injection.handler) throw new Error('no script from main');
+    contextBridge.exposeInMainWorld(String(injection.handler), {
+      postMessage: (body) => {
+        try { ipcRenderer.send('client-support:report', JSON.stringify(body)); } catch { /* the next publish reports again */ }
+      },
+    });
+    webFrame.executeJavaScript(injection.script);
+    supportReport = { ok: true, error: '' };
+  } catch (err) {
+    supportReport = { ok: false, error: (err && err.message) || String(err) };
+  }
+  try { ipcRenderer.send('client-support:injected', supportReport); } catch { /* nothing left to report it to */ }
 }
 
 if (isLocalPage) {

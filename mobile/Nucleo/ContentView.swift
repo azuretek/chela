@@ -644,10 +644,15 @@ struct ContentView: View {
         // update notice's action opens TestFlight, which is where a newer build
         // waits: iOS cannot install its own update, so the honest offer is to send
         // the user to where the build is rather than to download anything here.
+        // The update prompt (`ClientSupport`) goes on this banner, and its button
+        // opens the link the gateway sent with it.
+        ClientSupportBridge.shared.board = notices
         notices.onCommand = { command in
             switch command {
             case NoticeBoard.settingsCommand:
                 showingSettings = true
+            case ClientSupportBridge.command where !command.isEmpty:
+                ClientSupportBridge.shared.open()
             case UpdateCheck.openTestFlightCommand:
                 // Into TestFlight, and on to its App Store page when TestFlight is
                 // not on this phone: `TestFlight.open` is the platform's opener and

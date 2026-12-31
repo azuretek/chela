@@ -61,6 +61,7 @@ import { withTokenHandoff } from '../../core/gateway-url.js';
 // what stops a 200 from a stranger's page being put behind our chrome.
 import * as gatewayIdentity from '../../core/gateway-identity.js';
 import * as clientIdentity from '../../core/client-identity.js';
+import * as clientSupport from '../../core/client-support.js';
 import * as bootstrapHealth from '../../core/bootstrap-health.js';
 import issueReporter from './issue-reporter.js';
 // The pairing copy and the approve command, read from the shared contract rather
@@ -805,7 +806,10 @@ function loadActiveGateway({ rendererLoss = null } = {}) {
     pendingRendererLoss = null;
     if (page()) rendererRecoveryUsed.delete(page());
   }
-  const gw = config.activeGateway();  if (!gw) {
+  const gw = config.activeGateway();
+  // A prompt is about the gateway that raised it: another gateway says its own.
+  forgetClientSupportUnless(gw ? originOf(gw.url) : null);
+  if (!gw) {
     // Nothing to lay a modal over, so settings *is* the window's content. Also
     // the only thing that makes the window paintable at all on a first run:
     // `ready-to-show` never fires for a window that was never asked to load
@@ -1115,6 +1119,20 @@ ipcMain.on('attention:script', (event) => {
  */
 ipcMain.on(withdrawals.SCRIPT_CHANNEL, (event) => {
   event.returnValue = withdrawals.injection();
+});
+
+/**
+ * The update prompt (core/client-support.js): the shared script the preload installs
+ * at document start, so it is listening before the Control UI's first publish, and
+ * the global it exposes for the script to post to.
+ */
+ipcMain.on('client-support:script', (event) => {
+  event.returnValue = { script: clientSupport.SCRIPT, handler: clientSupport.FALLBACK_HANDLER };
+});
+
+ipcMain.on('client-support:injected', (_event, report) => {
+  if (report && report.ok) return;
+  console.warn(`[nucleo-desktop] the update prompt's page script did not install (${(report && report.error) || 'no reason given'}); a gateway that needs a newer app cannot say so`);
 });
 
 ipcMain.on(withdrawals.INJECTED_CHANNEL, (_event, report) => {
@@ -1965,6 +1983,39 @@ function showMainWindow() {
  * gateway's origin. The attention bridge is exposed to every remote document the
  * preload runs in, so this is what narrows it to the one page the reader chose.
  */
+// The update prompt on screen and the gateway origin that raised it, or null.
+let clientSupportPrompt = null;
+
+/** The largest report read: one entry of short strings fits many times over. */
+const CLIENT_SUPPORT_MAX_BYTES = 64 * 1024;
+
+/**
+ * The gateway page's report on this build (core/client-support.js): raise the update
+ * prompt when this build is older than the gateway supports, and clear it otherwise,
+ * so a gateway that sends no entry takes down a prompt an earlier one raised.
+ */
+function applyClientSupport(json) {
+  let body = null;
+  if (typeof json === 'string' && json.length <= CLIENT_SUPPORT_MAX_BYTES) {
+    try { body = JSON.parse(json); } catch { body = null; }
+  }
+  const { version } = clientIdentity.identityOf({ product, client: desktopClient.shorthand, buildVersion: app.getVersion() });
+  const decision = clientSupport.prompt({ current: version, support: clientSupport.readSupport(body), platform: 'desktop' });
+  if (!decision) {
+    forgetClientSupportUnless(null);
+    return;
+  }
+  clientSupportPrompt = { url: decision.url, origin: activeOrigin() };
+  setNotice(decision.id, decision.notice);
+}
+
+/** Take down the prompt unless it was raised by the gateway at `origin`. */
+function forgetClientSupportUnless(origin) {
+  if (!clientSupportPrompt || (origin && clientSupportPrompt.origin === origin)) return;
+  clientSupportPrompt = null;
+  clearNotice(clientSupport.NOTICE_ID);
+}
+
 function fromGatewayPage(event) {
   const wc = page();
   if (!wc || event.sender !== wc) return false;
@@ -5649,6 +5700,10 @@ function registerIpc() {
     // An alert arriving is a trigger too: whatever was withdrawn meanwhile goes now.
     if (fromGatewayPage(event)) catchUpWithdrawals();
   });
+  // The gateway's word on this build, posted each time its Control UI publishes.
+  ipcMain.on('client-support:report', (event, json) => {
+    if (fromGatewayPage(event)) applyClientSupport(json);
+  });
   ipcMain.on(withdrawals.REPORT_CHANNEL, (event, json) => {
     if (!fromGatewayPage(event)) return;
     const body = withdrawals.readReport(json);
@@ -5758,6 +5813,8 @@ function registerIpc() {
         void shell.openExternal(releaseNotesUrl(repo, offeredUpdate && offeredUpdate.version));
       },
       'update-restart': () => restartForUpdate(),
+      // The link the gateway sent with the prompt, never one of ours.
+      [clientSupport.COMMAND]: () => { if (clientSupportPrompt) void shell.openExternal(clientSupportPrompt.url); },
       'update-rollback': () => rollBackToLastKnownGood(),
     };
     const run = commands[String(command)];

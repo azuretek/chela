@@ -45,6 +45,37 @@ object Releases {
         return 0
     }
 
+    /**
+     * By semver precedence, the build count included (core/version.js compare). Never an
+     * update decision, which compareRelease owns; the update prompt's minimum is set against
+     * published builds, and two dev builds of one release differ only in that count.
+     */
+    fun compare(a: String, b: String): Int {
+        val left = parse(a) ?: throw IllegalArgumentException("not a version: $a")
+        val right = parse(b) ?: throw IllegalArgumentException("not a version: $b")
+        val release = compareRelease(a, b)
+        if (release != 0) return release
+        if (left.prerelease == right.prerelease) return 0
+        val l = left.prerelease ?: return 1
+        val r = right.prerelease ?: return -1
+        val ls = l.split(".")
+        val rs = r.split(".")
+        for (i in 0 until minOf(ls.size, rs.size)) {
+            val x = ls[i]
+            val y = rs[i]
+            val xn = x.all { it.isDigit() }
+            val yn = y.all { it.isDigit() }
+            val order = when {
+                xn && yn -> x.toBigInteger().compareTo(y.toBigInteger())
+                xn -> -1
+                yn -> 1
+                else -> x.compareTo(y)
+            }
+            if (order != 0) return if (order < 0) -1 else 1
+        }
+        return ls.size.compareTo(rs.size).coerceIn(-1, 1)
+    }
+
     /** The channel a build is on, from its own version: the first prerelease identifier, or null for stable (updates.js channelOf). */
     fun channelOf(version: String?): String? =
         Regex("^\\d+\\.\\d+\\.\\d+-([0-9A-Za-z-]+)").find((version ?: "").trim())?.groupValues?.get(1)

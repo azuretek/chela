@@ -6,10 +6,12 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import org.json.JSONObject
 
 /**
  * The app's one screen, and what decides which surface it shows.
@@ -194,6 +196,8 @@ class MainActivity : Activity() {
             current.connect()
         } else {
             current?.let { root.removeView(it.root); it.close() }
+            // A prompt is about the gateway that raised it: another gateway says its own.
+            forgetClientSupport()
             session = GatewaySession(this, gateway, store, identityScript, connectionState, Hooks(), product).also {
                 root.addView(it.root, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 it.connect()
@@ -214,6 +218,8 @@ class MainActivity : Activity() {
 
         override fun pageBackground(colour: Int) = paintStrips(colour)
 
+        override fun clientSupport(origin: String, body: JSONObject?) = applyClientSupport(origin, body)
+
         override fun connectionFailed(failure: Connection.Failure) {
             val label = session?.gateway?.label
             val notice = connection.failureNotice(label, failure)
@@ -226,10 +232,47 @@ class MainActivity : Activity() {
         }
     }
 
+    /** The update prompt's words and rule (core/spec/client-support.json). */
+    private val clientSupportSpec by lazy { ClientSupport.Spec.bundled(assets) }
+
+    /** The update prompt on screen: the link its button opens and the gateway origin that raised it. */
+    private var clientSupportShown: Pair<String, String>? = null
+
+    /**
+     * The gateway page's word on this build: raise the update prompt when this build is
+     * older than the gateway supports, and take it down otherwise, so a gateway that sends
+     * no entry clears one an earlier gateway raised.
+     */
+    private fun applyClientSupport(origin: String, body: JSONObject?) {
+        val spec = clientSupportSpec
+        val current = ClientIdentity.split(versionName()).version
+        val prompt = ClientSupport.prompt(current, ClientSupport.read(body, spec), ClientSupport.PLATFORM, spec, product)
+        if (prompt == null) {
+            forgetClientSupport()
+            return
+        }
+        clientSupportShown = prompt.url to origin
+        notices.set(prompt.id, prompt.message, tone = prompt.tone, detail = prompt.detail, action = prompt.action)
+    }
+
+    private fun forgetClientSupport() {
+        if (clientSupportShown == null) return
+        clientSupportShown = null
+        notices.clear(clientSupportSpec.noticeId)
+    }
+
     /** What a notice's button asks for. The connection notice's is the way to Settings. */
     private fun noticeAction(command: String) {
         when (command) {
             "settings" -> openSettings(tab = null)
+            // The link the gateway sent with the prompt, never one of ours.
+            clientSupportSpec.command -> clientSupportShown?.let { (url, _) ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {
+                    android.util.Log.w("NucleoNotices", "no app opens the update link: ${e.message}")
+                }
+            }
             else -> android.util.Log.w("NucleoNotices", "no host command for a notice: $command")
         }
     }

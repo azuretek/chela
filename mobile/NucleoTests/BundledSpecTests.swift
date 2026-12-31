@@ -41,6 +41,7 @@ final class BundledSpecTests: XCTestCase {
         Reader(name: "selection-menu", decoded: SelectionMenu.decodedKeys, ignored: SelectionMenu.ignoredKeys),
         Reader(name: "bootstrap-health", decoded: BootstrapHealth.decodedKeys, ignored: BootstrapHealth.ignoredKeys),
         Reader(name: "issue-report", decoded: IssueReport.decodedKeys, ignored: IssueReport.ignoredKeys),
+        Reader(name: "client-support", decoded: ClientSupport.decodedKeys, ignored: ClientSupport.ignoredKeys),
     ]
 
     func testEachReaderAccountsForEveryKeyItsSpecCarries() throws {

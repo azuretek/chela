@@ -1,0 +1,496 @@
+{
+  "description": "Golden decisions for core/client-support.js, asserted by core/test/client-support.test.js, by the iOS client's ClientSupportParityTests and by the Android client's ClientSupportParityTest. `body` is what the page script posts, `support` is readSupport's reading of it, and `prompt` is the decision: null for no prompt, or the link its button opens with the two versions its sentence names. The sentences themselves are core/spec/client-support.json's, filled with `app` (naming.json's product and ' app'), `current` and `minimum`, so they are not pinned here a second time.",
+  "cases": [
+    {
+      "name": "a desktop build below the gateway's minimum is prompted to the release page",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "desktop",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": {
+        "url": "https://github.com/azuretek/nucleo-client/releases",
+        "current": "0.0.1-dev.440",
+        "minimum": "0.0.1-dev.443"
+      }
+    },
+    {
+      "name": "an iPhone build below it is prompted to the install page, which says how an iPhone updates",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-mobile",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "ios",
+      "support": {
+        "id": "nucleo-mobile",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": {
+        "url": "https://nucleo.azuretek.com/clients",
+        "current": "0.0.1-dev.440",
+        "minimum": "0.0.1-dev.443"
+      }
+    },
+    {
+      "name": "an Android build below it is prompted to the release page",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-android",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "android",
+      "support": {
+        "id": "nucleo-android",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": {
+        "url": "https://github.com/azuretek/nucleo-client/releases",
+        "current": "0.0.1-dev.440",
+        "minimum": "0.0.1-dev.443"
+      }
+    },
+    {
+      "name": "a build at the minimum is not prompted",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.443",
+      "platform": "desktop",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": null
+    },
+    {
+      "name": "a build above the minimum is not prompted",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.470",
+      "platform": "ios",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": null
+    },
+    {
+      "why": "The build count is a number: a text comparison would put dev.99 above dev.443 and miss the prompt.",
+      "name": "the build count compares as a number",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.99",
+      "platform": "android",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": {
+        "url": "https://github.com/azuretek/nucleo-client/releases",
+        "current": "0.0.1-dev.99",
+        "minimum": "0.0.1-dev.443"
+      }
+    },
+    {
+      "name": "a release is above every dev build of itself",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1",
+      "platform": "desktop",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": null
+    },
+    {
+      "name": "a newer release is above a dev floor of an older one",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.2-dev.5",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1",
+      "platform": "desktop",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.2-dev.5",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": {
+        "url": "https://github.com/azuretek/nucleo-client/releases",
+        "current": "0.0.1",
+        "minimum": "0.0.2-dev.5"
+      }
+    },
+    {
+      "why": "An older gateway, a plain page, or a gateway that lists no entry for this app: absent means no prompt, and a read like this clears one an earlier gateway raised.",
+      "name": "no entry means no prompt",
+      "body": {
+        "type": "support",
+        "support": null
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "desktop",
+      "support": null,
+      "prompt": null
+    },
+    {
+      "name": "a post that is not the support report is ignored",
+      "body": {
+        "type": "connected"
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "desktop",
+      "support": null,
+      "prompt": null
+    },
+    {
+      "name": "an entry without a minimum is refused whole",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": null,
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "desktop",
+      "support": null,
+      "prompt": null
+    },
+    {
+      "name": "a minimum this app cannot read as a version is refused whole",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "latest",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "desktop",
+      "support": null,
+      "prompt": null
+    },
+    {
+      "name": "a link that is not https is refused, so a prompt never opens one",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "http://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "desktop",
+      "support": null,
+      "prompt": null
+    },
+    {
+      "name": "a script link is refused",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "javascript:alert(1)",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "ios",
+      "support": null,
+      "prompt": null
+    },
+    {
+      "name": "a link longer than the bound is refused",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.440",
+      "platform": "ios",
+      "support": null,
+      "prompt": null
+    },
+    {
+      "name": "capabilities keep only short strings",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "gateway-identity",
+            7,
+            "",
+            null,
+            "native-attention-push"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.1-dev.470",
+      "platform": "android",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "gateway-identity",
+          "native-attention-push"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": null
+    },
+    {
+      "name": "a running version this app cannot read is not prompted",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "",
+      "platform": "desktop",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": null
+    },
+    {
+      "why": "desktop/package.json carries 0.0.0 on purpose and a release build stamps the real version, so 0.0.0 is a build run from source, which has no version to compare.",
+      "name": "a build run from source is not prompted",
+      "body": {
+        "type": "support",
+        "support": {
+          "id": "nucleo-desktop",
+          "minVersion": "0.0.1-dev.443",
+          "capabilities": [
+            "client-identity",
+            "gateway-identity",
+            "attention-withdrawals"
+          ],
+          "installUrl": "https://nucleo.azuretek.com/clients",
+          "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+        }
+      },
+      "current": "0.0.0",
+      "platform": "desktop",
+      "support": {
+        "id": "nucleo-desktop",
+        "minVersion": "0.0.1-dev.443",
+        "capabilities": [
+          "client-identity",
+          "gateway-identity",
+          "attention-withdrawals"
+        ],
+        "installUrl": "https://nucleo.azuretek.com/clients",
+        "releasesUrl": "https://github.com/azuretek/nucleo-client/releases"
+      },
+      "prompt": null
+    }
+  ]
+}

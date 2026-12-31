@@ -103,6 +103,7 @@ val androidSpecs = listOf(
     "banner.json",     // the notice banner's controls, words and icons, handed to ui/banner.html and ui/sweep.html by BannerSpec.kt
     "bootstrap-health.json", // the crash-loop threshold and stages, read by BootstrapHealth.kt
     "client-identity.json", // the identity script, installed at document start by ClientIdentity.kt
+    "client-support.json", // the update prompt's page script, rule and words, read by ClientSupport.kt
     "connection.json", // the connection phases, the pending row's copy and the error hints, read by Connection.kt
     "device-identity.json", // the device keypair's seed and capture scripts, installed by GatewaySession
     "feed.json",       // the releases feed path and the release notes path, read by Releases.kt
