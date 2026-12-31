@@ -55,6 +55,15 @@ object ClientIdentity {
         return fields.joinToString(",", "{", "}") { field -> quote(field) + ":" + encode(values[field]) }
     }
 
+    /**
+     * The app as a push registration names it, `client` in what the page hands the
+     * gateway: its id, product name and version, the commit and the dirty marker left
+     * out. The same rule as registrationClient in core/client-identity.js;
+     * core/fixtures/push-registration.json pins it.
+     */
+    fun registrationClient(product: String, client: String, buildVersion: String): JSONObject =
+        JSONObject().put("id", client).put("product", product).put("version", split(buildVersion).version)
+
     /** The shared script plus the call that hands it this client's identity, or empty when the spec is missing. */
     fun installation(assets: AssetManager, product: String, client: String, buildVersion: String): String = try {
         val spec = JSONObject(BundledSpec.text(assets, "spec/client-identity.json"))

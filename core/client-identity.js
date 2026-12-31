@@ -67,6 +67,21 @@ export function identityOf({ product, client, buildVersion }) {
   return identity;
 }
 
+/**
+ * The app as a push registration names it: its id, product name and version.
+ *
+ * What a phone adds to the registration it hands the gateway page as `client`,
+ * so the gateway's Devices list can say "Núcleo app 0.0.1-dev.450 on iPhone".
+ * The version is the identity's, so the commit and the dirty marker stay out;
+ * core/fixtures/push-registration.json pins the cases every port asserts.
+ *
+ * @param {{client: string, product: string, version: string}} identity  what identityOf() made
+ * @returns {{id: string, product: string, version: string}}
+ */
+export function registrationClient(identity) {
+  return { id: String(identity.client), product: String(identity.product), version: String(identity.version) };
+}
+
 /** The injected script, exactly as the spec holds it. One copy, two engines. */
 export function identitySource() {
   return spec.script.join('\n');

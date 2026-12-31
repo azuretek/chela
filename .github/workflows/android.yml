@@ -105,6 +105,14 @@ jobs:
           if-no-files-found: error
 
       # The emulator needs the KVM device the runner exposes.
+      # A two-second sample of the runner (memory, load, the emulator process and its
+      # resident size, free disk) for the whole job, so a failure says what the host was
+      # doing when the device went, which the device's own log cannot. Killed with the job.
+      - name: Sample the runner
+        run: |
+          mkdir -p diagnostics
+          nohup bash scripts/host-samples.sh > diagnostics/host-samples.txt 2>&1 &
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -116,6 +124,13 @@ jobs:
       #
       # Animations are off because this is a screenshot of a settled screen rather than
       # of a transition, and an emulator that is not animating boots and draws sooner.
+      #
+      # ★ The guest renders for itself (-gpu guest), never through the host's renderer
+      # (-gpu swiftshader_indirect, the action's default). Measured 2026-12-31 (#241): with
+      # the host renderer the guest froze a second or two after a WebView first painted,
+      # under an emulator that stayed alive and then exited with no output, no crash dump
+      # and 8 GB of the runner free, in 8 of 16 runs; 4 cores and 4 GB did not change it
+      # (4 of 8). Rendered in the guest, the same leg lost its device in none of 8.
       - name: Boot the app, capture the proof and run the instrumented tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -123,6 +138,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          emulator-options: -no-window -gpu guest -no-snapshot -noaudio -no-boot-anim
           emulator-boot-timeout: 600
           working-directory: android
           # The settle step waits until the device answers property reads promptly,
@@ -152,8 +168,12 @@ jobs:
       # connected-tests.sh streamed, the runner's kernel log (where an out-of-memory
       # kill of the emulator is written), its memory, the emulator's crash reports, and
       # the test results the connected task wrote.
+      # It runs from the repository root, because the upload below names
+      # android/diagnostics from there; run inside android/ it wrote to
+      # android/android/diagnostics and none of it was ever kept.
       - name: Gather what the device and the runner said
         if: failure()
+        working-directory: .
         run: |
           mkdir -p android/diagnostics
           sudo dmesg -T 2>&1 | tail -400 > android/diagnostics/runner-dmesg.txt || true
@@ -161,6 +181,9 @@ jobs:
           ls -la /tmp/android-runner > android/diagnostics/emulator-crash-dir.txt 2>&1 || true
           cp /tmp/android-runner/emu-crash-*.db android/diagnostics/ 2>/dev/null || true
           cp -r android/app/build/outputs/androidTest-results android/diagnostics/ 2>/dev/null || true
+          pgrep -af qemu-system > android/diagnostics/emulator-process-after.txt 2>&1 || echo "no emulator process" > android/diagnostics/emulator-process-after.txt
+          ps aux --sort=-rss | head -25 > android/diagnostics/runner-ps.txt 2>&1 || true
+          df -h > android/diagnostics/runner-df.txt 2>&1 || true
 
       - name: Keep the diagnostics
         if: failure()

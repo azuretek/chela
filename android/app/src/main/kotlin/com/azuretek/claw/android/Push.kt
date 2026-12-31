@@ -101,14 +101,11 @@ object Push {
     }
 
     /**
-     * What the page registers with the gateway, `{ token, platform, key }`, or null where
-     * push cannot work here: no Firebase settings in this build, notifications not
-     * allowed, no token within the wait, or no key. It names the notices beyond alerts
-     * this device handles (`accepts`) when the spec's acceptsClear is on (the page drops
-     * it, so the shared observer adds it to the page's own registration frame). Blocks,
-     * so it runs off the UI thread.
+     * What the page registers with the gateway ([registrationBody]), or null where push
+     * cannot work here: no Firebase settings in this build, notifications not allowed,
+     * no token within the wait, or no key. Blocks, so it runs off the UI thread.
      */
-    fun registration(context: Context, store: SecureStore, acceptsClear: Boolean, waitSeconds: Long = 15): JSONObject? {
+    fun registration(context: Context, store: SecureStore, acceptsClear: Boolean, client: JSONObject, waitSeconds: Long = 15): JSONObject? {
         if (!configure(context)) return null
         if (!notificationsAllowed(context)) return null
         val done = CountDownLatch(1)
@@ -126,9 +123,22 @@ object Push {
             changed()
         }
         key ?: return null
-        val registration = JSONObject().put("token", value).put("platform", "android").put("key", key)
+        return registrationBody(value, key, acceptsClear, client)
+    }
+
+    /**
+     * The registration itself, `{ token, platform, key, accepts?, client }`, by one rule
+     * with the iPhone's (core/fixtures/push-registration.json). It names the notices
+     * beyond alerts this device handles (`accepts`) when the spec's acceptsClear is on
+     * (the page drops it, so the shared observer adds it to the page's own registration
+     * frame), and the app (`client`, [ClientIdentity.registrationClient]), which a
+     * Control UI that reads it forwards for the gateway's Devices list and an older one
+     * drops, so a gateway that does not know the field registers this phone as before.
+     */
+    fun registrationBody(token: String, key: String, acceptsClear: Boolean, client: JSONObject): JSONObject {
+        val registration = JSONObject().put("token", token).put("platform", "android").put("key", key)
         if (acceptsClear) registration.put("accepts", JSONArray().put("clear"))
-        return registration
+        return registration.put("client", client)
     }
 
     /** A token from Firebase, by the registration or by a refresh. */

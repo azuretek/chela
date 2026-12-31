@@ -157,9 +157,12 @@ class HostedPageTest {
                 Launch.waitFor("Settings over the gateway page", 10_000) {
                     Launch.onMain(scenario) { a -> a.settings != null && a.settings?.asPage == false && a.session != null }
                 }
-                // And its own way out goes back to the page.
+                // And its own way out goes back to the page. The control is in the HTML, shown
+                // and enabled as soon as the parser reaches it, before settings.js (a script
+                // at the end of the body) has attached its click handler, and a press in that
+                // gap does nothing (#241). Past the loading state every body script has run.
                 Launch.waitFor("the page's close control", 10_000) {
-                    Launch.evaluate(scenario, { it.settings!!.view }, "!!document.getElementById('close') && !document.getElementById('close').hidden") == "true"
+                    Launch.evaluate(scenario, { it.settings!!.view }, "document.readyState !== 'loading' && !!document.getElementById('close') && !document.getElementById('close').hidden") == "true"
                 }
                 Launch.evaluate(scenario, { it.settings!!.view }, "document.getElementById('close').click(); true")
                 Launch.waitFor("Settings to close onto the page", 10_000) { Launch.onMain(scenario) { it.settings == null } }
