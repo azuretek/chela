@@ -120,22 +120,32 @@ class DesignRulesTest {
     /**
      * Both strips, top and bottom, read off ONE screenshot and held to [expected]. The
      * caller has already waited, on the view, for the colour to be set; this waits for it
-     * to be drawn rather than polling the screen, because repeated full-screen captures
-     * are the heaviest thing this suite asks of the emulator.
+     * to be drawn. Two frames of the window is when the app has drawn it, not when the
+     * screen shows it: the screen is composed after, and on an emulator that renders in
+     * the guest the first capture after a launch can still be black (#241). So the screen
+     * is captured again, at most every half second for five seconds, until both strips
+     * show [expected], and a strip still drawn otherwise then fails with what it showed.
+     * The captures are spaced because a full-screen capture is the heaviest thing this
+     * suite asks of the emulator; a screen that is already right takes one.
      */
     private fun stripsAre(scenario: ActivityScenario<MainActivity>, expected: Int, after: String) {
         val insets = Launch.onMain(scenario) { a -> (a.findViewById<ViewGroup>(android.R.id.content).getChildAt(0)).let { it.paddingTop to it.paddingBottom } }
         assertTrue("the page is laid out inside the system bars, so there is a strip above it", insets.first > 0)
         twoFramesDrawn(scenario)
-        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-        assertTrue(after + ": no screenshot could be taken", shot != null)
-        val top: Int
-        val bottom: Int
-        try {
-            top = drawn(shot!!, { insets.first / 2 }) { w -> (35..65 step 3).map { w * it / 100 } }
-            bottom = if (insets.second > 0) drawn(shot, { h -> h - insets.second / 2 }) { w -> (5..30 step 3).map { w * it / 100 } } else top
-        } finally {
-            shot?.recycle()
+        val until = SystemClock.uptimeMillis() + 5_000
+        var top = 0
+        var bottom = 0
+        while (true) {
+            val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+            assertTrue(after + ": no screenshot could be taken", shot != null)
+            try {
+                top = drawn(shot!!, { insets.first / 2 }) { w -> (35..65 step 3).map { w * it / 100 } }
+                bottom = if (insets.second > 0) drawn(shot, { h -> h - insets.second / 2 }) { w -> (5..30 step 3).map { w * it / 100 } } else top
+            } finally {
+                shot?.recycle()
+            }
+            if ((near(top, expected, 6) && near(bottom, expected, 6)) || SystemClock.uptimeMillis() >= until) break
+            Thread.sleep(500)
         }
         assertTrue(after + ": the top strip is drawn " + hex(top) + ", not " + hex(expected), near(top, expected, 6))
         assertTrue(after + ": the bottom strip is drawn " + hex(bottom) + ", not " + hex(expected), near(bottom, expected, 6))
