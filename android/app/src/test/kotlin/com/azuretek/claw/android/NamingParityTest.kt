@@ -36,7 +36,7 @@ class NamingParityTest {
     fun theClientShorthandMirrorsTheSpec() {
         val shorthand = android.getString("shorthand")
         assertEquals("Naming.client disagrees with core/spec/naming.json", shorthand, Naming.client(spec))
-        assertTrue(Naming.clientLabel(spec).endsWith("(chela-android)"))
+        assertTrue(Naming.clientLabel(spec).endsWith("(nucleo-android)"))
         // The clients have to be tellable apart in one string, which is the reason the
         // shorthand exists rather than the product name.
         val clients = spec.getJSONObject("clients")

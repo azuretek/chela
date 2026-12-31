@@ -26,7 +26,7 @@ class OutboxReconcileParityTest {
 
     @Test
     fun theSharedScriptCarriesNothingFromThisClient() {
-        for (foreign in listOf("chela-android", "chela-desktop", "webkit.messageHandlers", "postMessage", "localStorage", "chelaGateway")) {
+        for (foreign in listOf("nucleo-android", "nucleo-desktop", "webkit.messageHandlers", "postMessage", "localStorage", "chelaGateway")) {
             assertFalse("$foreign does not belong in the shared script", port.script.contains(foreign))
         }
     }

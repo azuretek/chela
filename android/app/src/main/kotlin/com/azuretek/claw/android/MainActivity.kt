@@ -99,7 +99,7 @@ class MainActivity : Activity() {
         IssueReporter.start(this, intent, versionName(), product)
         // The same identity script the desktop and iOS install (core/spec/client-identity.json),
         // so a Control UI hosted here names this client first, the same way on every client.
-        identityScript = ClientIdentity.installation(assets, product, Naming.client(assets).ifEmpty { "chela-android" }, versionName())
+        identityScript = ClientIdentity.installation(assets, product, Naming.client(assets).ifEmpty { "nucleo-android" }, versionName())
         connection = Connection.bundled(assets)
         notices = NoticeStore.bundled(assets)
         checkBoot()

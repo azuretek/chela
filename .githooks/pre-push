@@ -37,7 +37,7 @@ fail() {
 pre-push: ${1}
 
 The quick local gate, from the repo root:
-  pnpm --filter chela-desktop run test   the desktop unit suite
+  pnpm --filter nucleo-desktop run test   the desktop unit suite
   npm run check:imports                  the static import audit
 
 Everything heavy is CI's, on the pull request:
@@ -72,7 +72,7 @@ EOF
 fi
 
 echo "pre-push: the quick gate (desktop unit suite, import audit)"
-if ! pnpm --filter chela-desktop run test; then
+if ! pnpm --filter nucleo-desktop run test; then
   fail "the desktop unit suite failed."
 fi
 if ! npm run check:imports; then

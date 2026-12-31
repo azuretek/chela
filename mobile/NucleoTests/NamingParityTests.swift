@@ -117,7 +117,7 @@ final class NamingParityTests: XCTestCase {
     func testTheClientLabelIsTheProductAndTheShorthand() throws {
         let spec = try spec()
         XCTAssertEqual(Naming.clientLabel, "\(spec.product) (\(spec.clients.mobile.shorthand))")
-        XCTAssertTrue(Naming.clientLabel.hasSuffix("(chela-mobile)"))
+        XCTAssertTrue(Naming.clientLabel.hasSuffix("(nucleo-mobile)"))
     }
 
     /// The app's own version, which is the plist the release workflow stamps

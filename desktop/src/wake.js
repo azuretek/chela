@@ -13,7 +13,7 @@ export function createWake(actions) {
   function report(event, why = event) {
     const next = step(state, event);
     if (next.state !== state || next.action !== 'none') {
-      log(`[chela-desktop] wake: ${why}: ${state} -> ${next.state} (${next.action})`);
+      log(`[nucleo-desktop] wake: ${why}: ${state} -> ${next.state} (${next.action})`);
     }
     state = next.state;
     const fn = actions[next.action];

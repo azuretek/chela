@@ -78,7 +78,7 @@ export function createCursorStore({ file, fsImpl = fs }) {
       fsImpl.writeFileSync(temp, JSON.stringify(next));
       fsImpl.renameSync(temp, file);
     } catch (err) {
-      console.warn('[chela-desktop] the withdrawals cursor was not saved: ' + ((err && err.message) || String(err)));
+      console.warn('[nucleo-desktop] the withdrawals cursor was not saved: ' + ((err && err.message) || String(err)));
     }
   }
   return {

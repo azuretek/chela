@@ -48,13 +48,13 @@ final class ClientIdentityParityTests: XCTestCase {
 
     func testThePublishedObjectCarriesTheSpecFields() throws {
         let spec = try JSONDecoder().decode(SpecOnly.self, from: try repoSpecData())
-        let identity = ClientIdentity.identity(product: "Núcleo", client: "chela-mobile", buildVersion: "0.0.1-dev.440.eccfd0ca61")
+        let identity = ClientIdentity.identity(product: "Núcleo", client: "nucleo-mobile", buildVersion: "0.0.1-dev.440.eccfd0ca61")
         let data = try JSONEncoder().encode(identity)
         let object = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
         XCTAssertEqual(Set(object.keys), Set(spec.fields))
         XCTAssertEqual(object["version"] as? String, "0.0.1-dev.440")
         XCTAssertEqual(object["commit"] as? String, "eccfd0ca61")
-        let release = try JSONEncoder().encode(ClientIdentity.identity(product: "Núcleo", client: "chela-mobile", buildVersion: "1.0.1"))
+        let release = try JSONEncoder().encode(ClientIdentity.identity(product: "Núcleo", client: "nucleo-mobile", buildVersion: "1.0.1"))
         let releaseObject = try XCTUnwrap(try JSONSerialization.jsonObject(with: release) as? [String: Any])
         XCTAssertTrue(releaseObject["commit"] is NSNull, "a release publishes commit as null, the shape the desktop publishes")
     }

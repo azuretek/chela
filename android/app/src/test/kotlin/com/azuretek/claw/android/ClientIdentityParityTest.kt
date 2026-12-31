@@ -33,12 +33,12 @@ class ClientIdentityParityTest {
         val spec = JSONObject(File(core, "spec/client-identity.json").readText())
         val fieldsArray = spec.getJSONArray("fields")
         val fields = (0 until fieldsArray.length()).map { fieldsArray.getString(it) }
-        val json = ClientIdentity.identityJson("Núcleo", "chela-android", "0.0.1-dev.440.eccfd0ca61", fields)
+        val json = ClientIdentity.identityJson("Núcleo", "nucleo-android", "0.0.1-dev.440.eccfd0ca61", fields)
         assertEquals(
-            "{\"client\":\"chela-android\",\"commit\":\"eccfd0ca61\",\"dirty\":false,\"product\":\"Núcleo\",\"version\":\"0.0.1-dev.440\"}",
+            "{\"client\":\"nucleo-android\",\"commit\":\"eccfd0ca61\",\"dirty\":false,\"product\":\"Núcleo\",\"version\":\"0.0.1-dev.440\"}",
             json,
         )
-        val release = JSONObject(ClientIdentity.identityJson("Núcleo", "chela-android", "1.0.1", fields))
+        val release = JSONObject(ClientIdentity.identityJson("Núcleo", "nucleo-android", "1.0.1", fields))
         assertTrue("a release publishes commit as null, the shape the other clients publish", release.isNull("commit"))
     }
 }

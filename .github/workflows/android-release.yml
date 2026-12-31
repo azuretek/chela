@@ -1,4 +1,4 @@
-name: chela-android release APK
+name: nucleo-android release APK
 
 # The signed release APK and its manifest, built ONCE per shipping commit, in the
 # run that publishes them. release.yml calls this beside the desktop build matrix
@@ -226,7 +226,7 @@ jobs:
       - name: Keep the release APK and its manifest
         uses: actions/upload-artifact@v4
         with:
-          name: chela-android-release
+          name: nucleo-android-release
           path: android-release/*
           retention-days: 7
           if-no-files-found: error

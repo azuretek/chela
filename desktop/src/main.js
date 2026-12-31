@@ -150,11 +150,11 @@ const buildStamp = buildInfo.read();
     // which none of them redirect, so running it here would move the profile of
     // whoever happens to be on this machine, which is the opposite of what an
     // isolated run is for. Leave the directory alone and use theirs.
-    console.log('[chela-desktop] isolated userData; not migrating the profile');
+    console.log('[nucleo-desktop] isolated userData; not migrating the profile');
   } else {
     const migration = profile.migrate(app.getPath('appData'));
-    if (migration.status === 'migrated') console.log(`[chela-desktop] migrated profile: ${migration.from} -> ${migration.to}`);
-    if (migration.status === 'failed') console.warn(`[chela-desktop] could not migrate profile (${migration.error}); starting fresh`);
+    if (migration.status === 'migrated') console.log(`[nucleo-desktop] migrated profile: ${migration.from} -> ${migration.to}`);
+    if (migration.status === 'failed') console.warn(`[nucleo-desktop] could not migrate profile (${migration.error}); starting fresh`);
     // Explicit rather than left to the default, which Electron derives from the
     // app name: the name is about to be overridden below, and a path that
     // silently follows it is how the profile ends up in two places.
@@ -170,7 +170,7 @@ const buildStamp = buildInfo.read();
   // design (see src/secrets.js): the item name is the whole diagnosis, and this
   // is the one line that shows which one the app is looking in.
   app.setName(profile.KEYCHAIN_NAME);
-  console.log(`[chela-desktop] credentials keychain item: ${profile.KEYCHAIN_NAME} Safe Storage`);
+  console.log(`[nucleo-desktop] credentials keychain item: ${profile.KEYCHAIN_NAME} Safe Storage`);
 }
 
 let mainWindow = null;
@@ -305,7 +305,7 @@ function promptMetadataConfig() {
 function installPromptMetadata(wc) {
   if (!wc || wc.isDestroyed() || originOf(wc.getURL()) !== activeOrigin()) return;
   wc.executeJavaScript(promptMetadata.clientScript(promptMetadataConfig()), true)
-    .catch((err) => console.warn(`[chela-desktop] prompt metadata hook failed: ${err.message}`));
+    .catch((err) => console.warn(`[nucleo-desktop] prompt metadata hook failed: ${err.message}`));
 }
 
 /**
@@ -344,7 +344,7 @@ function appSettingsAffordanceOptions() {
 function installAppSettingsAffordance(wc) {
   if (!wc || wc.isDestroyed() || originOf(wc.getURL()) !== activeOrigin()) return;
   wc.executeJavaScript(appSettingsAffordance.installation(appSettingsAffordanceOptions()), true)
-    .catch((err) => console.warn(`[chela-desktop] app settings affordance failed: ${err.message}`));
+    .catch((err) => console.warn(`[nucleo-desktop] app settings affordance failed: ${err.message}`));
 }
 
 /**
@@ -387,7 +387,7 @@ function publishFrameInsets() {
   if (key === lastFrameInsetKey) return;
   lastFrameInsetKey = key;
   wc.executeJavaScript(appFrameInset.setStatement(insets), true)
-    .catch((err) => console.warn(`[chela-desktop] app frame inset not published: ${err.message}`));
+    .catch((err) => console.warn(`[nucleo-desktop] app frame inset not published: ${err.message}`));
 }
 
 function layoutViews() {
@@ -468,7 +468,7 @@ function applyAppIcon() {
   if (choice.file !== appliedIconFile) {
     const img = nativeImage.createFromPath(path.join(ASSETS, choice.file));
     if (img.isEmpty()) {
-      console.warn(`[chela-desktop] no themed icon at ${choice.file}; keeping the one showing`);
+      console.warn(`[nucleo-desktop] no themed icon at ${choice.file}; keeping the one showing`);
     } else {
       appliedIconFile = choice.file;
       if (process.platform === 'darwin') app.dock?.setIcon(img);
@@ -494,7 +494,7 @@ function applyAppIcon() {
   if (tray && !tray.isDestroyed() && trayArt.file !== appliedTrayFile) {
     const img = nativeImage.createFromPath(path.join(ASSETS, trayArt.file));
     if (img.isEmpty()) {
-      console.warn(`[chela-desktop] no themed tray glyph at ${trayArt.file}; keeping the one showing`);
+      console.warn(`[nucleo-desktop] no themed tray glyph at ${trayArt.file}; keeping the one showing`);
     } else {
       img.setTemplateImage(trayArt.template);
       tray.setImage(img);
@@ -523,7 +523,7 @@ function applyStripIcon(file) {
   if (!wc || wc.isLoading() || file === appliedStripIconFile) return;
   const img = nativeImage.createFromPath(path.join(ASSETS, file));
   if (img.isEmpty()) {
-    console.warn(`[chela-desktop] no themed icon at ${file} for the title strip; keeping the one showing`);
+    console.warn(`[nucleo-desktop] no themed icon at ${file} for the title strip; keeping the one showing`);
     return;
   }
   const url = img.resize({ width: chrome.STRIP_ICON_PX * 2, height: chrome.STRIP_ICON_PX * 2, quality: 'best' }).toDataURL();
@@ -745,7 +745,7 @@ function showConnectionFailure(detail) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const gw = config.activeGateway();
   const label = gw ? gw.label || gw.url : null;
-  console.warn(`[chela-desktop] cannot reach ${label || 'the gateway'}: ${detail.errorCode} ${detail.errorDescription}`);
+  console.warn(`[nucleo-desktop] cannot reach ${label || 'the gateway'}: ${detail.errorCode} ${detail.errorDescription}`);
   connection = {
     gatewayId: gw ? gw.id : null,
     phase: connectionState.nextPhase(connection.phase, { type: 'failed' }),
@@ -839,7 +839,7 @@ function loadActiveGateway({ rendererLoss = null } = {}) {
     if (!ok) return;
     const current = config.activeGateway();
     if (!current || current.id !== gw.id || current.url !== gw.url) {
-      console.log(`[chela-desktop] the active gateway changed while ${gw.url} was being identified; not connecting`);
+      console.log(`[nucleo-desktop] the active gateway changed while ${gw.url} was being identified; not connecting`);
       return;
     }
     if (rendererLoss && !isCurrentRendererLoss(rendererLoss)) return;
@@ -916,7 +916,7 @@ function beginGatewayConnect(gw, restoredRoute = null) {
   const creds = secrets.load(gw.id);
   const supplied = [creds.token && 'token', creds.password && 'password', creds.headers.length && `${creds.headers.length} header(s)`]
     .filter(Boolean).join(', ');
-  console.log(`[chela-desktop] connecting to ${gw.label || gw.url} <${gw.url}>${supplied ? ` (supplying ${supplied})` : ''}`);
+  console.log(`[nucleo-desktop] connecting to ${gw.label || gw.url} <${gw.url}>${supplied ? ` (supplying ${supplied})` : ''}`);
   const url = withTokenHandoff(restoredRoute || gw.url, creds.token);
   // A payload on screen is never navigated away from just to find out whether a
   // fresh one exists: see createGatewayView for what a failed navigation does to
@@ -996,8 +996,8 @@ function maybeAutofill(wc) {
   if (!creds.token && !creds.password) return;
   autofilled = true;
   wc.executeJavaScript(autofillScript(creds), true)
-    .then((result) => console.log(`[chela-desktop] login gate autofill: ${result}`))
-    .catch((err) => console.warn(`[chela-desktop] login gate autofill failed: ${err.message}`));
+    .then((result) => console.log(`[nucleo-desktop] login gate autofill: ${result}`))
+    .catch((err) => console.warn(`[nucleo-desktop] login gate autofill failed: ${err.message}`));
 }
 
 /* ------------------------------------------------------------ device pairing */
@@ -1057,7 +1057,7 @@ const pairingState = pairing.createState({
   // through a report. One place sees both.
   onChange: () => {
     const pairingNow = pairingState.isPairing();
-    if (pairingWasUp && !pairingNow) console.log('[chela-desktop] device pairing cleared; the pairing screen is down');
+    if (pairingWasUp && !pairingNow) console.log('[nucleo-desktop] device pairing cleared; the pairing screen is down');
     // ★ syncPairing reads pairingWasUp as "was the screen up BEFORE this move", so
     // the assignment comes AFTER it. With the order the other way round it read the
     // CURRENT value, so its `!wasPairing` entry rule could never fire and the
@@ -1119,16 +1119,16 @@ ipcMain.on(withdrawals.SCRIPT_CHANNEL, (event) => {
 
 ipcMain.on(withdrawals.INJECTED_CHANNEL, (_event, report) => {
   if (report && report.ok) return;
-  console.warn(`[chela-desktop] the withdrawals catch-up did not install (${(report && report.error) || 'no reason given'}); a notification withdrawn elsewhere stays until it is closed`);
+  console.warn(`[nucleo-desktop] the withdrawals catch-up did not install (${(report && report.error) || 'no reason given'}); a notification withdrawn elsewhere stays until it is closed`);
 });
 
 /** The preload's word that the shim ran, logged either way for the observer's reason. */
 ipcMain.on('attention:injected', (_event, report) => {
   if (report && report.ok) {
-    console.log('[chela-desktop] attention notifications installed (document start)');
+    console.log('[nucleo-desktop] attention notifications installed (document start)');
     return;
   }
-  console.warn(`[chela-desktop] attention notifications did not install (${(report && report.error) || 'no reason given'}); an agent waiting will not be announced`);
+  console.warn(`[nucleo-desktop] attention notifications did not install (${(report && report.error) || 'no reason given'}); an agent waiting will not be announced`);
 });
 
 /**
@@ -1141,10 +1141,10 @@ ipcMain.on('attention:injected', (_event, report) => {
  */
 ipcMain.on('pairing:injected', (_event, report) => {
   if (report && report.ok) {
-    console.log('[chela-desktop] pairing observer installed (document start)');
+    console.log('[nucleo-desktop] pairing observer installed (document start)');
     return;
   }
-  console.warn(`[chela-desktop] pairing observer did not install (${(report && report.error) || 'no reason given'}); a pairing refusal will not surface`);
+  console.warn(`[nucleo-desktop] pairing observer did not install (${(report && report.error) || 'no reason given'}); a pairing refusal will not surface`);
 });
 
 /**
@@ -1197,10 +1197,10 @@ ipcMain.on('prompt-metadata:script', (event) => {
  */
 ipcMain.on('prompt-metadata:injected', (_event, report) => {
   if (report && report.ok) {
-    console.log('[chela-desktop] client-context hook installed (document start)');
+    console.log('[nucleo-desktop] client-context hook installed (document start)');
     return;
   }
-  console.warn('[chela-desktop] client-context hook did not install (' + ((report && report.error) || 'no reason given') + '); a rewind will hand the composer the client-context block');
+  console.warn('[nucleo-desktop] client-context hook did not install (' + ((report && report.error) || 'no reason given') + '); a rewind will hand the composer the client-context block');
 });
 
 ipcMain.on('outbox:reconcile-script', (event) => {
@@ -1209,10 +1209,10 @@ ipcMain.on('outbox:reconcile-script', (event) => {
 
 ipcMain.on('outbox:injected', (_event, report) => {
   if (report && report.ok) {
-    console.log('[chela-desktop] outbox reconcile installed (document start)');
+    console.log('[nucleo-desktop] outbox reconcile installed (document start)');
     return;
   }
-  console.warn(`[chela-desktop] outbox reconcile did not install (${(report && report.error) || 'no reason given'}); a stuck queued message will not be settled`);
+  console.warn(`[nucleo-desktop] outbox reconcile did not install (${(report && report.error) || 'no reason given'}); a stuck queued message will not be settled`);
 });
 
 /**
@@ -1231,10 +1231,10 @@ ipcMain.on('client-identity:script', (event) => {
 
 ipcMain.on('client-identity:injected', (_event, report) => {
   if (report && report.ok) {
-    console.log('[chela-desktop] client identity published (document start)');
+    console.log('[nucleo-desktop] client identity published (document start)');
     return;
   }
-  console.warn(`[chela-desktop] client identity did not install (${(report && report.error) || 'no reason given'}); the Control UI will not name this client`);
+  console.warn(`[nucleo-desktop] client identity did not install (${(report && report.error) || 'no reason given'}); the Control UI will not name this client`);
 });
 
 ipcMain.on('frame:inset-script', (event) => {
@@ -1249,10 +1249,10 @@ ipcMain.on('frame:inset-script', (event) => {
  */
 ipcMain.on('frame:injected', (_event, report) => {
   if (report && report.ok) {
-    console.log('[chela-desktop] app frame inset installed (document start)');
+    console.log('[nucleo-desktop] app frame inset installed (document start)');
     return;
   }
-  console.warn(`[chela-desktop] app frame inset did not install (${(report && report.error) || 'no reason given'}); a full-bleed Control UI surface can paint across our own notice band`);
+  console.warn(`[nucleo-desktop] app frame inset did not install (${(report && report.error) || 'no reason given'}); a full-bleed Control UI surface can paint across our own notice band`);
 });
 
 /**
@@ -1316,7 +1316,7 @@ function syncPairing() {
     // the rule and the tab come from the shared contract, and the pairing screen
     // is still there behind this for the approve command.
     if (!wasPairing && snap.route === ROUTE_SETTINGS_GATEWAYS) {
-      console.warn('[chela-desktop] this device has had its approval revoked; opening settings on the gateway list');
+      console.warn('[nucleo-desktop] this device has had its approval revoked; opening settings on the gateway list');
       openSettings({ tab: ROUTE_SETTINGS_TAB });
     }
     return;
@@ -1345,7 +1345,7 @@ function notifyPairingChanged() {
 function retryPairingConnect() {
   if (!pairingState.isPairing()) return;
   pairingState.connecting();
-  console.log('[chela-desktop] pairing: retrying the connect');
+  console.log('[nucleo-desktop] pairing: retrying the connect');
   loadActiveGateway();
 }
 
@@ -1399,7 +1399,7 @@ const wake = createWake({
     }
     // The page owns transport recovery; a surviving document never navigates.
     void wc.executeJavaScript("window.dispatchEvent(new Event('online'))")
-      .catch((error) => console.warn('[chela-desktop] transport resume failed:', error))
+      .catch((error) => console.warn('[nucleo-desktop] transport resume failed:', error))
       .finally(() => wake.report('rendered'));
   },
 });
@@ -1458,7 +1458,7 @@ function handlePairingReport(event, payload) {
       liftWhenAllowed('pairing');
     }
     pairingState.closed(report.refusal);
-    console.warn(`[chela-desktop] gateway refused this device: ${report.refusal.reason}` +
+    console.warn(`[nucleo-desktop] gateway refused this device: ${report.refusal.reason}` +
       `${report.refusal.requestId ? ` (requestId: ${report.refusal.requestId})` : ''}; showing the pairing screen`);
   }
   // The screen and the recovery line both follow the phase through createState's
@@ -1735,7 +1735,7 @@ function createGatewayView({ attempt = false } = {}) {
       // owns the rule that decides it.
       if (attempt) promoteGatewayView(view);
       if (attempt && connection.phase === connectionState.PENDING) {
-        console.log('[chela-desktop] the attempt answered while this device awaited approval; taking its document into the window');
+        console.log('[nucleo-desktop] the attempt answered while this device awaited approval; taking its document into the window');
       }
       // The document on screen is this gateway's from here, and it stays
       // presentable while this connection does. The phase move below is the other
@@ -1842,7 +1842,7 @@ function startGatewayAttempt(gw, url) {
   if (attemptView && !attemptView.webContents.isDestroyed()) destroyGatewayView(attemptView);
   const view = createGatewayView({ attempt: true });
   attemptView = view;
-  console.log(`[chela-desktop] loading ${gw.label || gw.url} beside the payload on screen; a failure ends that payload's stay rather than leaving it up`);
+  console.log(`[nucleo-desktop] loading ${gw.label || gw.url} beside the payload on screen; a failure ends that payload's stay rather than leaving it up`);
   view.webContents.loadURL(url, FRESH_DOCUMENT);
 }
 
@@ -2064,7 +2064,7 @@ function applyStoredTheme(gatewayId) {
   const mode = config.themeFor(gatewayId);
   if (!mode || mode === currentTheme.mode) return;
   currentTheme = chrome.fallbackTheme(mode);
-  console.log(`[chela-desktop] theme: ${currentTheme.mode} (stored for this gateway)`);
+  console.log(`[nucleo-desktop] theme: ${currentTheme.mode} (stored for this gateway)`);
   chrome.applyTheme(currentTheme, mainWindow && !mainWindow.isDestroyed() ? [mainWindow] : []);
   refreshThemedPages();
   applyAppIcon();
@@ -2088,7 +2088,7 @@ function adoptTheme(theme) {
   if (!changed) return;
 
   const modeChanged = theme.mode !== currentTheme.mode;
-  console.log(`[chela-desktop] theme: ${theme.mode} ${theme.surface} (${Object.keys(theme.tokens).length} tokens)`);
+  console.log(`[nucleo-desktop] theme: ${theme.mode} ${theme.surface} (${Object.keys(theme.tokens).length} tokens)`);
   // A resolved palette replaces the stated fallback, so the next time our pages
   // have nothing to draw from the line is printed again rather than suppressed
   // for the life of the process.
@@ -2202,7 +2202,7 @@ function openOverlay(name, opts = {}) {
   overlay.supervise(wc, {
     isCurrent: () => overlayViews.get(name) === view,
     close: () => closeOverlay(name),
-    log: (msg) => console.error(`[chela-desktop] ${name} overlay: ${msg}`),
+    log: (msg) => console.error(`[nucleo-desktop] ${name} overlay: ${msg}`),
   });
   mainWindow.contentView.addChildView(view);
   attachedViews.add(view);
@@ -2334,7 +2334,7 @@ async function coverBelow(coverer) {
     overlayViews.get('settings'),
     'window.clawSurface && window.clawSurface.cover ? window.clawSurface.cover() : null',
   );
-  console.log('[chela-desktop] the settings card was covered for ' + coverer + ' (animated: ' + animated + ')');
+  console.log('[nucleo-desktop] the settings card was covered for ' + coverer + ' (animated: ' + animated + ')');
 }
 
 /** Bring back whatever coverer pushed out of the way, if anything. */
@@ -2419,7 +2419,7 @@ async function syncSurfaceBehind() {
       true,
     );
   } catch (err) {
-    console.warn('[chela-desktop] could not ' + (wanted ? 'raise' : 'drop') + ' the blur behind the sheets: ' + err.message);
+    console.warn('[nucleo-desktop] could not ' + (wanted ? 'raise' : 'drop') + ' the blur behind the sheets: ' + err.message);
   }
 }
 
@@ -2578,10 +2578,10 @@ async function openControlUiSettings() {
   try {
     asked = await wc.executeJavaScript(appSettingsAffordance.controlUiSettingsSource(), true);
   } catch (err) {
-    console.warn(`[chela-desktop] could not open the Control UI settings: ${err.message}`);
+    console.warn(`[nucleo-desktop] could not open the Control UI settings: ${err.message}`);
   }
   if (asked === true) await waitForControlUiSettings(wc);
-  else console.warn('[chela-desktop] the Control UI has no footer settings control to press; the reader stays on the page');
+  else console.warn('[nucleo-desktop] the Control UI has no footer settings control to press; the reader stays on the page');
   await new Promise((resolve) => { setTimeout(resolve, remainingVisibleMs(pressedAt)); });
   closeSettings();
 }
@@ -2624,13 +2624,13 @@ function waitForControlUiSettings(wc) {
     const deadline = Date.now() + appSettingsAffordance.CONTROL_UI_SETTINGS_READY_TIMEOUT_MS;
     const ask = () => {
       if (wc.isDestroyed()) {
-        console.warn('[chela-desktop] the gateway page went away while waiting for the Control UI settings');
+        console.warn('[nucleo-desktop] the gateway page went away while waiting for the Control UI settings');
         resolve(false);
         return;
       }
       const again = () => {
         if (Date.now() >= deadline) {
-          console.warn(`[chela-desktop] the Control UI did not render its settings page within ${appSettingsAffordance.CONTROL_UI_SETTINGS_READY_TIMEOUT_MS}ms; revealing anyway`);
+          console.warn(`[nucleo-desktop] the Control UI did not render its settings page within ${appSettingsAffordance.CONTROL_UI_SETTINGS_READY_TIMEOUT_MS}ms; revealing anyway`);
           resolve(false);
           return;
         }
@@ -2944,7 +2944,7 @@ function liftWhenAllowed(why) {
  */
 const connectPress = createLoginGateCover({
   cover: () => {
-    console.log('[chela-desktop] the Control UI login gate is up, or its Connect was pressed; covering it with the loading screen');
+    console.log('[nucleo-desktop] the Control UI login gate is up, or its Connect was pressed; covering it with the loading screen');
     setConnection({
       phase: connectionState.nextPhase(connection.phase, { type: 'connect' }),
       error: null,
@@ -2996,7 +2996,7 @@ function scheduleFlooredLift() {
 
 /** Take the cover down now that the page under it is on screen. */
 function liftCover(why) {
-  if (why !== 'rendered') console.warn(`[chela-desktop] lifting the loading cover on ${why} rather than a painted page`);
+  if (why !== 'rendered') console.warn(`[nucleo-desktop] lifting the loading cover on ${why} rather than a painted page`);
   hideLoadingCover();
   // The wake rule terminal event, and this is where it belongs: its own spec
   // says the cover is kept until the page has rendered, so the report is the
@@ -3351,7 +3351,7 @@ let statedFallback = false;
 function stateFallbackPalette() {
   if (statedFallback) return;
   statedFallback = true;
-  console.log(`[chela-desktop] theme: no resolved palette, so our pages are using their own ${currentTheme.mode} fallback palette from ui.css`);
+  console.log(`[nucleo-desktop] theme: no resolved palette, so our pages are using their own ${currentTheme.mode} fallback palette from ui.css`);
 }
 
 // The app icon is the app's own identity and NOT the interface palette: it is
@@ -3546,7 +3546,7 @@ function beginBootAttempt() {
   const previous = config.get().bootMarker || null;
   bootVerdict = bootstrapHealth.assess(previous, { version });
   if (bootVerdict.bad) {
-    console.warn(`[chela-desktop] bootstrap: ${version} failed to come up ${bootVerdict.attempts} times in a row (last stage ${bootVerdict.stage || 'unknown'})`);
+    console.warn(`[nucleo-desktop] bootstrap: ${version} failed to come up ${bootVerdict.attempts} times in a row (last stage ${bootVerdict.stage || 'unknown'})`);
   }
   config.update({ bootMarker: bootstrapHealth.beginAttempt(previous, version) });
 }
@@ -3588,7 +3588,7 @@ function recordLastKnownGood() {
   const record = config.get().lastKnownGood;
   if (record && record.version === version) return;
   config.update({ lastKnownGood: { version, at: Date.now() } });
-  console.log(`[chela-desktop] bootstrap: ${version} came up cleanly; pinned as last-known-good`);
+  console.log(`[nucleo-desktop] bootstrap: ${version} came up cleanly; pinned as last-known-good`);
 }
 
 const BROKEN_BUILD = 'broken-build';
@@ -3685,7 +3685,7 @@ function maybeAutoRollBack() {
     auto: true,
   });
   if (!plan.rollBack) {
-    if (plan.skip === 'already-tried') console.log('[chela-desktop] rollback: already attempted for this build; leaving the manual offer up');
+    if (plan.skip === 'already-tried') console.log('[nucleo-desktop] rollback: already attempted for this build; leaving the manual offer up');
     return;
   }
   rollBackToLastKnownGood();
@@ -3693,7 +3693,7 @@ function maybeAutoRollBack() {
 
 function rollBackToLastKnownGood() {
   if (!canRollBack()) {
-    console.warn('[chela-desktop] rollback: asked for, but this install cannot roll back');
+    console.warn('[nucleo-desktop] rollback: asked for, but this install cannot roll back');
     return;
   }
   const good = config.get().lastKnownGood;
@@ -3702,7 +3702,7 @@ function rollBackToLastKnownGood() {
   // offer it back over the good one we are about to install.
   suppressUpdate(broken, 'broken');
   config.update({ rollback: { from: broken, to: good.version, at: Date.now() } });
-  console.log(`[chela-desktop] rollback: ${broken} -> ${good.version} (last-known-good)`);
+  console.log(`[nucleo-desktop] rollback: ${broken} -> ${good.version} (last-known-good)`);
   issueReporter.report('rollback', { rolledBackFrom: broken, rolledBackTo: good.version });
   if (updater) {
     updater.allowDowngrade = true;
@@ -3725,7 +3725,7 @@ function rollBackToLastKnownGood() {
 function suppressUpdate(version, reason) {
   if (!version) return;
   config.update({ updateSuppression: { version, reason, at: Date.now() } });
-  console.log(`[chela-desktop] updates: ${version} will not be fetched on its own again (${reason})`);
+  console.log(`[nucleo-desktop] updates: ${version} will not be fetched on its own again (${reason})`);
 }
 
 /**
@@ -3779,7 +3779,7 @@ function applyUpdatePreference() {
  */
 function initUpdates() {
   const plan = updatePolicy();
-  console.log(`[chela-desktop] updates: ${plan.action} (${plan.reason})`);
+  console.log(`[nucleo-desktop] updates: ${plan.action} (${plan.reason})`);
   if (!plan.check) return;
 
   const { autoUpdater } = require('electron-updater');
@@ -3792,7 +3792,7 @@ function initUpdates() {
   // Installing behind the user's back on quit is the wrong default for an app
   // they close to the tray dozens of times a day; the restart is offered.
   updater.autoInstallOnAppQuit = false;
-  updater.logger = { info: () => {}, warn: () => {}, error: (m) => console.error(`[chela-desktop] updater: ${m}`), debug: () => {} };
+  updater.logger = { info: () => {}, warn: () => {}, error: (m) => console.error(`[nucleo-desktop] updater: ${m}`), debug: () => {} };
 
   // The plan is re-read on every event rather than captured here: the
   // automatic-updates preference can change while the app runs, and a handler
@@ -3814,7 +3814,7 @@ function initUpdates() {
   updater.on('error', (err) => {
     // Never unprompted. A machine that is offline, or behind a proxy, or hitting
     // a rate limit must not interrupt whatever the user was doing to say so.
-    console.error(`[chela-desktop] update check failed: ${err && err.message}`);
+    console.error(`[nucleo-desktop] update check failed: ${err && err.message}`);
     // The last outcome was a failure; a manual re-press re-presents that rather
     // than flashing, and the live re-check may then replace it with a better answer.
     setLastCheck('check failed', { outcome: updates.FAILED, version: null });
@@ -3884,7 +3884,7 @@ function initUpdates() {
   });
 
   const every = updates.checkIntervalMs(app.getVersion());
-  console.log(`[chela-desktop] updates: checking every ${Math.round(every / 60000)} min`);
+  console.log(`[nucleo-desktop] updates: checking every ${Math.round(every / 60000)} min`);
   setTimeout(() => void checkForUpdates('startup'), UPDATE_FIRST_CHECK_MS);
   updateTimer = setInterval(() => void checkForUpdates('scheduled'), every);
 }
@@ -4501,7 +4501,7 @@ function onDownloadStall() {
     return;
   }
   const percent = lastProgressPercent;
-  console.warn(`[chela-desktop] update download stalled at ${percent}% after ${Math.round(updates.STALL_MS / 1000)}s with no progress event`);
+  console.warn(`[nucleo-desktop] update download stalled at ${percent}% after ${Math.round(updates.STALL_MS / 1000)}s with no progress event`);
   showUpdateNotice(stalledNotice(downloadVersion || 'the update'));
 }
 
@@ -4563,9 +4563,9 @@ function declineFetchedTransfer() {
   if (!token) return;
   try {
     token.cancel();
-    console.log('[chela-desktop] update download given up: this version is not fetched on its own');
+    console.log('[nucleo-desktop] update download given up: this version is not fetched on its own');
   } catch (err) {
-    console.warn(`[chela-desktop] could not give up the declined update download: ${err && err.message}`);
+    console.warn(`[nucleo-desktop] could not give up the declined update download: ${err && err.message}`);
   }
 }
 
@@ -4611,11 +4611,11 @@ function abandonUpdateDownload() {
   if (!token) return;
   try {
     token.cancel();
-    console.log('[chela-desktop] update download cancelled at the reader\'s request');
+    console.log('[nucleo-desktop] update download cancelled at the reader\'s request');
   } catch (err) {
     // Already settled, which is the ordinary case for a download that finished
     // between the card being drawn and the X being pressed.
-    console.warn(`[chela-desktop] could not cancel the update download: ${err && err.message}`);
+    console.warn(`[nucleo-desktop] could not cancel the update download: ${err && err.message}`);
   }
 }
 
@@ -4760,10 +4760,10 @@ async function readGatewayIdentity() {
   const deadline = new Promise((resolve) => { timer = setTimeout(() => resolve(undefined), GATEWAY_READ_DEADLINE_MS); });
   try {
     const answer = await Promise.race([wc.executeJavaScript(clientIdentity.gatewayReadSource(), true), deadline]);
-    if (answer === undefined) console.warn('[chela-desktop] the gateway page did not answer the identity read in time');
+    if (answer === undefined) console.warn('[nucleo-desktop] the gateway page did not answer the identity read in time');
     return clientIdentity.parseGatewayIdentity(answer);
   } catch (err) {
-    console.warn(`[chela-desktop] could not read the gateway identity: ${err.message}`);
+    console.warn(`[nucleo-desktop] could not read the gateway identity: ${err.message}`);
     return null;
   } finally {
     clearTimeout(timer);
@@ -5340,12 +5340,12 @@ async function identifyBeforeConnect(gw) {
     // The weaker acceptance is logged where a support question would look, and it
     // is the only place the two strengths are told apart in the field.
     if (verdict.strength === gatewayIdentity.CORROBORATED) {
-      console.warn(`[chela-desktop] ${gw.url} answers like an OpenClaw gateway but did not identify itself as one; accepted on its health marker and headers`);
+      console.warn(`[nucleo-desktop] ${gw.url} answers like an OpenClaw gateway but did not identify itself as one; accepted on its health marker and headers`);
     }
     return true;
   }
 
-  console.warn(`[chela-desktop] refusing to load ${gw.url}: ${verdict.message}`);
+  console.warn(`[nucleo-desktop] refusing to load ${gw.url}: ${verdict.message}`);
   // FAILED rather than a new phase, because the connection really did not
   // establish: the row's own words (Cannot connect) are true, and the banner
   // carries the sentence that says why and what to do about it.
@@ -5790,7 +5790,7 @@ function registerIpc() {
     // 2026-09-17 as the settings surface "using the default dark", from a build
     // whose report was fine and whose token LIST was short. See themeRefusal().
     if (chrome.themeRefusal(report)) {
-      console.warn(`[chela-desktop] theme: refusing this report because ${chrome.themeRefusal(report)}; our surfaces keep the ${currentTheme.mode} palette in force`);
+      console.warn(`[nucleo-desktop] theme: refusing this report because ${chrome.themeRefusal(report)}; our surfaces keep the ${currentTheme.mode} palette in force`);
       return;
     }
     // The app's theme comes from the Control UI, never from one of our own
@@ -5841,14 +5841,14 @@ if (!app.requestSingleInstanceLock()) {
     // and the failed load becomes the app's own error page pointing at it.
     certs.install(app, {
       onOffer: (offer) => {
-        console.warn(`[chela-desktop] refused ${offer.changed ? 'CHANGED' : 'untrusted'} certificate for ${offer.host} (${offer.fingerprint})`);
+        console.warn(`[nucleo-desktop] refused ${offer.changed ? 'CHANGED' : 'untrusted'} certificate for ${offer.host} (${offer.fingerprint})`);
         refreshCertNotice();
         notifyStateChanged();
       },
     });
 
     if (!secrets.available()) {
-      console.warn(`[chela-desktop] ${secrets.unavailableReason()}`);
+      console.warn(`[nucleo-desktop] ${secrets.unavailableReason()}`);
       // True for the whole run and the reason saving a token appears to do
       // nothing, so it belongs on screen rather than in a log nobody reads.
       setNotice('secrets', {
@@ -5866,7 +5866,7 @@ if (!app.requestSingleInstanceLock()) {
     reportLaunchAtLogin();
 
     const shortcut = registerShortcut();
-    if (!shortcut.ok) console.warn(`[chela-desktop] global shortcut not registered: ${shortcut.error}`);
+    if (!shortcut.ok) console.warn(`[nucleo-desktop] global shortcut not registered: ${shortcut.error}`);
 
     initUpdates();
 

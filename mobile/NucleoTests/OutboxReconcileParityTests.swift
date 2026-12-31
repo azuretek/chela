@@ -41,7 +41,7 @@ final class OutboxReconcileParityTests: XCTestCase {
 
     func testTheSharedScriptCarriesNothingFromThisClient() throws {
         let script = OutboxReconcile.script
-        for foreign in [Naming.mobileToken, "chela-desktop", "UIKit", "WKUserScript", "webkit.messageHandlers", "postMessage", "localStorage"] {
+        for foreign in [Naming.mobileToken, "nucleo-desktop", "UIKit", "WKUserScript", "webkit.messageHandlers", "postMessage", "localStorage"] {
             XCTAssertFalse(script.contains(foreign), "\(foreign) does not belong in the shared script")
         }
     }

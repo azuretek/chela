@@ -53,9 +53,9 @@ One owner for the package set: `core/spec/release.json` for the names and
 
 | Interface | Packages |
 |---|---|
-| Desktop | `chela-desktop-<version>-arm64.dmg`, `-x64.dmg`, `-arm64.zip`, `-x64.zip`, `-arm64.AppImage`, `-x86_64.AppImage`, `chela-desktop-Setup-<version>-arm64.exe`, `-x64.exe`, and the updater metadata (`dev-mac.yml`, `dev.yml`, `dev-linux.yml`, `dev-linux-arm64.yml`) |
-| iOS | `chela-mobile-<version>.ipa` and `chela-mobile-<version>.manifest.plist` |
-| Android | `chela-android-<version>.apk` and `chela-android-<version>.manifest.json` |
+| Desktop | `nucleo-desktop-<version>-arm64.dmg`, `-x64.dmg`, `-arm64.zip`, `-x64.zip`, `-arm64.AppImage`, `-x86_64.AppImage`, `nucleo-desktop-Setup-<version>-arm64.exe`, `-x64.exe`, and the updater metadata (`dev-mac.yml`, `dev.yml`, `dev-linux.yml`, `dev-linux-arm64.yml`) |
+| iOS | `nucleo-mobile-<version>.ipa` and `nucleo-mobile-<version>.manifest.plist` |
+| Android | `nucleo-android-<version>.apk` and `nucleo-android-<version>.manifest.json` |
 
 The check is mechanical. The release is created as a **draft**, each interface
 attaches its own assets, and the last one to finish publishes it once the
@@ -110,12 +110,20 @@ desktop installers. A commit that ships nothing builds no release APK.
 - **The version** is the one this commit's release is called (the tag on a tag
   build), and the version code is the commit count, the same number the iPhone
   build carries, both from `desktop/scripts/build-version.js`.
-- **The manifest** (`chela-android-<version>.manifest.json`) names the version,
+- **The manifest** (`nucleo-android-<version>.manifest.json`) names the version,
   the full commit, the APK's file name, its size, its SHA-256 and the signer's
   SHA-256. `scripts/release/android-artifact.mjs` writes and verifies it, and the
   release job verifies the downloaded copy again before anything is uploaded. The
   rule a manifest is held to is `androidManifestProblem()` in `core/release.js`,
   and its cases are in `core/fixtures/release.json`.
+- **The pair under the previous name.** An installed build asks for its update by
+  the file name it was built with, and a build from before the shorthand rename
+  asks for `chela-android-<version>.apk`. So every release also carries the same
+  APK under each name in `clients.android.previousShorthands`
+  (`core/spec/naming.json`), with a manifest that names that file; the script
+  above writes and verifies both pairs, and the release check requires them. Once
+  it has updated, a phone asks for the current name. The legacy pair goes when that
+  list is emptied.
 - **The application id** is `com.azuretek.claw.android` (`core/spec/naming.json`)
   and never changes: Android ties an installed app's data and its updates to it,
   and to the signing certificate, so either moving is a new app rather than an

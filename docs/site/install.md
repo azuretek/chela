@@ -10,7 +10,7 @@ title: "Install Núcleo"
 Take the installer for your platform from [Núcleo's releases](https://github.com/azuretek/nucleo-client/releases):
 
 - **macOS**: open the `.dmg` and drag Núcleo to Applications. Releases are signed and notarized, so it opens without a warning.
-- **Windows**: run `chela-desktop-Setup-<version>-<arch>.exe`. It installs for you only and needs no admin. Windows builds are not signed yet, so SmartScreen warns: choose *More info*, then *Run anyway*.
+- **Windows**: run `nucleo-desktop-Setup-<version>-<arch>.exe`. It installs for you only and needs no admin. Windows builds are not signed yet, so SmartScreen warns: choose *More info*, then *Run anyway*.
 - **Linux**: `chmod +x` the `.AppImage` and run it; there is nothing to install. Keep it somewhere writable, because an update replaces that file in place.
 
 Updates install by themselves unless you turn that off in Settings; Núcleo still tells you when a release exists.

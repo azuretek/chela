@@ -27,6 +27,13 @@ import { product, desktop } from '../../core/naming.js';
 export const ENTRY = `${desktop.shorthand}.desktop`;
 
 /**
+ * Entries an older build wrote under a previous shorthand (clients.desktop.previousShorthands
+ * in core/spec/naming.json). Left in place, a login would start the app twice: once
+ * from the old entry and once from ENTRY.
+ */
+export const PREVIOUS_ENTRIES = (desktop.previousShorthands || []).map((name) => `${name}.desktop`);
+
+/**
  * Where the entry belongs.
  *
  * XDG_CONFIG_HOME wins when set to an absolute path, which is the spec's rule,
@@ -44,7 +51,7 @@ export function entryPath({ env = process.env, home = os.homedir() } = {}) {
  *
  * An AppImage is the case that matters, and the case that would otherwise
  * break. `process.execPath` inside a running AppImage points into the
- * temporary mount the runtime made (/tmp/.mount_chela-dXXXXXX/chela-desktop),
+ * temporary mount the runtime made (/tmp/.mount_nucleo-XXXXXX/nucleo-desktop),
  * which is unmounted the moment the app exits, so an entry written from
  * execPath names a path that does not exist by the time anything reads it, and
  * fails silently at every login. APPIMAGE is the AppImage runtime's own pointer
@@ -101,6 +108,10 @@ export function entryBody({ exec, hidden = false, name = product } = {}) {
 export function apply({ enabled, hidden = false, fs = nodeFs, env = process.env, execPath = process.execPath, home } = {}) {
   const file = entryPath(home ? { env, home } : { env });
   try {
+    for (const previous of PREVIOUS_ENTRIES) {
+      const old = path.join(path.dirname(file), previous);
+      if (fs.existsSync && fs.existsSync(old)) fs.rmSync(old, { force: true });
+    }
     if (!enabled) {
       fs.rmSync(file, { force: true });
       return { ok: true, path: file, wrote: false };

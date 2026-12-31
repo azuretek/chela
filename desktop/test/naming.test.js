@@ -216,6 +216,34 @@ test('no file outside the allowlist still carries a retired name', () => {
   }
 });
 
+// A previous client shorthand may stay only where an installed older build is answered:
+// the owner that lists it, the legacy Android release pair and its proof, the Linux
+// autostart migration's proof, and the release doc that explains the pair. Anywhere else
+// it is a surface the shorthand rename missed.
+const PREVIOUS_SHORTHAND_ALLOWED = new Map([
+  ['core/spec/naming.json', 'the owner: previousShorthands, read by release.js and autostart.js'],
+  ['core/fixtures/release.json', 'the legacy Android pair is part of the complete asset set'],
+  ['desktop/test/android-artifact.test.js', 'proves the legacy pair is written and verified under the old name'],
+  ['desktop/test/autostart.test.js', 'proves the entry an older build wrote is removed'],
+  ['docs/RELEASE.md', 'explains why a release carries the legacy Android pair'],
+]);
+
+test('no file outside the allowlist still carries a previous client shorthand', () => {
+  const previous = ['desktop', 'mobile', 'android'].flatMap((client) => naming[client].previousShorthands || []);
+  assert.ok(previous.length > 0, 'the rename left no previous shorthand to sweep for');
+  const hits = [];
+  for (const file of tree()) {
+    const body = read(ROOT, file);
+    for (const name of previous) if (new RegExp('\\b' + name + '\\b').test(body)) hits.push(file);
+  }
+  const unexpected = [...new Set(hits)].filter((file) => !PREVIOUS_SHORTHAND_ALLOWED.has(file));
+  assert.deepStrictEqual(unexpected, [], 'these still name a previous shorthand:\n  ' + unexpected.join('\n  '));
+  for (const file of PREVIOUS_SHORTHAND_ALLOWED.keys()) assert.ok(hits.includes(file), `the sweep should have found a previous shorthand in ${file}`);
+  for (const client of ['desktop', 'mobile', 'android']) {
+    assert.ok(!(naming[client].previousShorthands || []).includes(naming[client].shorthand), `${client}: the current shorthand cannot also be a previous one`);
+  }
+});
+
 // The repo slug is the other value that gets written into places which cannot
 // import anything: a README clone line, a shell script's default, release-it's
 // announce text. A rename that misses one sends someone to a 404, so the same

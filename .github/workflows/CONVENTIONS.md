@@ -47,11 +47,11 @@ Both publishing pipelines call `platforms-gate.yml` once for each OTHER pipeline
 
 | Pipeline | Waits on | Because |
 |---|---|---|
-| `release.yml` | `chela-mobile pipeline`, every job it lists | a desktop release must not ship a commit the phone failed, and must not go out before the TestFlight build is VALID |
-| `release.yml` | `chela-android pipeline`, every job it lists | a release (desktop installers and the APK alike) must not ship a commit whose Android build, boot or tests failed |
-| `mobile-pipeline.yml` | `chela-desktop release`, every job it lists except the ones that wait on this pipeline (its publish job and its own calls of the gate) | a TestFlight upload must not ship a commit the desktop failed, or whose release APK did not sign: the APK leg is a job of the desktop run, so it is inside this wait |
-| `mobile-pipeline.yml` | `chela-android pipeline`, every job it lists | a TestFlight upload must not ship a commit the Android pipeline failed |
-| `ci.yml` (pull requests) | `chela-mobile pipeline` and `chela-android pipeline` on the head commit | a pull request does not merge while either is running or red |
+| `release.yml` | `nucleo-mobile pipeline`, every job it lists | a desktop release must not ship a commit the phone failed, and must not go out before the TestFlight build is VALID |
+| `release.yml` | `nucleo-android pipeline`, every job it lists | a release (desktop installers and the APK alike) must not ship a commit whose Android build, boot or tests failed |
+| `mobile-pipeline.yml` | `nucleo-desktop release`, every job it lists except the ones that wait on this pipeline (its publish job and its own calls of the gate) | a TestFlight upload must not ship a commit the desktop failed, or whose release APK did not sign: the APK leg is a job of the desktop run, so it is inside this wait |
+| `mobile-pipeline.yml` | `nucleo-android pipeline`, every job it lists | a TestFlight upload must not ship a commit the Android pipeline failed |
+| `ci.yml` (pull requests) | `nucleo-mobile pipeline` and `nucleo-android pipeline` on the head commit | a pull request does not merge while either is running or red |
 
 **Android publishes from the desktop release run, so it needs no gate of its own.** `android.yml` builds the debug app, boots it in an emulator and runs the tests, and publishes nothing. The signed APK is built by `android-release.yml`, which `release.yml` calls in the run that publishes, and its release job attaches the APK and its manifest to the same GitHub Release only when every gate above has passed. So the APK can never publish from a commit another platform failed, and `android.yml` has no job that waits on another pipeline, which is why nothing in it is exempt anywhere. One call of the gate per pair, rather than one call over a set, is what lets a refusal name the one pipeline that is not green.
 
@@ -76,7 +76,7 @@ What the gate reads, and what it deliberately does not:
 
 A release that silently does not happen is its own bug, so a refusal is written where the question gets asked rather than only into a log:
 
-1. **The run list, first.** The gate job is named after what it waits for, so a blocked run reads `chela-mobile pipeline must be green` with a red mark, and the publish job beside it is skipped.
+1. **The run list, first.** The gate job is named after what it waits for, so a blocked run reads `nucleo-mobile pipeline must be green` with a red mark, and the publish job beside it is skipped.
 2. **The failing job's annotation**, which names every leg that was not green and links the other pipeline's run.
 3. **Its step summary**, which says the same in one block: which platform, which jobs, which run.
 4. **The other pipeline's run**, linked above, for the actual failure.

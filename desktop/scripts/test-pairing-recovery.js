@@ -58,7 +58,7 @@ for (const level of ['log', 'warn']) {
   const orig = console[level].bind(console);
   console[level] = (...a) => {
     const line = a.map(String).join(' ');
-    if (line.includes('[chela-desktop] pairing: retrying the connect')) note('retry-beat');
+    if (line.includes('[nucleo-desktop] pairing: retrying the connect')) note('retry-beat');
     else if (line.includes('gateway refused this device')) note('refused');
     else if (line.includes('device pairing cleared')) note('cleared');
     orig(...a);

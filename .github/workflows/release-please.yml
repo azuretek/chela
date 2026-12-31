@@ -44,5 +44,5 @@ jobs:
           TAG: ${{ steps.release.outputs.tag_name }}
         run: |
           set -eo pipefail
-          echo "release-please created ${TAG}; starting chela-desktop release for it"
+          echo "release-please created ${TAG}; starting nucleo-desktop release for it"
           gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"

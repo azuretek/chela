@@ -1,4 +1,4 @@
-name: chela-desktop release
+name: nucleo-desktop release
 
 # The Electron app lives in desktop/ since the repo became the product monorepo
 # (core/ shared, desktop/ this app, mobile/ the iOS client). Every npm/script
@@ -194,7 +194,7 @@ jobs:
       # build legs), which depend on nothing in the mobile run. So the order is
       # desktop build -> mobile gate -> mobile release (upload + VALID) -> this
       # gate -> desktop publish, with no cycle.
-      platform: chela-mobile pipeline
+      platform: nucleo-mobile pipeline
       exempt: ''
       # ★ 90 minutes, because of what this now waits for. The gate requires the
       # mobile `release` job, and that job's own budget is 60 minutes: an archive,
@@ -230,7 +230,7 @@ jobs:
       actions: read
     uses: ./.github/workflows/platforms-gate.yml
     with:
-      platform: chela-android pipeline
+      platform: nucleo-android pipeline
       exempt: ''
 
   # ★ The signed Android APK and its manifest, built ONCE per shipping commit, in
@@ -676,7 +676,7 @@ jobs:
       - name: The Android APK and its manifest must agree
         env:
           VERSION: ${{ needs.version.outputs.version }}
-        run: node scripts/release/android-artifact.mjs verify artifacts/chela-android-release "$VERSION" "$GITHUB_SHA"
+        run: node scripts/release/android-artifact.mjs verify artifacts/nucleo-android-release "$VERSION" "$GITHUB_SHA"
 
       # ★ A release is created as a DRAFT and published by the last step of this
       # job, once its whole asset set is attached and verified. That ordering is
@@ -1066,7 +1066,7 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
           TAG: v${{ needs.version.outputs.version }}
-          MOBILE_PIPELINE: chela-mobile pipeline
+          MOBILE_PIPELINE: nucleo-mobile pipeline
         run: |
           set -eo pipefail
 
