@@ -1983,6 +1983,9 @@ function showMainWindow() {
  * gateway's origin. The attention bridge is exposed to every remote document the
  * preload runs in, so this is what narrows it to the one page the reader chose.
  */
+// The update prompt's notice id, named once so the banner's ceiling can count it.
+const CLIENT_SUPPORT_NOTICE = clientSupport.NOTICE_ID;
+
 // The update prompt on screen and the gateway origin that raised it, or null.
 let clientSupportPrompt = null;
 
@@ -2006,14 +2009,14 @@ function applyClientSupport(json) {
     return;
   }
   clientSupportPrompt = { url: decision.url, origin: activeOrigin() };
-  setNotice(decision.id, decision.notice);
+  setNotice(CLIENT_SUPPORT_NOTICE, decision.notice);
 }
 
 /** Take down the prompt unless it was raised by the gateway at `origin`. */
 function forgetClientSupportUnless(origin) {
   if (!clientSupportPrompt || (origin && clientSupportPrompt.origin === origin)) return;
   clientSupportPrompt = null;
-  clearNotice(clientSupport.NOTICE_ID);
+  clearNotice(CLIENT_SUPPORT_NOTICE);
 }
 
 function fromGatewayPage(event) {

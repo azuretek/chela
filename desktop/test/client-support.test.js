@@ -38,7 +38,8 @@ test('main reads a post only from the live gateway page, and decides with the sh
   const apply = main.slice(main.indexOf('function applyClientSupport'), main.indexOf('function forgetClientSupportUnless'));
   assert.match(apply, /clientIdentity\.identityOf\(\{ product, client: desktopClient\.shorthand, buildVersion: app\.getVersion\(\) \}\)/, 'the version compared is the one the page is told');
   assert.match(apply, /clientSupport\.prompt\(\{ current: version, support: clientSupport\.readSupport\(body\), platform: 'desktop' \}\)/);
-  assert.match(apply, /setNotice\(decision\.id, decision\.notice\)/);
+  assert.match(apply, /setNotice\(CLIENT_SUPPORT_NOTICE, decision\.notice\)/);
+  assert.match(main, /const CLIENT_SUPPORT_NOTICE = clientSupport\.NOTICE_ID;/, 'the id is the shared one, named once');
   assert.match(apply, /forgetClientSupportUnless\(null\)/, 'a post with nothing to say takes the prompt down');
   assert.equal(NOTICE_ID, 'client-support');
 });
