@@ -174,7 +174,8 @@ app.whenReady().then(async () => {
   await ask(wc, 'window.__probe.publish(null)');
   const cleared = await until(async () => !(await bannerText()).includes('older than your gateway supports'), 10000);
   check('a publish with no entry takes the prompt down', cleared === true, 'banner still reads ' + JSON.stringify(await bannerText()));
-  await ask(wc, 'window.__probe.publish(' + JSON.stringify(entry('0.0.1')) + ')');
+  // A dev build sorts below its own release, so the floor this build meets is an earlier dev build.
+  await ask(wc, 'window.__probe.publish(' + JSON.stringify(entry('0.0.1-dev.1')) + ')');
   await delay(1500);
   check('an entry this build meets raises no prompt', !(await bannerText()).includes('older than your gateway supports'), JSON.stringify(await bannerText()));
   await shot('client-support-cleared');
