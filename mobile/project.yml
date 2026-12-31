@@ -172,6 +172,11 @@ targets:
       # ClientIdentityParityTests asserts the bundled copy is the repository's.
       - path: ../core/spec/client-identity.json
         buildPhase: resources
+      # The update prompt, bundled for its page script, which the desktop and
+      # Android install as the same bytes. ClientSupportBridge installs it and
+      # ClientSupportParityTests asserts the bundled copy is the repository's.
+      - path: ../core/spec/client-support.json
+        buildPhase: resources
       # The device-identity persistence contract, bundled rather than mirrored
       # for its TWO injected scripts: the seed that restores the page's device
       # keypair into localStorage before the page boots, and the capture that

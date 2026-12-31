@@ -1,0 +1,59 @@
+{
+  "description": "Whether this build of the app is older than the gateway it is connected to supports, and the update prompt it shows when it is. The ONE owner of the page script that reads the gateway's word on it, the rule that decides, which link each platform opens, and the prompt's words. core/client-support.js reads it for the desktop, and the iOS and Android clients bundle THIS FILE and install the same script, so there is one copy of each in the tree. core/fixtures/client-support.json pins the decisions and every port asserts them.",
+  "why": [
+    "The defect this exists for. A gateway release can need a newer app than the one installed, and nothing told the app: it kept running against a gateway it no longer fully worked with and failed silently, leaving the reader to guess. The gateway now says which app versions it supports (Núcleo's hello-ok.server.clients, owned by its src/nucleo-client-support.ts), so the app can say so on screen and point at the fix.",
+    "Nothing here is hardcoded about the gateway: the minimum, the capabilities and both links come from the gateway's hello, republished by its Control UI as the `client` entry of __NUCLEO_GATEWAY_IDENTITY__ (the global core/spec/client-identity.json already reads), matched there to this app's current or previous id. So a gateway that needs a newer app says so in its own release, and moving a link never waits for an app release.",
+    "When it is read. The hello can reach the page before the Control UI's store publishes it (the page opens its connection early and adopts it later), so reading when the socket connects races the publish. The Control UI dispatches `event` on window after every publish, and the script listens for it at document start and posts what it read to the shell, which then decides. A gateway whose Control UI never dispatches it (0.0.1-dev.201 and older) is never heard from, so it gets no prompt: the same outcome as a gateway that sends no entry.",
+    "Absent means no prompt, never a guess. An entry missing its version, a version this app cannot parse, a link that is not https, a page that published nothing for this app, and an older gateway all lead to no prompt, and a read with no entry clears a prompt an earlier gateway raised. A false prompt teaches the reader to ignore the real one.",
+    "The rule compares the running version with `minVersion` by semver precedence (core/version.js compare), dev build count included, because the floor is set against published builds and two dev builds of one release differ only in that count. It never reads the commit, which the client identity has already split off.",
+    "Which link a platform opens is data because the platforms install differently: the desktop and Android install a file from the release page, and iOS installs through the route the install page describes (TestFlight or the signed OTA build), since a release page has nothing an iPhone can open.",
+    "A build run from source reports 0.0.0 (desktop/package.json carries it on purpose and a release stamps the real version), so `unversioned` is that value and gets no prompt: it has no version to compare, and a developer's window would otherwise always carry one."
+  ],
+  "event": "nucleo:gateway-identity",
+  "messageName": "nucleoClientSupport",
+  "fallbackHandler": "__nucleoClientSupportReport",
+  "installedGlobal": "__nucleoClientSupport",
+  "maxText": 64,
+  "maxLink": 256,
+  "maxCapabilities": 32,
+  "unversioned": "0.0.0",
+  "links": {
+    "desktop": "releasesUrl",
+    "ios": "installUrl",
+    "android": "releasesUrl"
+  },
+  "notice": {
+    "id": "client-support",
+    "tone": "warn",
+    "command": "client-update",
+    "message": "This {app} is older than your gateway supports",
+    "detail": "{app} {current} is running, and the gateway needs {minimum} or newer. Update it to keep everything working.",
+    "actionLabel": "Get the update"
+  },
+  "script": [
+    "(function () {",
+    "  'use strict';",
+    "  if (window.__nucleoClientSupport) { return; }",
+    "  var handlers = window.webkit && window.webkit.messageHandlers;",
+    "  var handler = (handlers && handlers.nucleoClientSupport) || window.__nucleoClientSupportReport;",
+    "  if (!handler || typeof handler.postMessage !== 'function') { return; }",
+    "  if (typeof window.addEventListener !== 'function') { return; }",
+    "  function s(v, n) { return typeof v === 'string' && v.length > 0 && v.length <= n ? v : null; }",
+    "  function read() {",
+    "    var g = window.__NUCLEO_GATEWAY_IDENTITY__;",
+    "    var c = g && typeof g === 'object' && g.client && typeof g.client === 'object' ? g.client : null;",
+    "    if (!c) { return null; }",
+    "    var caps = Array.isArray(c.capabilities) ? c.capabilities.filter(function (v) { return s(v, 64) !== null; }).slice(0, 32) : [];",
+    "    return { id: s(c.id, 64), minVersion: s(c.minVersion, 64), capabilities: caps, installUrl: s(c.installUrl, 256), releasesUrl: s(c.releasesUrl, 256) };",
+    "  }",
+    "  function report() {",
+    "    var body;",
+    "    try { body = { type: 'support', support: read() }; } catch (e) { body = { type: 'support', support: null }; }",
+    "    var posted = handler.postMessage(body);",
+    "    if (posted && typeof posted.catch === 'function') { posted.catch(function () {}); }",
+    "  }",
+    "  Object.defineProperty(window, '__nucleoClientSupport', { value: true, writable: false, enumerable: false, configurable: false });",
+    "  window.addEventListener('nucleo:gateway-identity', report);",
+    "})();"
+  ]
+}

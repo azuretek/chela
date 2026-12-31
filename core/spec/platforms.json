@@ -590,6 +590,72 @@
         }
       ]
     },
+    "client-support": {
+      "what": "whether this build is older than the gateway supports, read from the gateway's own entry for this app each time its Control UI publishes the gateway's identity, and the update prompt with the gateway's link: the build count compared as a number, the link each platform opens, and no prompt for no entry, an older gateway, a malformed entry or a link that is not https",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/client-support.test.js",
+          "test": "every case reads and decides as the fixture says",
+          "loads": [
+            "core/fixtures/client-support.json"
+          ],
+          "runs": "core/client-support.js"
+        },
+        {
+          "kind": "equal",
+          "file": "core/test/client-support.test.js",
+          "test": "the module reads its contract from the spec",
+          "loads": [
+            "core/spec/client-support.json"
+          ],
+          "runs": "core/client-support.js",
+          "through": {
+            "file": "core/client-support.js"
+          }
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoTests/ClientSupportParityTests.swift",
+          "test": "testEveryCaseReadsAndDecidesTheWayTheDesktopDoes",
+          "loads": [
+            "core/fixtures/client-support.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoTests/ClientSupportParityTests.swift",
+          "test": "testTheBundledSpecIsTheFileTheDesktopReads",
+          "loads": [
+            "core/spec/client-support.json"
+          ],
+          "through": {
+            "file": "mobile/Nucleo/ClientSupport.swift",
+            "symbol": "ClientSupport"
+          }
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ClientSupportParityTest.kt",
+          "test": "everyCaseReadsAndDecidesTheWayTheDesktopDoes",
+          "loads": [
+            "core/fixtures/client-support.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/ClientSupportParityTest.kt",
+          "test": "theInstalledScriptIsTheFileTheDesktopReads",
+          "loads": [
+            "core/spec/client-support.json"
+          ]
+        }
+      ]
+    },
     "config-model": {
       "what": "the stored gateway list and its edits",
       "desktop": [

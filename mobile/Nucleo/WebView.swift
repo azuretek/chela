@@ -784,6 +784,19 @@ struct WebView: UIViewRepresentable {
                 in: .page
             ))
         }
+        // Whether this build is older than the gateway supports (`ClientSupport`): the
+        // shared script hears the Control UI publish the gateway's identity and posts
+        // the gateway's entry for this app to `ClientSupportBridge`. At document START,
+        // so it is listening before the first publish.
+        if !ClientSupportBridge.script.isEmpty {
+            scripts.add(ClientSupportBridge.shared, contentWorld: .page, name: ClientSupportBridge.messageName)
+            scripts.addUserScript(WKUserScript(
+                source: ClientSupportBridge.script,
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true,
+                in: .page
+            ))
+        }
         // The gateway token, handed to the Control UI the way the page itself
         // expects it: `window.__OPENCLAW_NATIVE_CONTROL_AUTH__`, set at document
         // START, before the page reads it during boot and before it opens its
@@ -850,6 +863,7 @@ struct WebView: UIViewRepresentable {
         pageControl.webView = webView
         pushBridge.webView = webView
         WithdrawalsBridge.shared.webView = webView
+        ClientSupportBridge.shared.webView = webView
         AttentionPath.shared.bridge = pushBridge
         context.coordinator.recoveryWebView = webView
         context.coordinator.pageControl = pageControl
@@ -882,12 +896,18 @@ struct WebView: UIViewRepresentable {
             .removeScriptMessageHandler(forName: AttentionBridge.messageName, contentWorld: .page)
         webView.configuration.userContentController
             .removeScriptMessageHandler(forName: WithdrawalsBridge.messageName, contentWorld: .page)
+        if !ClientSupportBridge.messageName.isEmpty {
+            webView.configuration.userContentController
+                .removeScriptMessageHandler(forName: ClientSupportBridge.messageName, contentWorld: .page)
+        }
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.recoveryGatewayId = gateway.id
         if context.coordinator.requested != gateway.url {
             context.coordinator.rendererRecoveryPending = false
+            // A prompt is about the gateway that raised it: another gateway says its own.
+            ClientSupportBridge.shared.forget(unless: PushStatus.origin(of: gateway.url))
         }
         // Before the load guard below, because the appearance has to reach a page
         // that is already on screen: changing it in settings must repaint what is

@@ -246,6 +246,19 @@ How it is wired, so the next change does not have to rediscover it:
 - **Proof**: `scripts/test-attention-notify.mjs` runs the app against a stand-in
   notification server on a session bus it owns and reads what the OS was sent.
 
+## Too old for the gateway
+
+A gateway says which builds of this app it supports, and where a newer one is:
+its hello carries the minimum version and the install and release links, and its
+Control UI republishes this app's entry on `__NUCLEO_GATEWAY_IDENTITY__` and
+dispatches `nucleo:gateway-identity` each time. The preload installs the shared
+script (`core/spec/client-support.json`) that hears that event and posts the
+entry to main, which raises an update prompt when this build is below the minimum
+and takes it down otherwise; its button opens the gateway's release page. No
+entry, an older gateway and a malformed entry all mean no prompt, so nothing here
+names a version or a link of the gateway's. The rule is `core/client-support.js`;
+`scripts/test-client-support.mjs` proves it in the running app.
+
 ## Window chrome
 
 Frameless on macOS and Windows: the app's colour runs to the top edge, and the

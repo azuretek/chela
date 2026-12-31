@@ -59,6 +59,8 @@ export const PROOFS = [
   // server (python3-gi, installed beside the display), so a notification is
   // measured as the OS receives it rather than as the app says it sent it.
   { group: 'proofs', name: 'attention-notify', script: 'test-attention-notify.mjs' },
+  // Over its own stub Control UI, which publishes an identity the way the gateway's does.
+  { group: 'proofs', name: 'client-support', script: 'test-client-support.mjs' },
   // Against the throwaway gateway ci.yml starts on 127.0.0.1:19099.
   { group: 'gateway', name: 'gateway-identity', script: 'test-gateway-identity.js' },
   // Also against the throwaway gateway, through the login-gate proxy this harness

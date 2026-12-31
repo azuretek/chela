@@ -28,6 +28,7 @@ import { storageDiagnosticScript } from '../src/storage-diagnostics.js';
 import * as promptMetadata from '../../core/prompt-metadata.js';
 import * as outboxReconcile from '../../core/outbox-reconcile.js';
 import * as clientIdentity from '../../core/client-identity.js';
+import * as clientSupport from '../../core/client-support.js';
 import * as appFrameInset from '../../core/app-frame-inset.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -55,6 +56,7 @@ function servedScripts() {
     'prompt-metadata:script': [promptMetadata.clientScript({ enabled: true, block: 'Desktop context' })],
     'attention:script': [attention.shimScript()],
     'withdrawals:script': [withdrawals.injection().script],
+    'client-support:script': [clientSupport.SCRIPT],
   };
 }
 
