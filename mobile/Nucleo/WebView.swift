@@ -988,6 +988,10 @@ struct WebView: UIViewRepresentable {
             }
         }
 
+        // A pairing code waiting for this gateway needs a load of its own even when
+        // the address has not changed, because the code's bootstrap token rides
+        // that load's fragment and a reload carries none.
+        if PairingCodeHandoff.has(gateway.id) { context.coordinator.requested = nil }
         guard context.coordinator.requested != gateway.url else { return }
         context.coordinator.requested = gateway.url
         // Recorded before the load rather than after it, because the settings page
@@ -1030,7 +1034,7 @@ struct WebView: UIViewRepresentable {
         // rather than presenting it as the connect secret). `loadURL` is the
         // plain URL in a release build and everywhere but that one seeded run, so
         // no shipped app can ever put a token on the address.
-        webView.load(URLRequest(url: Self.loadURL(gateway.url)))
+        webView.load(URLRequest(url: Self.loadURL(gateway.url, gatewayId: gateway.id)))
     }
 
     /// The URL to load: the gateway's own address, except in a DEBUG simulator
@@ -1042,7 +1046,15 @@ struct WebView: UIViewRepresentable {
     /// environment, never a launch argument, so it stays out of the argv a
     /// process listing shows, and the whole thing is compiled out of a release
     /// build.
-    static func loadURL(_ url: URL) -> URL {
+    ///
+    /// A pairing code's bootstrap token (core/spec/pairing-code.json) rides the
+    /// fragment the same way, in any build, for the one load that takes it from
+    /// `PairingCodeHandoff`: it is held in memory for that load and never stored,
+    /// and the page keeps its own device token from then on.
+    static func loadURL(_ url: URL, gatewayId: String) -> URL {
+        if let pairing = PairingCodeHandoff.take(gatewayId) {
+            return GatewayURL.withBootstrapHandoff(url, pairing)
+        }
         #if DEBUG
         if let bootstrap = ProcessInfo.processInfo.environment["OPENCLAW_SEED_BOOTSTRAP_TOKEN"],
            !bootstrap.isEmpty {

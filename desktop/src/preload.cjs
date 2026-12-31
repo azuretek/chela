@@ -386,6 +386,7 @@ if (isLocalPage) {
           dismissCertOffer: ([host]) => ipcRenderer.invoke('app:dismiss-cert-offer', host),
           forgetCert: ([host]) => ipcRenderer.invoke('app:forget-cert', host),
           connect: ([id]) => ipcRenderer.invoke('app:connect', id),
+          pairWithCode: ([code]) => ipcRenderer.invoke('app:pair-with-code', code),
           saveSettings: ([patch]) => ipcRenderer.invoke('app:save-settings', patch),
           closeSettings: () => ipcRenderer.invoke('app:close-settings'),
           // Closes this surface and takes the reader to the Control UI's own

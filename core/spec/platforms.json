@@ -1236,6 +1236,83 @@
         }
       ]
     },
+    "pairing-code": {
+      "what": "a pairing code, scanned or pasted, read into the gateway's address and a one-time bootstrap token handed to the page's first load",
+      "desktop": [
+        {
+          "kind": "equal",
+          "file": "core/test/pairing-code.test.js",
+          "test": "pairing-code.readPairingCode() reproduces every fixture",
+          "loads": [
+            "core/fixtures/pairing-code.json"
+          ],
+          "runs": "core/pairing-code.js"
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a pasted code or oc-pair link for the iPhone's camera scan: the desktop has no camera to hold up to a QR code, so the code nucleoctl connect and the Devices page print as text is pasted into the same pairing group, read by the same module and handed to the page's next load once",
+          "file": "desktop/test/pairing-code-host.test.js",
+          "test": "the token is handed to one load of its own gateway, once, and not after it expires",
+          "loads": [
+            "core/fixtures/pairing-code.json"
+          ]
+        }
+      ],
+      "ios": [
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoTests/PairingCodeParityTests.swift",
+          "test": "testReadReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/pairing-code.json"
+          ]
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoTests/PairingCodeParityTests.swift",
+          "test": "testTheSpecWasBundledAndRead",
+          "loads": [
+            "core/spec/pairing-code.json"
+          ],
+          "through": {
+            "file": "mobile/Nucleo/PairingCode.swift",
+            "symbol": "PairingCode"
+          }
+        },
+        {
+          "kind": "equal",
+          "file": "mobile/NucleoUITests/PairingCodeScanUITests.swift",
+          "test": "testAnExpiredScannedCodeIsRefusedInTheSpecWords",
+          "loads": [
+            "core/spec/pairing-code.json"
+          ]
+        }
+      ],
+      "android": [
+        {
+          "kind": "equal",
+          "file": "android/app/src/test/kotlin/<package>/PairingCodeParityTest.kt",
+          "test": "readReproducesEveryFixture",
+          "loads": [
+            "core/fixtures/pairing-code.json",
+            "core/spec/pairing-code.json"
+          ]
+        },
+        {
+          "kind": "equivalent",
+          "substitutes": "a pasted code or oc-pair link for the iPhone's camera scan, as on the desktop; proven on a device by the shared Settings page pairing with a pasted code and the gateway page's first load carrying the token on its fragment, once, with no gateway token",
+          "file": "android/app/src/androidTest/kotlin/<package>/SettingsTest.kt",
+          "test": "aPastedPairingCodeAddsItsGatewayAndHandsThePageTheTokenOnce",
+          "loads": [
+            "core/spec/pairing-code.json"
+          ],
+          "through": {
+            "file": "android/app/src/main/kotlin/<package>/PairingCode.kt",
+            "symbol": "PairingCode"
+          }
+        }
+      ]
+    },
     "pairing": {
       "what": "the pairing close, the pairing screen and the approve instruction",
       "desktop": [

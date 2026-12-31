@@ -766,7 +766,9 @@ function renderGateways() {
     // what, is each client's own business and not this line's: the desktop
     // keeps it in an encrypted file and the phone in the Keychain, which is a
     // fact about the two implementations rather than about this gateway.
-    const facts = [creds.hasToken ? 'Token saved' : 'No token saved'];
+    // A gateway paired with a pairing code signs in with the device token its page
+    // keeps, so "No token saved" would read as a fault it does not have.
+    const facts = [creds.hasToken ? 'Token saved' : creds.pairedDevice ? 'Paired with a code' : 'No token saved'];
     if (creds.hasPassword) facts.push('Password saved');
     if (creds.headers.length) facts.push(`${creds.headers.length} header${creds.headers.length > 1 ? 's' : ''} saved`);
     const approval = deviceApproval(gw);
@@ -1530,6 +1532,85 @@ function renderAddForm() {
 }
 
 /**
+ * Pair with a code: the gateway's own setup code, pasted, or scanned where this
+ * client has a camera.
+ *
+ * The host reads the code (core/pairing-code.js and its ports), adds the gateway
+ * or picks the one already at that address, makes it active and connects with the
+ * code's bootstrap token handed to the page once. The page never reads the code
+ * itself and never keeps it: the field is cleared the moment it is sent, so a code
+ * does not sit in a form after it has been spent. The words are the spec's,
+ * handed over in `state.pairingCode`, and a host that hands none is one that
+ * cannot pair, so the group stays empty.
+ */
+function renderPairForm() {
+  const host = $('pair-gateway');
+  if (!host) return;
+  host.replaceChildren();
+  const words = state && state.pairingCode;
+  if (!words || !hasCommand('pairWithCode')) return;
+
+  const out = el('div', { className: 'result', id: 'pair-result' });
+  const codeField = el('input', {
+    id: 'pair-code',
+    type: 'text',
+    autocomplete: 'off',
+    spellcheck: false,
+    placeholder: words.fieldPlaceholder,
+  });
+  codeField.setAttribute('aria-label', words.fieldLabel);
+  codeField.setAttribute('autocapitalize', 'off');
+  codeField.setAttribute('autocorrect', 'off');
+
+  const report = (res) => {
+    state = res;
+    const paired = res && res.paired;
+    render();
+    if (paired && paired.ok) setResult(out, words.pairing.replace('{host}', paired.host || ''), 'ok');
+    else if (paired && !paired.cancelled) setResult(out, paired.error || words.errors.invalid, 'err');
+    else setResult(out, '');
+  };
+
+  const pair = el('button', {
+    id: 'pair',
+    className: 'primary',
+    textContent: words.pair,
+    onclick: async () => {
+      const code = codeField.value;
+      codeField.value = '';
+      if (!code.trim()) return setResult(out, words.errors.empty, 'err');
+      pair.disabled = true;
+      report(await call('pairWithCode', code));
+      pair.disabled = false;
+    },
+  });
+
+  const actions = [pair];
+  if (hasCommand('scanPairingCode')) {
+    const scan = el('button', {
+      id: 'scan-code',
+      textContent: words.scan,
+      onclick: async () => {
+        scan.disabled = true;
+        report(await call('scanPairingCode'));
+        scan.disabled = false;
+      },
+    });
+    actions.unshift(scan);
+  }
+
+  host.append(
+    el('div', { className: 'settings-row settings-row--stacked' }, el('div', { className: 'settings-row__text' }, [
+      el('span', { className: 'settings-row__title', textContent: words.title }),
+      el('span', { className: 'settings-row__desc', textContent: words.body }),
+    ])),
+    el('div', { className: 'settings-row settings-row--stacked' }, el('div', { className: 'settings-row__control' }, [codeField])),
+    el('div', { className: 'settings-row settings-row--actions' }, el('div', { className: 'settings-row__control' }, actions)),
+    out,
+  );
+}
+
+/**
  * Create a gateway and keep everything typed into its form, in ONE pass.
  *
  * The form used to take a name and an address and then answer "Added. Use Edit to
@@ -1843,6 +1924,7 @@ on('state', async () => {
   // which fields exist is the spec's answer, and only once because a form rebuilt
   // under a keyboard would lose what is being typed into it.
   renderAddForm();
+  renderPairForm();
   // A notice can name the tab that answers it, so "Review" on a refused
   // certificate lands on the fingerprints rather than on Gateways with the work
   // of finding them left to you. The URL carries it on the desktop; the host

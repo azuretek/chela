@@ -251,9 +251,14 @@ struct ContentView: View {
     /// authenticate against shows OUR settings surface, where the login is
     /// configured, rather than the Control UI's own token prompt, which is a page we
     /// do not own asking for a value we own the store for.
+    ///
+    /// A gateway paired with a pairing code counts too: its credential is the
+    /// device token the page keeps (core/spec/pairing-code.json), so there is no
+    /// token here and the Control UI is still the page to show.
     private func holdsCredential(_ gateway: Gateway) -> Bool {
         let values = SettingsCredentials.values(gateway.id)
         return !(values.token ?? "").isEmpty || !(values.password ?? "").isEmpty
+            || SettingsCredentials.summary(gateway.id).pairedDevice
     }
 
     /// The gateway whose Control UI this client may show: the active one, when a

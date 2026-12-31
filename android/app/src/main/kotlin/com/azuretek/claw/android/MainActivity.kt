@@ -371,6 +371,7 @@ class MainActivity : Activity() {
                 val gateway = store.activeGateway
                 Push.status(this, PushStatus.origin(gateway?.url), gateway?.label).payload()
             },
+            pairing = PairingCode.bundled(assets),
         )
         settings = SettingsSurface(Appearance.context(this, pageScheme()), host, asPage, tab).also {
             it.onLoaded = { booted() }

@@ -21,6 +21,11 @@ enum SettingsCredentials {
     struct Summary: Equatable {
         var hasToken: Bool
         var hasPassword: Bool
+        /// Whether this gateway signs in as a device paired with a pairing code
+        /// (core/spec/pairing-code.json), whose credential is the device token the
+        /// page keeps rather than one stored here. Only the fact is kept, never a
+        /// value, so there is nothing in it to disclose.
+        var pairedDevice: Bool = false
         /// Always empty on this client, and part of the shape because the page
         /// renders the same object on both. Extra request headers are desktop
         /// only: a `WKWebView` can put a header on the top-level load and on
@@ -45,8 +50,20 @@ enum SettingsCredentials {
     static func summary(_ gatewayId: String) -> Summary {
         Summary(
             hasToken: read(gatewayId, "token") != nil,
-            hasPassword: read(gatewayId, "password") != nil
+            hasPassword: read(gatewayId, "password") != nil,
+            pairedDevice: read(gatewayId, pairedField) != nil
         )
+    }
+
+    /// The Keychain field that records a gateway paired with a code. Its value is a
+    /// marker, not a credential.
+    private static let pairedField = "paired-device"
+
+    /// Records that this gateway signs in as a paired device, so the Control UI is
+    /// shown for it with no token stored. Set when a pairing code is used.
+    @discardableResult
+    static func markPairedDevice(_ gatewayId: String) -> Bool {
+        set(gatewayId, field: pairedField, value: "1")
     }
 
     /// Stores or clears one credential.
@@ -100,6 +117,7 @@ enum SettingsCredentials {
     static func forget(_ gatewayId: String) {
         delete(gatewayId, "token")
         delete(gatewayId, "password")
+        delete(gatewayId, pairedField)
         #if DEBUG
         DebugCredentialStore.shared.forget(gatewayId)
         #endif

@@ -69,6 +69,8 @@
 	     implementation would make this answer wrong, not stale. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Núcleo uses the camera only to read the pairing code QR that nucleoctl connect or the Control UI's Devices page shows.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 
