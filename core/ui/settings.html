@@ -136,6 +136,11 @@
          found its row and pressed Edit. See `gatewayFields` and
          `renderAddForm` in settings.js. -->
     <div class="settings-group" id="add-gateway"></div>
+    <!-- Pairing with a code, built by the page: a pasted code on every client, and
+         a camera scan where the host answers scanPairingCode. Its words come from
+         core/spec/pairing-code.json through the host's state. See `renderPairForm`
+         in settings.js. -->
+    <div class="settings-group" id="pair-gateway"></div>
   </section>
 
   <!-- Still one element, because a first run hides all three of these at once:

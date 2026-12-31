@@ -116,6 +116,53 @@ class SettingsTest {
     }
 
     @Test
+    fun aPastedPairingCodeAddsItsGatewayAndHandsThePageTheTokenOnce() {
+        // A pairing code as the gateway writes one (core/spec/pairing-code.json): base64url of
+        // its JSON, pointing at the gateway this test serves. The token is made up.
+        val token = "Fake0SetupToken0For0AndroidTests"
+        FakeGateway(payloadAttribute = marker, openSocket = true).use { gateway ->
+            gateway.socketAnswer = FakeGateway.SocketAnswer.ACCEPT
+            val payload = JsonText.obj(
+                listOf(
+                    "url" to JsonText.quote(gateway.url.replaceFirst("http://", "ws://")),
+                    "bootstrapToken" to JsonText.quote(token),
+                    "expiresAtMs" to (System.currentTimeMillis() + 600_000).toString(),
+                ),
+            )
+            val code = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(payload.toByteArray(Charsets.UTF_8))
+            ActivityScenario.launch<MainActivity>(Intent(Launch.context, MainActivity::class.java)).use { scenario ->
+                Launch.waitFor("the shared Settings page to offer pairing with a code", 30_000) {
+                    settingsJs(scenario, "!!document.getElementById('pair-code') && !!document.getElementById('pair')") == "true"
+                }
+                // The group speaks the spec's words, which this client reads through PairingCode.
+                val words = PairingCode.bundled(assets).copy
+                assertEquals(JsonText.quote(words.getString("pair")), settingsJs(scenario, "document.getElementById('pair').textContent"))
+                // The camera is the iPhone's; this client takes the pasted code, so there is no Scan.
+                assertEquals("false", settingsJs(scenario, "!!document.getElementById('scan-code')"))
+                settingsJs(
+                    scenario,
+                    "document.getElementById('pair-code').value = " + JsonText.quote(code) + "; document.getElementById('pair').click(); true",
+                )
+                Launch.waitFor("the gateway page to boot", 30_000) { gateway.reports.isNotEmpty() }
+                val href = gateway.reports.first().getString("href")
+                val fragment = href.substringAfter('#', "").split('&')
+                assertTrue("the token rode the first load's fragment: " + href.substringBefore('#'), fragment.contains("bootstrapToken=" + token))
+                assertFalse("no gateway token rode along", fragment.any { it.startsWith("token=") })
+                val added = Launch.onMain(scenario) { it.store.gateways.single() }
+                assertTrue(SettingsHost.sameAddress(added.url, gateway.url))
+                Launch.onMain(scenario) { a ->
+                    assertTrue("a code-paired gateway is one the Control UI is shown for", a.store.holdsCredential(added))
+                    assertFalse("no token is stored for it", a.store.hasCredential(added.id, "token"))
+                    assertFalse("the token was taken by that one load", a.store.hasPairingToken(added.id))
+                }
+                for (line in gateway.requests) assertFalse("a request carried the code's token: " + line, line.contains(token))
+            }
+            val stored = GatewayStore(Launch.context)
+            stored.activeGateway?.let { stored.remove(it.id) }
+        }
+    }
+
+    @Test
     fun aRevokedSessionOpensSettingsOnTheGatewaysTab() {
         val pairing = Pairing(JSONObject(BundledSpec.text(assets, "spec/pairing.json")))
         val connection = Connection(JSONObject(BundledSpec.text(assets, "spec/connection.json")))

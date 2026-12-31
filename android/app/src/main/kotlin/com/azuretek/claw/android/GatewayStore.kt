@@ -38,6 +38,9 @@ class GatewayStore(context: Context, private val secure: SecureStore = SecureSto
         private const val CONFIG_KEY = "config"
         val FIELDS = listOf("token", "password")
 
+        /** The Keystore field recording a gateway paired with a pairing code; its value is a marker, not a credential. */
+        const val PAIRED_DEVICE = "paired-device"
+
         /** Where a gateway's credential lives in the Keystore-backed store, the iPhone's Keychain account shape. */
         fun credentialKey(gatewayId: String, field: String): String = "gateway:$gatewayId:$field"
 
@@ -84,6 +87,8 @@ class GatewayStore(context: Context, private val secure: SecureStore = SecureSto
     fun remove(id: String) {
         write(ConfigModel.remove(config, id))
         for (field in FIELDS) secure.clear(credentialKey(id, field))
+        secure.clear(credentialKey(id, PAIRED_DEVICE))
+        pairingTokens.remove(id)
     }
 
     fun setActive(id: String) = write(ConfigModel.setActive(config, id))
@@ -109,7 +114,32 @@ class GatewayStore(context: Context, private val secure: SecureStore = SecureSto
     fun token(gatewayId: String): String? = secure.read(credentialKey(gatewayId, "token"))?.takeIf { it.isNotEmpty() }
 
     /** Whether a gateway can be signed in to at all: the iPhone loads the Control UI only for one that holds a credential. */
-    fun holdsCredential(gateway: Gateway): Boolean = FIELDS.any { hasCredential(gateway.id, it) }
+    // A gateway paired with a pairing code counts too: its credential is the device token the
+    // page keeps (core/spec/pairing-code.json), so there is no token here and the Control UI is
+    // still the page to show.
+    fun holdsCredential(gateway: Gateway): Boolean =
+        FIELDS.any { hasCredential(gateway.id, it) } || hasCredential(gateway.id, PAIRED_DEVICE)
+
+    // MARK: pairing codes
+
+    /** Bootstrap tokens from pairing codes, one per gateway, held in memory for its next load alone. */
+    private val pairingTokens = mutableMapOf<String, Pair<String, Long?>>()
+
+    /** Holds a pairing code's token for this gateway's next load, and records the gateway as a paired device. */
+    fun holdPairingToken(gatewayId: String, token: String, expiresAtMs: Long?) {
+        pairingTokens[gatewayId] = token to expiresAtMs
+        secure.set(credentialKey(gatewayId, PAIRED_DEVICE), "1")
+        onChange()
+    }
+
+    /** The token for this gateway's load, once: taken here, so a later load never carries it again. */
+    fun takePairingToken(gatewayId: String, nowMs: Long = System.currentTimeMillis()): String? {
+        val held = pairingTokens.remove(gatewayId) ?: return null
+        val expiresAtMs = held.second
+        return if (expiresAtMs != null && expiresAtMs <= nowMs) null else held.first
+    }
+
+    fun hasPairingToken(gatewayId: String): Boolean = pairingTokens.containsKey(gatewayId)
 
     // MARK: the debug seam
 

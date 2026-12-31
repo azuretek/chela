@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pairing code fixture</title>
+<style>body { font: 17px -apple-system, sans-serif; margin: 40px 20px; }</style>
+</head>
+<body>
+<!-- PairingCodeScanUITests' fixture: says whether this load carried a bootstrap
+     token on its fragment and no gateway token, which is what a scanned pairing
+     code must hand the page. It never shows the token itself. -->
+<h1>Pairing code fixture</h1>
+<p id="bootstrap">waiting</p>
+<p id="token">waiting</p>
+<script>
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  document.getElementById('bootstrap').textContent = fragment.get('bootstrapToken') ? 'bootstrap token received' : 'no bootstrap token';
+  document.getElementById('token').textContent = fragment.get('token') ? 'gateway token present' : 'no gateway token';
+</script>
+</body>
+</html>

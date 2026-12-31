@@ -54,7 +54,8 @@ import { CONNECT_DEADLINE_MS, createLoginGateCover } from '../../core/login-gate
 import * as bannerFacts from '../../core/banner.js';
 import secrets from './secrets.js';
 import defaults from './defaults.js';
-import { withTokenHandoff } from '../../core/gateway-url.js';
+import { withTokenHandoff, withBootstrapHandoff } from '../../core/gateway-url.js';
+import { planPairing, createPairingHandoff, pairingCodeCopy } from './pairing-code-host.js';
 // Whether an address is an OpenClaw gateway. The signals and the sentences are
 // core/spec/gateway-identity.json's; this imports the module that reads it, and
 // the iOS client bundles the same spec. Answering is not identifying: this is
@@ -917,7 +918,15 @@ function beginGatewayConnect(gw, restoredRoute = null) {
   const supplied = [creds.token && 'token', creds.password && 'password', creds.headers.length && `${creds.headers.length} header(s)`]
     .filter(Boolean).join(', ');
   console.log(`[nucleo-desktop] connecting to ${gw.label || gw.url} <${gw.url}>${supplied ? ` (supplying ${supplied})` : ''}`);
-  const url = withTokenHandoff(restoredRoute || gw.url, creds.token);
+  // A pairing code's bootstrap token, when one is waiting for this gateway, is
+  // handed to the page for this one load instead of the stored token: the page
+  // pairs with it and keeps its own device token from then on. Taken here, so a
+  // later load never carries it again, and never logged (the line above names
+  // the gateway's address only).
+  const pairingToken = pairingHandoff.take(gw.id, Date.now());
+  const url = pairingToken
+    ? withBootstrapHandoff(restoredRoute || gw.url, pairingToken)
+    : withTokenHandoff(restoredRoute || gw.url, creds.token);
   // A payload on screen is never navigated away from just to find out whether a
   // fresh one exists: see createGatewayView for what a failed navigation does to
   // the frame. So the attempt happens off to the side and is swapped in only if it
@@ -4974,6 +4983,10 @@ function trayMenuTemplate() {
   ];
 }
 
+// Bootstrap tokens from pasted pairing codes, one per gateway, held for its next
+// load alone (desktop/src/pairing-code-host.js).
+const pairingHandoff = createPairingHandoff();
+
 function switchGateway(id) {
   config.update({ activeGatewayId: id });
   buildTray();
@@ -5395,6 +5408,8 @@ function currentState() {
       }),
     })),
     activeGatewayId: cfg.activeGatewayId,
+    // The words the page's pairing group draws, from core/spec/pairing-code.json.
+    pairingCode: pairingCodeCopy,
     // The active connection as one field, for the loading cover, which asks
     // "still trying, or stopped?" and has no gateway row to read it out of.
     //
@@ -5591,6 +5606,19 @@ function registerIpc() {
   ipcMain.handle('app:connect', (_e, id) => {
     switchGateway(id);
     return currentState();
+  });
+  // Pairs with a pasted code (core/spec/pairing-code.json): the gateway at the
+  // code's address, added when the list has none, made active and connected with
+  // the code's bootstrap token handed to its next load. The answer never carries
+  // the code back.
+  ipcMain.handle('app:pair-with-code', (_e, text) => {
+    const plan = planPairing(config.get().gateways, typeof text === 'string' ? text : '', Date.now());
+    if (plan.error) return { ...currentState(), paired: { ok: false, error: plan.error } };
+    const id = plan.gatewayId || config.addGateway(plan.add).id;
+    pairingHandoff.put(id, plan.token, plan.expiresAtMs);
+    console.log(`[nucleo-desktop] pairing with ${plan.host} from a pairing code`);
+    switchGateway(id);
+    return { ...currentState(), paired: { ok: true, id, host: plan.host } };
   });
   ipcMain.handle('app:save-settings', (_e, patch) => {
     config.update(patch);

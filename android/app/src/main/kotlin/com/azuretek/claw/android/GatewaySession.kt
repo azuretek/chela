@@ -264,7 +264,9 @@ class GatewaySession(
     private fun load() {
         installPerLoad()
         armDeadline()
-        if (!loaded) {
+        // A pairing code waiting for this gateway needs a load of its own, because its token
+        // rides that load's fragment and a reload carries none.
+        if (!loaded || store.hasPairingToken(gateway.id)) {
             loaded = true
             gatewayView.loadUrl(loadUrl())
         } else {
@@ -282,8 +284,12 @@ class GatewaySession(
         gatewayView.reload()
     }
 
-    /** The gateway's own address; only a debug run seeded with a setup code carries it on the fragment. */
-    private fun loadUrl(): String = store.bootstrapToken?.let { GatewayUrl.withBootstrapHandoff(gatewayUrl, it) } ?: gatewayUrl
+    /**
+     * The gateway's own address, with a pairing code's bootstrap token on the fragment for the
+     * one load that takes it (core/spec/pairing-code.json), or a debug run's seeded setup code.
+     */
+    private fun loadUrl(): String =
+        (store.takePairingToken(gateway.id) ?: store.bootstrapToken)?.let { GatewayUrl.withBootstrapHandoff(gatewayUrl, it) } ?: gatewayUrl
 
     private fun fail(why: String) {
         lastFailure = why

@@ -114,6 +114,7 @@ val androidSpecs = listOf(
     "native-control-auth.json", // the global the token is handed over on, read by NativeControlAuth.kt
     "outbox-reconcile.json", // the stuck-outbox reconcile, installed at document start by OutboxReconcile.kt
     "pairing.json",    // the pairing observer, its rules, cadence and copy, read by Pairing.kt
+    "pairing-code.json", // the pairing code's format, refusals and copy, read by PairingCode.kt
     "progress.json",   // the loading bar's milestones and curve, read by Progress.kt for the cover
     "prompt-metadata.json", // the client-context hook and the block's rules, installed at document start by PromptMetadata.kt
     "quips.json",      // the lines the loading page rotates, read by Quips.kt for the cover

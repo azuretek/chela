@@ -1,0 +1,44 @@
+{
+  "description": "The pairing code, shared by every client. This file is the ONE owner of what a scanned or pasted pairing code is, how a client reads it into a gateway address and a one-time bootstrap token, what it refuses, and the copy the shared settings page shows around it. core/pairing-code.js reads it (the desktop imports that module, core/test proves it against core/fixtures/pairing-code.json); the iOS and Android clients bundle THIS FILE, read its values at runtime and port the reader, proving the port against the same fixture.",
+  "why": [
+    "The code is the gateway's own pairing setup code, unchanged, so one code works in every place the gateway shows one: `nucleoctl connect` prints it as a QR code and as text, and the Control UI's Devices page shows it under its Núcleo app access option. It is base64url of a JSON object holding the gateway's WebSocket address (`url`) and a short-lived, single-use bootstrap token (`bootstrapToken`), optionally its expiry (`expiresAtMs`), and nothing else a client uses. It never holds the gateway's token: the gateway mints it with a profile that pairs one Control UI operator device and grants no admin or pairing access (the `control-ui` profile of `device.pair.setupCode`).",
+    "The link form is the same code behind the gateway's own `oc-pair://` prefix, so a code shared as a link reads the same as one pasted bare. The prefix is matched without regard to case, because a QR scanner or a chat app may change it.",
+    "A client turns the WebSocket address into the Control UI address it loads by its scheme alone: `wss` becomes `https` and `ws` becomes `http`, keeping the host, the port and the path, because the gateway serves its Control UI and its socket at one origin and puts the Control UI's mount path in the code. An address with a user name or password in it is refused, the same refusal the gateway's own reader makes.",
+    "The bootstrap token is handed to the Control UI ONCE, on the URL fragment as `#bootstrapToken=`, the only channel the page reads one from (core/gateway-url.js `withBootstrapHandoff`). It is held in memory for that one load and never stored, logged or shown: once the page has paired, the device's own token, which the page keeps, is the credential from then on, and the code is spent.",
+    "A code past its `expiresAtMs` is refused before anything is contacted, because the gateway would refuse it anyway and the reader should hear why from the client rather than meet an unexplained approval screen. A code with no expiry is read and left to the gateway to judge.",
+    "An error never repeats the code or the token, so a refusal can be shown, reported or written to a log without leaking the credential it was about.",
+    "A gateway that cannot redeem the code (a release before Núcleo app pairing codes, or a code minted for another kind of device) answers the page's handshake with an ordinary pairing request, so the client lands on its pairing screen (core/spec/pairing.json) and the device is approved by hand. That is the degraded path, and it needs nothing new from the client."
+  ],
+  "linkPrefix": "oc-pair://",
+  "maxLength": 4096,
+  "codePattern": "^[A-Za-z0-9_-]+$",
+  "tokenPattern": "^[A-Za-z0-9_-]{16,512}$",
+  "schemes": {
+    "wss": "https",
+    "ws": "http"
+  },
+  "reasons": {
+    "empty": "empty",
+    "invalid": "invalid",
+    "expired": "expired"
+  },
+  "copy": {
+    "title": "Pair with a code",
+    "body": "Make a code with nucleoctl connect on the gateway host, or on the Control UI's Devices page under Núcleo app, then scan it or paste it here. A code pairs this device once and expires within minutes.",
+    "fieldLabel": "Pairing code",
+    "fieldPlaceholder": "Paste a pairing code or oc-pair:// link",
+    "pair": "Pair",
+    "scan": "Scan QR code",
+    "pairing": "Pairing with {host}. This connects on its own.",
+    "errors": {
+      "empty": "Paste a pairing code first.",
+      "invalid": "That is not a pairing code. Make a new one with nucleoctl connect or on the Control UI's Devices page.",
+      "expired": "That pairing code has expired. Make a new one with nucleoctl connect or on the Control UI's Devices page.",
+      "refused": "This app could not add that gateway's address.",
+      "camera": "Núcleo cannot use the camera. Allow it in Settings, or paste the code instead."
+    },
+    "scanTitle": "Scan a pairing code",
+    "scanHint": "Point the camera at the QR code nucleoctl connect or the Devices page shows.",
+    "cancel": "Cancel"
+  }
+}

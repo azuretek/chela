@@ -97,10 +97,17 @@ xcrun simctl launch booted <bundle id> -claw-open-settings -claw-settings-tab <i
 | `-claw-seed-update-feed <version>` | Runs the update check against a seeded feed advertising that version, instead of the network. |
 | `-claw-seed-pairing` | Shows the pairing screen for a sample refusal, through the real pairing state and its retry timer. |
 | `-claw-seed-revocation` | Drives an authenticated session into a revocation and its route to the gateway list. It needs `-claw-gateway-url` for a gateway to draw over. |
+| `-claw-scan-stub` | Replaces the camera behind Settings' Scan QR code with a stub that reads the payload in `OPENCLAW_SEED_SCAN_PAYLOAD`, so the scanner screen and the real pairing path run where a simulator has no camera. |
 
 The two credentials a run can need are environment variables rather than arguments, so neither appears in the argument list a process listing shows. `OPENCLAW_SEED_TOKEN` is a gateway token, stored for the `-claw-gateway-url` gateway through the settings page's write-only path, so a run can connect and authenticate end to end. `OPENCLAW_SEED_BOOTSTRAP_TOKEN` is a setup-code bootstrap token, handed to the Control UI's pairing handshake on the URL fragment, so a run can take the real pairing path. Set them in a UI test's `launchEnvironment`, or for `simctl launch` with the `SIMCTL_CHILD_` prefix, which `simctl` strips before the app sees them.
 
 Where a check needs a state none of these reaches, add an argument the same way: under `#if DEBUG`, inert without its argument, driving the real path, with a doc comment saying why it exists, and a row in this table.
+
+## Pairing with a QR code
+
+Settings, Gateways, has **Pair with a code**: paste the code `nucleoctl connect` or the Control UI's Devices page (Núcleo app) shows, or press **Scan QR code** to read it with the camera (`PairingScanner.swift`, AVFoundation). `PairingCode.swift` reads it by `core/spec/pairing-code.json`; the host adds the gateway or picks the one at that address, records it as a paired device in the Keychain (a marker, not a credential), and loads it once with the code's bootstrap token on the fragment (`PairingCodeHandoff`, in memory only). The page pairs and keeps its own device token from then on. A gateway that cannot redeem the code answers with an ordinary pairing request, and the pairing screen takes over.
+
+`PairingCodeScanUITests/testAnExpiredScannedCodeIsRefusedInTheSpecWords` always runs. `testAScannedCodeAddsItsGatewayAndHandsThePageTheTokenOnce` is opt-in: serve `NucleoUITests/Fixtures/pairing-code.html` on an isolated loopback HTTP server and forward its full URL with `TEST_RUNNER_CLAW_PAIRING_CODE_FIXTURE`; `TEST_RUNNER_CLAW_PAIRING_CODE_SHOTS` names a directory for the screenshots. Both use the camera stub and made-up tokens.
 
 ## Native Home/activate continuity fixture
 

@@ -136,6 +136,11 @@ targets:
       # the repository's.
       - path: ../core/spec/pairing.json
         buildPhase: resources
+      # The pairing code's format, refusals and copy (core/spec/pairing-code.json),
+      # read at runtime by PairingCode.swift, whose reader is proven against
+      # core/fixtures/pairing-code.json by PairingCodeParityTests.
+      - path: ../core/spec/pairing-code.json
+        buildPhase: resources
       # The login gate's Connect watcher, bundled rather than mirrored for its ONE
       # injected script, the same shape as the pairing observer above, whose
       # channel it posts on. LoginGateConnect reads this at runtime and installs

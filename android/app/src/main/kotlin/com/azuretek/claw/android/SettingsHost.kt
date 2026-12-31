@@ -39,8 +39,23 @@ class SettingsHost(
     private val icons: AppIconHost,
     /** The push row for the active gateway ([PushStatus]), composed by the host the way the iPhone's is. */
     private val push: () -> JSONObject? = { null },
+    /** The pairing code reader (core/spec/pairing-code.json); a host without one cannot pair with a code. */
+    private val pairing: PairingCode? = null,
 ) {
     companion object {
+        /** The same gateway address, by scheme, host, port and path, so a code for a listed gateway picks it. */
+        fun sameAddress(a: String, b: String): Boolean = try {
+            val left = java.net.URI(a)
+            val right = java.net.URI(b)
+            fun path(u: java.net.URI) = (u.rawPath ?: "").trimEnd('/')
+            left.scheme.equals(right.scheme, ignoreCase = true) &&
+                left.host.equals(right.host, ignoreCase = true) &&
+                left.port == right.port &&
+                path(left) == path(right)
+        } catch (_: Exception) {
+            false
+        }
+
         const val CLIENT = "android"
         const val INTERFACE_NAME = "chelaSettings"
 
@@ -202,6 +217,8 @@ class SettingsHost(
                 reply(id, state())
             }
 
+            "pairWithCode" -> reply(id, pair(args.optString(0, "")))
+
             // One preference per call, the page's commitSetting, and only the two this client
             // shows. The icon choice is normalised on the way in, so a value the spec does not
             // offer reads as auto, and the launcher follows it as the app leaves the screen
@@ -275,6 +292,7 @@ class SettingsHost(
                         JSONObject()
                             .put("hasToken", store.hasCredential(gateway.id, "token"))
                             .put("hasPassword", store.hasCredential(gateway.id, "password"))
+                            .put("pairedDevice", store.hasCredential(gateway.id, GatewayStore.PAIRED_DEVICE))
                             .put("headers", JSONArray()),
                     )
                     .put("status", JSONObject().put("tone", status.tone).put("label", status.label).put("detail", status.detail ?: JSONObject.NULL)),
@@ -285,6 +303,8 @@ class SettingsHost(
             .put("surface", JSONObject(surfaceSpec))
             .put("gateways", gateways)
             .put("activeGatewayId", activeId ?: JSONObject.NULL)
+            // The words the page's pairing group draws, from core/spec/pairing-code.json.
+            .put("pairingCode", pairing?.copy ?: JSONObject.NULL)
             .put(
                 "connection",
                 JSONObject()
@@ -312,6 +332,34 @@ class SettingsHost(
             .put("updates", JSONObject().put("canInstall", true).put("reason", JSONObject.NULL))
             .put("platform", CLIENT)
             .put("push", push() ?: JSONObject.NULL)
+    }
+
+    /**
+     * Pairs with a pasted pairing code (core/spec/pairing-code.json): the gateway at the code's
+     * address, added when the list has none, made active and loaded with the code's bootstrap
+     * token handed to that one load. The answer never carries the code back, and the token is
+     * held in memory only.
+     */
+    private fun pair(text: String): JSONObject {
+        val reader = pairing ?: return state().put("paired", JSONObject().put("ok", false).put("error", "This build cannot pair with a code."))
+        return when (val read = reader.read(text, System.currentTimeMillis())) {
+            is PairingCode.Reading.Refused ->
+                state().put("paired", JSONObject().put("ok", false).put("error", reader.message(read.reason)))
+            is PairingCode.Reading.Ok -> {
+                val uri = java.net.URI(read.gatewayUrl)
+                val host = uri.host + if (uri.port >= 0) ":" + uri.port else ""
+                val gateway = store.gateways.firstOrNull { sameAddress(it.url, read.gatewayUrl) }
+                    ?: store.add(host, read.gatewayUrl)
+                if (gateway == null) {
+                    state().put("paired", JSONObject().put("ok", false).put("error", reader.message("refused")))
+                } else {
+                    store.holdPairingToken(gateway.id, read.bootstrapToken, read.expiresAtMs)
+                    store.setActive(gateway.id)
+                    actions.connect()
+                    state().put("paired", JSONObject().put("ok", true).put("id", gateway.id).put("host", host))
+                }
+            }
+        }
     }
 
     private fun refusedState(): JSONObject = state().put(

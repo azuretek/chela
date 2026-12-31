@@ -272,6 +272,26 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
             onConnect()
             reply(id, value: state)
 
+        case "pairWithCode":
+            reply(id, value: pair(string(args, 0)))
+
+        case "scanPairingCode":
+            // The camera reads the code and the same path a pasted one takes pairs
+            // with it. A closed scanner is an answer of its own, so the page says
+            // nothing rather than reporting a refusal nobody asked for.
+            switch await PairingScanner.scan() {
+            case .code(let text):
+                reply(id, value: pair(text))
+            case .cancelled:
+                var answer = state
+                answer["paired"] = ["ok": false, "cancelled": true] as [String: Any]
+                reply(id, value: answer)
+            case .unavailable:
+                var answer = state
+                answer["paired"] = ["ok": false, "error": PairingCode.message("camera")] as [String: Any]
+                reply(id, value: answer)
+            }
+
         case "saveSettings":
             let patch = dictionary(args, 0)
             // Only what this client has. The page sends the keys its own surface
@@ -326,6 +346,50 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
         }
     }
 
+    /// Pairs with a pairing code (core/spec/pairing-code.json): the gateway at the
+    /// code's address, added when the list has none, marked as a paired device so
+    /// the Control UI is shown for it with no token stored, made active, and loaded
+    /// with the code's bootstrap token handed to that one load. The answer never
+    /// carries the code back, and the token is never stored.
+    private func pair(_ text: String) -> [String: Any] {
+        var answer: [String: Any]
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        switch PairingCode.read(text, nowMs: nowMs) {
+        case .refused(let reason):
+            answer = state
+            answer["paired"] = ["ok": false, "error": PairingCode.message(reason)] as [String: Any]
+        case .ok(let gatewayUrl, let token, let expiresAtMs):
+            let components = URLComponents(string: gatewayUrl)
+            let host = (components?.host ?? "") + (components?.port.map { ":\($0)" } ?? "")
+            let existing = store.gateways.first { Self.sameAddress($0.url, gatewayUrl) }
+            guard let gateway = existing ?? store.add(label: host, url: gatewayUrl) else {
+                answer = state
+                answer["paired"] = ["ok": false, "error": PairingCode.message("refused")] as [String: Any]
+                return answer
+            }
+            SettingsCredentials.markPairedDevice(gateway.id)
+            PairingCodeHandoff.put(gateway.id, token: token, expiresAtMs: expiresAtMs)
+            store.setActive(id: gateway.id)
+            onConnect()
+            answer = state
+            answer["paired"] = ["ok": true, "id": gateway.id, "host": host] as [String: Any]
+        }
+        return answer
+    }
+
+    /// The same gateway address, judged by scheme, host, port and path, so a code
+    /// for a gateway already in the list picks that one.
+    static func sameAddress(_ url: URL, _ other: String) -> Bool {
+        guard let left = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let right = URLComponents(string: other)
+        else { return false }
+        let path = { (c: URLComponents) in c.path.hasSuffix("/") ? String(c.path.dropLast()) : c.path }
+        return left.scheme?.lowercased() == right.scheme?.lowercased()
+            && left.host?.lowercased() == right.host?.lowercased()
+            && left.port == right.port
+            && path(left) == path(right)
+    }
+
     /// Stores one credential and reports what happened, in the shape the page's
     /// own Save and Clear buttons read.
     private func saveCredentials(_ gatewayId: String, _ patch: [String: Any]) -> [String: Any] {
@@ -363,6 +427,7 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
                     "credentials": [
                         "hasToken": credentials.hasToken,
                         "hasPassword": credentials.hasPassword,
+                        "pairedDevice": credentials.pairedDevice,
                         "headers": credentials.headers,
                     ] as [String: Any],
                     "status": [
@@ -373,6 +438,8 @@ final class SettingsHost: NSObject, ObservableObject, WKScriptMessageHandler {
                 ] as [String: Any]
             },
             "activeGatewayId": activeId ?? NSNull(),
+            // The words the page's pairing group draws, from core/spec/pairing-code.json.
+            "pairingCode": PairingCode.copyObject(),
             "connection": [
                 "gatewayId": connection.gatewayId ?? NSNull(),
                 "phase": connection.phase.rawValue,
