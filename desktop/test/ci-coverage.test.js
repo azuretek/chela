@@ -100,6 +100,25 @@ test('the ios job runs on the self-hosted Mac for this repository and never for 
   assert.match(pipeline, /ui-tests:[\s\S]*?runs-on: \[self-hosted, macOS, chela-ios\]/, 'the labels no longer match the ui-tests job in mobile-pipeline.yml');
 });
 
+// The self-hosted runner's user cannot run the host's Homebrew (it belongs to the
+// host's owner), so on that runner the ios job installs nothing through brew: a
+// missing SwiftLint is fetched at the version the lint container pins and checked
+// against a pinned checksum, and a missing xcodegen fails by name (#242).
+test('on the self-hosted runner the ios job gets its tools without Homebrew', () => {
+  const job = ci.slice(ci.indexOf('\n  ios:\n'), ci.indexOf('\n  mobile:\n'));
+  const step = job.slice(job.indexOf('- name: Install SwiftLint and xcodegen'), job.indexOf('- name: SwiftLint\n'));
+  assert.ok(step.length > 50, 'the ios job has no tool step');
+  const selfHosted = step.slice(step.indexOf("RUNNER_ENVIRONMENT\" = self-hosted"), step.indexOf('\n          else'));
+  assert.ok(selfHosted.length > 50, 'the tool step does not branch on the self-hosted runner: ' + step);
+  assert.ok(!/brew/.test(selfHosted), 'the self-hosted branch still calls Homebrew');
+  const pipeline = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'mobile-pipeline.yml'), 'utf8');
+  const pinned = (pipeline.match(/ghcr\.io\/realm\/swiftlint:([\d.]+)/) || [])[1];
+  assert.ok(pinned, 'mobile-pipeline.yml no longer pins the swiftlint container');
+  assert.ok(selfHosted.includes('releases/download/' + pinned + '/portable_swiftlint.zip'), 'the fetched SwiftLint is not the ' + pinned + ' the lint container runs');
+  assert.match(selfHosted, /shasum -a 256 -c/, 'the fetched SwiftLint is not checked against a pinned checksum');
+  assert.match(selfHosted, /xcodegen is not installed on the self-hosted runner/, 'a missing xcodegen does not fail by name');
+});
+
 test('the merge gate needs the desktop job and the iOS suites, read at the head commit', () => {
   // ★ The gate must need EVERY job. Issue #167 added a title job to the gate and
   // a list pinned here went stale without it, so derive the job ids from ci.yml
