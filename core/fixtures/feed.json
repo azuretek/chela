@@ -379,22 +379,22 @@
     {
       "name": "a version names that release's own notes",
       "version": "1.0.1-dev.149.abc1234567",
-      "output": "https://github.com/azuretek/chela/releases/tag/v1.0.1-dev.149.abc1234567"
+      "output": "https://github.com/azuretek/nucleo-client/releases/tag/v1.0.1-dev.149.abc1234567"
     },
     {
       "name": "a stable version names its release too",
       "version": "1.0.2",
-      "output": "https://github.com/azuretek/chela/releases/tag/v1.0.2"
+      "output": "https://github.com/azuretek/nucleo-client/releases/tag/v1.0.2"
     },
     {
       "name": "with no version to name, the channel's list of releases",
       "version": null,
-      "output": "https://github.com/azuretek/chela/releases"
+      "output": "https://github.com/azuretek/nucleo-client/releases"
     },
     {
       "name": "an empty or blank version is the same as none",
       "version": "   ",
-      "output": "https://github.com/azuretek/chela/releases"
+      "output": "https://github.com/azuretek/nucleo-client/releases"
     }
   ]
 }

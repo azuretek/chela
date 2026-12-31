@@ -8,11 +8,11 @@
   "packageManager": "pnpm@12.1.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/azuretek/chela.git"
+    "url": "git+https://github.com/azuretek/nucleo-client.git"
   },
-  "homepage": "https://github.com/azuretek/chela",
+  "homepage": "https://github.com/azuretek/nucleo-client",
   "bugs": {
-    "url": "https://github.com/azuretek/chela/issues"
+    "url": "https://github.com/azuretek/nucleo-client/issues"
   },
   "engines": {
     "node": ">=22"

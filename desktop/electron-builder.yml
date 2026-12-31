@@ -76,7 +76,7 @@ extraResources:
 publish:
   provider: github
   owner: azuretek
-  repo: chela
+  repo: nucleo-client
 
 # Signing is credential-driven, not configured here.
 #

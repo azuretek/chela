@@ -15,7 +15,7 @@
   "fullName": "Núcleo Assistant",
   "repo": {
     "owner": "azuretek",
-    "name": "chela"
+    "name": "nucleo-client"
   },
   "server": {
     "why": "The Núcleo gateway this client connects to. Its repo is the one other azuretek repo this client may name: help and docs links go to Núcleo's docs, never to OpenClaw's. It shares the product name on purpose (see the why above), so prose that needs both says the Núcleo app and the Núcleo gateway.",

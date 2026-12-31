@@ -21,7 +21,7 @@ import path from 'node:path';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.join(HERE, '..', '..');
 const INVENTORY_FILE = 'core/spec/platforms.json';
-const ISSUE = 'https://github.com/azuretek/chela/issues/208';
+const ISSUE = 'https://github.com/azuretek/nucleo-client/issues/208';
 const PLATFORMS = ['desktop', 'ios', 'android'];
 const LABELS = { desktop: 'desktop', ios: 'iOS', android: 'Android' };
 const CONVENTIONS = ['CONVENTIONS.md', 'core/ui/CONVENTIONS.md', '.github/workflows/CONVENTIONS.md'];

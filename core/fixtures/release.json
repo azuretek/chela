@@ -33,14 +33,14 @@
     ]
   },
   "manifest": {
-    "softwarePackage": "https://github.com/azuretek/chela/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.ipa",
+    "softwarePackage": "https://github.com/azuretek/nucleo-client/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.ipa",
     "bundleIdentifier": "com.azuretek.claw-mobile",
     "bundleVersion": "1.0.1",
     "title": "Núcleo",
     "kind": "software-package",
     "metadataKind": "software"
   },
-  "installUrl": "itms-services://?action=download-manifest&url=https://github.com/azuretek/chela/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
+  "installUrl": "itms-services://?action=download-manifest&url=https://github.com/azuretek/nucleo-client/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
   "androidManifest": {
     "description": "The manifest rule, androidManifestProblem(manifest, version) in core/release.js and ApkVerify.manifestProblem in the Android app (ApkVerifyParityTest), held to the same answers. A case with problem null is a manifest the phone may install from; any other names the refusal, and the two implementations must agree on WHICH cases refuse (the wording is each side's own).",
     "cases": [
