@@ -15,7 +15,7 @@ import org.json.JSONObject
  * socket and reports the close, and this type reads the report into a state the
  * pairing screen draws.
  *
- * The split is the iPhone's (mobile/Chela/PairingState.swift). The parser rules and the
+ * The split is the iPhone's (mobile/Nucleo/PairingState.swift). The parser rules and the
  * phase reducer are ported here and proven against core/fixtures/pairing.json by
  * PairingParityTest. Everything that is data is read from the bundled
  * core/spec/pairing.json through [BundledSpec] rather than written here: the phase

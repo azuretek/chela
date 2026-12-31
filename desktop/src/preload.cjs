@@ -116,7 +116,7 @@ if (!isLocalPage) {
 
   /* This client's identity (core/client-identity.js, read from
      core/spec/client-identity.json), at document start for the same reason as the
-     frame: the Control UI reads it as its own script runs, to name Chela first on
+     frame: the Control UI reads it as its own script runs, to name Núcleo first on
      every surface that shows a version. A read-only global and nothing else, so
      the rule at the top of this file still holds: the page gets no API surface.
      Reported the same way, because a silent non-installation is the failure this
@@ -173,7 +173,7 @@ if (!isLocalPage) {
      Notification shim it is answered by. See src/attention.js for why the page's
      own Notification is replaced rather than used.
 
-     `openclawShell` is what tells the Control UI it is inside Chela: its
+     `openclawShell` is what tells the Control UI it is inside Núcleo: its
      `capabilities` carries `notifications.local`, which the page declares to the
      gateway so that it is sent live attention alerts, and `focusWindow()` is the
      hook a notification's click calls. It is the third thing a remote gateway page

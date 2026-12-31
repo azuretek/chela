@@ -1,6 +1,6 @@
 # The Xcode project, described once and generated.
 #
-# `Chela.xcodeproj` is build output, not source. This file is the single source of
+# `Nucleo.xcodeproj` is build output, not source. This file is the single source of
 # truth for the project's shape: xcodegen renders the project from it, and the
 # rendered copy is gitignored, so there is exactly one owner. A committed
 # project file would drift the first time someone changed a setting in the Xcode
@@ -12,7 +12,7 @@
 #
 #     cd mobile && xcodegen generate
 
-name: Chela
+name: Nucleo
 
 options:
   bundleIdPrefix: com.azuretek
@@ -48,19 +48,19 @@ settings:
     SWIFT_VERSION: "6.0"
 
 targets:
-  Chela:
+  Nucleo:
     type: application
     platform: iOS
     sources:
-      - path: Chela
+      - path: Nucleo
         excludes:
-          - Chela.entitlements
+          - Nucleo.entitlements
       # The sealed-notice opener and the push key, shared with the notification
       # service extension below so the app and the extension read one copy.
-      - path: ChelaNotify/SealedNotice.swift
+      - path: NucleoNotify/SealedNotice.swift
       # The per-session attention rules, shared with the extension the same way,
       # so the thread, the replacement and the clearing are one copy (issue 212).
-      - path: ChelaNotify/Attention.swift
+      - path: NucleoNotify/Attention.swift
       # The presence observer that tells the app which session is viewed, bundled
       # rather than mirrored for its one injected script: the Android app installs
       # the same bytes, and AttentionParityTests asserts the bundled copy is the
@@ -211,7 +211,7 @@ targets:
       # The spec travels with them because the page cannot read it at runtime any
       # more than it can here: it is a file:// document with `default-src 'none'`,
       # so the split arrives through the host instead, as it stands. See
-      # mobile/Chela/SettingsSpec.swift.
+      # mobile/Nucleo/SettingsSpec.swift.
       - path: ../core/ui/settings.html
         buildPhase: resources
       - path: ../core/ui/settings.js
@@ -301,14 +301,14 @@ targets:
       - package: Firebase
         product: FirebaseMessaging
       # Opens each sealed attention notice before it is shown.
-      - target: ChelaNotify
+      - target: NucleoNotify
         embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.azuretek.claw-mobile
         # Push and the Keychain group the extension shares. Apple's push service
         # a build talks to: production for TestFlight, the sandbox for a debug build.
-        CODE_SIGN_ENTITLEMENTS: Chela/Chela.entitlements
+        CODE_SIGN_ENTITLEMENTS: Nucleo/Nucleo.entitlements
         CHELA_APS_ENVIRONMENT: production
         # Blank on purpose: Xcode fills this from the Apple ID that signs in, so
         # a team id committed here would be a second place to keep in step with
@@ -331,7 +331,7 @@ targets:
         # The plist is a file in the repo rather than generated, because Phase 3
         # and 4 add entitlement-adjacent keys (Keychain access groups, ATS
         # notes) that are easier to review as a diff than as build settings.
-        INFOPLIST_FILE: Chela/Info.plist
+        INFOPLIST_FILE: Nucleo/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Every theme's icon set ships as an alternate icon, so AppIconFollower can
@@ -348,35 +348,35 @@ targets:
           CHELA_APS_ENVIRONMENT: development
 
   # Opens each sealed attention notice with the phone's key before iOS shows it.
-  ChelaNotify:
+  NucleoNotify:
     type: app-extension
     platform: iOS
     sources:
-      - path: ChelaNotify
+      - path: NucleoNotify
         excludes:
           - Info.plist
-          - ChelaNotify.entitlements
+          - NucleoNotify.entitlements
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.azuretek.claw-mobile.notify
         CHELA_APP_BUNDLE_ID: com.azuretek.claw-mobile
         DEVELOPMENT_TEAM: ""
         CODE_SIGN_STYLE: Automatic
-        CODE_SIGN_ENTITLEMENTS: ChelaNotify/ChelaNotify.entitlements
-        INFOPLIST_FILE: ChelaNotify/Info.plist
+        CODE_SIGN_ENTITLEMENTS: NucleoNotify/NucleoNotify.entitlements
+        INFOPLIST_FILE: NucleoNotify/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CURRENT_PROJECT_VERSION: 1
         MARKETING_VERSION: "1.0"
         TARGETED_DEVICE_FAMILY: "1"
         SKIP_INSTALL: YES
 
-  ChelaTests:
+  NucleoTests:
     type: bundle.unit-test
     platform: iOS
     sources:
-      - path: ChelaTests
+      - path: NucleoTests
     dependencies:
-      - target: Chela
+      - target: Nucleo
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.azuretek.claw-mobile.tests
@@ -387,36 +387,36 @@ targets:
   # controls lands is a question only a tap can answer: a unit test can assert the
   # box the window claims, and it asserted a box in the wrong coordinate space for
   # as long as that box was wrong.
-  ChelaUITests:
+  NucleoUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - path: ChelaUITests
+      - path: NucleoUITests
     dependencies:
-      - target: Chela
+      - target: Nucleo
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.azuretek.claw-mobile.uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: Chela
+        TEST_TARGET_NAME: Nucleo
 
 schemes:
-  Chela:
+  Nucleo:
     build:
       targets:
-        Chela: all
+        Nucleo: all
         # Built for the test action only: the verify step builds the app, and
         # pulling the test bundle in would make that build do work no one asked
         # for.
-        ChelaTests: [test]
-        ChelaUITests: [test]
+        NucleoTests: [test]
+        NucleoUITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - ChelaTests
-        - ChelaUITests
+        - NucleoTests
+        - NucleoUITests
     profile:
       config: Release
     analyze:

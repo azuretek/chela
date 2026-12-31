@@ -3,7 +3,7 @@ name: chela-mobile pipeline
 # The whole mobile pipeline in one file: version, test, release.
 #
 # There is no publish step for the app's update banner: the banner reads the
-# repository's GitHub Releases directly (core/feed.js, mobile/Chela/UpdateFeed.swift
+# repository's GitHub Releases directly (core/feed.js, mobile/Nucleo/UpdateFeed.swift
 # read releases.atom), and a release already exists per build, so there is
 # nothing to publish beside it. The desktop reads the same releases through
 # electron-updater. This replaced a hand-published GitHub Pages appcast that was
@@ -362,23 +362,23 @@ jobs:
       # rebuilding them, and the restore-key below turns a commit that does change
       # them into an incremental build rather than a clean one.
       #
-      # ★ The source hash must name every tree this pipeline compiles: `Chela`,
-      # `ChelaTests` and `ChelaUITests` are the project's own trees, and `core/spec`
+      # ★ The source hash must name every tree this pipeline compiles: `Nucleo`,
+      # `NucleoTests` and `NucleoUITests` are the project's own trees, and `core/spec`
       # plus `core/ui` are the shared files project.yml bundles into the app.
-      # `ChelaUITests` was missing here, and the pipeline compiles that target in the
+      # `NucleoUITests` was missing here, and the pipeline compiles that target in the
       # same build, so a new file under it left the key unchanged, a cache hit skipped
       # xcodegen, and the restored project had no such file: the compile failed with a
       # cannot-find-in-scope error for a file that was right there in the checkout
       # (issue #176). `mobile/**` itself is still NOT the pattern, because the
-      # generated project is restored into `mobile/` Chela.xcodeproj by the step
+      # generated project is restored into `mobile/` Nucleo.xcodeproj by the step
       # below and would then hash differently on every run, which is how a cache key
       # becomes one that never hits.
       - name: Cache the generated Xcode project
         id: xcodeproj
         uses: actions/cache@v4
         with:
-          path: mobile/Chela.xcodeproj
-          key: xcodeproj-${{ hashFiles('mobile/project.yml') }}-${{ hashFiles('mobile/Chela/**', 'mobile/ChelaTests/**', 'mobile/ChelaUITests/**') }}
+          path: mobile/Nucleo.xcodeproj
+          key: xcodeproj-${{ hashFiles('mobile/project.yml') }}-${{ hashFiles('mobile/Nucleo/**', 'mobile/NucleoTests/**', 'mobile/NucleoUITests/**') }}
 
       # The compile products. `build-for-testing` below makes the app and the test
       # bundle together and the test step runs exactly those products with
@@ -392,7 +392,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/DerivedData
-          key: deriveddata-${{ matrix.ios }}-${{ hashFiles('pnpm-lock.yaml', 'mobile/project.yml') }}-${{ hashFiles('mobile/Chela/**', 'mobile/ChelaTests/**', 'mobile/ChelaUITests/**', 'core/spec/**', 'core/ui/**') }}
+          key: deriveddata-${{ matrix.ios }}-${{ hashFiles('pnpm-lock.yaml', 'mobile/project.yml') }}-${{ hashFiles('mobile/Nucleo/**', 'mobile/NucleoTests/**', 'mobile/NucleoUITests/**', 'core/spec/**', 'core/ui/**') }}
           restore-keys: |
             deriveddata-${{ matrix.ios }}-${{ hashFiles('pnpm-lock.yaml', 'mobile/project.yml') }}-
             deriveddata-${{ matrix.ios }}-
@@ -505,7 +505,7 @@ jobs:
           fi
           xcodegen --version
 
-      # Chela.xcodeproj is generated, not committed: mobile/project.yml is the
+      # Nucleo.xcodeproj is generated, not committed: mobile/project.yml is the
       # single source of truth for the project's shape and the .gitignore says
       # so. The checkout therefore has no project in it at all, and this step is
       # what makes the next two possible.
@@ -555,8 +555,8 @@ jobs:
           echo "DERIVED_DATA=$derived" >> "$GITHUB_ENV"
 
           xcodebuild \
-            -project Chela.xcodeproj \
-            -scheme Chela \
+            -project Nucleo.xcodeproj \
+            -scheme Nucleo \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$derived" \
@@ -689,13 +689,13 @@ jobs:
 
           skip=()
           if [ "$TRUSTED" = true ]; then
-            skip=(-skip-testing:ChelaUITests)
+            skip=(-skip-testing:NucleoUITests)
             echo "the UI tests run in the ui-tests job on the self-hosted Mac, so this leg skips them"
           fi
 
           xcodebuild \
-            -project Chela.xcodeproj \
-            -scheme Chela \
+            -project Nucleo.xcodeproj \
+            -scheme Nucleo \
             -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             -derivedDataPath "$DERIVED_DATA" \
             "${skip[@]}" \
@@ -789,8 +789,8 @@ jobs:
           echo "DERIVED_DATA=$derived" >> "$GITHUB_ENV"
 
           xcodebuild \
-            -project Chela.xcodeproj \
-            -scheme Chela \
+            -project Nucleo.xcodeproj \
+            -scheme Nucleo \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$derived" \
@@ -873,11 +873,11 @@ jobs:
           set -eo pipefail
 
           xcodebuild \
-            -project Chela.xcodeproj \
-            -scheme Chela \
+            -project Nucleo.xcodeproj \
+            -scheme Nucleo \
             -destination "platform=iOS Simulator,id=$SIMULATOR_UDID" \
             -derivedDataPath "$DERIVED_DATA" \
-            -only-testing:ChelaUITests \
+            -only-testing:NucleoUITests \
             test-without-building 2>&1 | tee "$RUNNER_TEMP/test.log"
 
       # How long each UI test waited for the app to launch, as in the legs above.
@@ -1014,7 +1014,7 @@ jobs:
           "$bundle/Contents/Developer/usr/bin/xcodebuild" -version
 
       # The project is generated output, not source, and the checkout has no
-      # Chela.xcodeproj in it at all. Regenerating here means a stale copy can
+      # Nucleo.xcodeproj in it at all. Regenerating here means a stale copy can
       # never be what gets signed and uploaded.
       - name: Install xcodegen
         run: |
@@ -1038,8 +1038,8 @@ jobs:
             echo "::notice::CHELA_GOOGLE_SERVICE_INFO_PLIST is not set, so this build runs without push notifications."
             exit 0
           fi
-          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > Chela/GoogleService-Info.plist
-          plutil -lint Chela/GoogleService-Info.plist
+          printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > Nucleo/GoogleService-Info.plist
+          plutil -lint Nucleo/GoogleService-Info.plist
 
       - name: Generate the Xcode project
         run: xcodegen generate
@@ -1218,12 +1218,12 @@ jobs:
           TEAM_ID: ${{ steps.preflight.outputs.team-id }}
         run: |
           set -eo pipefail
-          archive="$RUNNER_TEMP/Chela.xcarchive"
+          archive="$RUNNER_TEMP/Nucleo.xcarchive"
           echo "ARCHIVE_PATH=$archive" >> "$GITHUB_ENV"
 
           xcodebuild archive \
-            -project Chela.xcodeproj \
-            -scheme Chela \
+            -project Nucleo.xcodeproj \
+            -scheme Nucleo \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -archivePath "$archive" \
@@ -1269,7 +1269,7 @@ jobs:
           BUILD_VERSION: ${{ needs.version.outputs.version }}
         run: |
           set -eo pipefail
-          app="$ARCHIVE_PATH/Products/Applications/Chela.app"
+          app="$ARCHIVE_PATH/Products/Applications/Nucleo.app"
           if [ ! -d "$app" ]; then
             echo "::error::the archive has no app in it at $app"
             find "$ARCHIVE_PATH/Products" -maxdepth 3 || true
@@ -1282,10 +1282,10 @@ jobs:
 
           short="$(read_key CFBundleShortVersionString)"
           bundle="$(read_key CFBundleVersion)"
-          identity="$(read_key ChelaBuildVersion)"
+          identity="$(read_key NucleoBuildVersion)"
           echo "CFBundleShortVersionString: $short"
           echo "CFBundleVersion:            $bundle"
-          echo "ChelaBuildVersion:           $identity"
+          echo "NucleoBuildVersion:           $identity"
 
           failed=0
           [ "$short" = "$MARKETING_VERSION" ] || { echo "::error::bundle short version is '$short', expected '$MARKETING_VERSION'"; failed=1; }
@@ -1314,13 +1314,13 @@ jobs:
           icon_name="$(read_key CFBundleIconName 2>/dev/null || true)"
           if [ -z "$icon_name" ]; then
             # Xcode writes this key under CFBundleIcons rather than at the top
-            # level; Chela/Info.plist declares it as well, so either location is
+            # level; Nucleo/Info.plist declares it as well, so either location is
             # a pass and the name is all this step cares about.
             icon_name="$(plutil -extract CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName raw -o - "$app/Info.plist" 2>/dev/null || true)"
           fi
           echo "CFBundleIconName:           ${icon_name:-<absent>}"
           if [ -z "$icon_name" ]; then
-            echo "::error::the archive carries no CFBundleIconName, so App Store Connect rejects the upload (ITMS-90713). Check ASSETCATALOG_COMPILER_APPICON_NAME in project.yml and the AppIcon set in Chela/Assets.xcassets."
+            echo "::error::the archive carries no CFBundleIconName, so App Store Connect rejects the upload (ITMS-90713). Check ASSETCATALOG_COMPILER_APPICON_NAME in project.yml and the AppIcon set in Nucleo/Assets.xcassets."
             failed=1
           elif [ ! -f "$app/Assets.car" ]; then
             echo "::error::the archive has no Assets.car, so nothing was compiled into the asset catalog and the bundle has no app icon at all"
@@ -1440,9 +1440,9 @@ jobs:
           echo "exported $ipa"
           rm -rf "$RUNNER_TEMP/ipa"
           unzip -q -o "$ipa" -d "$RUNNER_TEMP/ipa"
-          uploaded_app="$RUNNER_TEMP/ipa/Payload/Chela.app"
+          uploaded_app="$RUNNER_TEMP/ipa/Payload/Nucleo.app"
           if [ ! -d "$uploaded_app" ]; then
-            echo "::error::$ipa has no Payload/Chela.app in it"
+            echo "::error::$ipa has no Payload/Nucleo.app in it"
             exit 1
           fi
 

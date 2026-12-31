@@ -20,7 +20,7 @@ import org.json.JSONObject
 /**
  * Attention notifications while the app is not in front: an approval waiting, an
  * agent's question, or an agent's reply (issue 205). The Android half of what the
- * iPhone does in mobile/Chela/Push.swift, through the same push relay.
+ * iPhone does in mobile/Nucleo/Push.swift, through the same push relay.
  *
  * The device gets a Firebase push token and makes a 32-byte key once, kept in the
  * Keystore-backed [SecureStore]; the Control UI hands both to the gateway for this
@@ -201,7 +201,7 @@ object SealedClear {
  * tag, the Control UI path a tap opens, the session it belongs to, its thread and how
  * strongly it interrupts (both added within version 1; an older gateway sends neither).
  *
- * The same shape and the same opening rule as mobile/ChelaNotify/SealedNotice.swift;
+ * The same shape and the same opening rule as mobile/NucleoNotify/SealedNotice.swift;
  * core/fixtures/push-notice.json holds the cases core/test/push-notice.test.js, the
  * iPhone's SealedNoticeParityTests and SealedNoticeParityTest here all open.
  */

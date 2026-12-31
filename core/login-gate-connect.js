@@ -13,7 +13,7 @@
 //
 // Every client uses this: the desktop installs LOGIN_GATE_CONNECT_SCRIPT beside
 // the pairing observer, and the iOS client bundles the spec and runs the same
-// bytes (mobile/Chela/LoginGateConnect.swift).
+// bytes (mobile/Nucleo/LoginGateConnect.swift).
 
 import spec from './spec/login-gate-connect.json' with { type: 'json' };
 

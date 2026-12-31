@@ -184,9 +184,9 @@ app.whenReady().then(async () => {
   const steps = [
     {
       name: 'about',
-      click: 'About Chela',
+      click: 'About Núcleo',
       file: 'about.html',
-      expect: [/Chela/, /Updates:/, /Check for updates/, /Electron/],
+      expect: [/Núcleo/, /Updates:/, /Check for updates/, /Electron/],
     },
     // The banner, reached through the real update path: a source build has no
     // updater, and a manual check is the one trigger that says so. It is a

@@ -1,7 +1,7 @@
 // The two banners, held to one spec.
 //
 // The desktop banner (core/ui/banner.js, sweep.html, sweep.js) and the iOS banner
-// (mobile/Chela/NoticeBanner.swift) are two programs in two languages drawing the
+// (mobile/Nucleo/NoticeBanner.swift) are two programs in two languages drawing the
 // same card. They drifted while each was right on its own terms: the phone's X
 // always marked read and always said so, the desktop drew no tone icon, and the
 // phone's Mark all read was bare text. core/spec/banner.json is now the one owner
@@ -9,7 +9,7 @@
 //
 // It reads SOURCE, because that is the only place both clients can be compared
 // from one runner: the Swift half is also asserted at runtime by
-// mobile/ChelaTests/BannerSpecParityTests.swift.
+// mobile/NucleoTests/BannerSpecParityTests.swift.
 
 import test from 'node:test';
 import assert from 'node:assert';
@@ -31,9 +31,9 @@ const code = (text) => text.replace(/\/\*[\s\S]*?\*\//g, '').split('\n')
 const DESKTOP_CARD = code(read('core/ui/banner.js'));
 const DESKTOP_SWEEP_JS = code(read('core/ui/sweep.js'));
 const DESKTOP_SWEEP_HTML = read('core/ui/sweep.html');
-const IOS_CARD = code(read('mobile/Chela/NoticeBanner.swift'));
-const IOS_SPEC = code(read('mobile/Chela/BannerSpec.swift'));
-const IOS_BOARD = code(read('mobile/Chela/NoticeBoard.swift'));
+const IOS_CARD = code(read('mobile/Nucleo/NoticeBanner.swift'));
+const IOS_SPEC = code(read('mobile/Nucleo/BannerSpec.swift'));
+const IOS_BOARD = code(read('mobile/Nucleo/NoticeBoard.swift'));
 
 const LABELS = [spec.dismiss.read.label, spec.dismiss.clears.label, spec.sweep.label];
 const TOOLTIPS = [spec.dismiss.read.tooltip, spec.dismiss.clears.tooltip, spec.sweep.tooltip];

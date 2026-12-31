@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build the current Chela app, run it in the iOS Simulator, and drive it all the
+# Build the current Núcleo app, run it in the iOS Simulator, and drive it all the
 # way to a CONNECTED, paired state against the gateway, in one command, using a
 # REVOCABLE credential it cleans up afterward. Repeatable sim test harness.
 #
@@ -104,7 +104,7 @@ if [ "${SKIP_BUILD:-}" != "1" ]; then
   # A simulator build is unsigned (CODE_SIGNING_ALLOWED=NO), so no team id is
   # needed. Niced because the macOS host also serves the gateway and other workloads.
   echo "== building for the simulator (the slow part)"
-  nice -n 19 xcodebuild -project Chela.xcodeproj -scheme Chela \
+  nice -n 19 xcodebuild -project Nucleo.xcodeproj -scheme Nucleo \
     -sdk iphonesimulator -configuration Debug \
     -destination "platform=iOS Simulator,id=$SIM" \
     CODE_SIGNING_ALLOWED=NO \
@@ -112,7 +112,7 @@ if [ "${SKIP_BUILD:-}" != "1" ]; then
     build
 fi
 
-APP="./build-sim/Build/Products/Debug-iphonesimulator/Chela.app"
+APP="./build-sim/Build/Products/Debug-iphonesimulator/Nucleo.app"
 if [ ! -d "$APP" ]; then
   echo "error: build reported success but $APP is missing" >&2
   exit 1

@@ -50,7 +50,7 @@ function servedScripts() {
     'storage:script': [storageDiagnosticScript()],
     'pairing:script': pairing.injectedSources(),
     'frame:inset-script': [appFrameInset.installation({})],
-    'client-identity:script': [clientIdentity.installation(clientIdentity.identityOf({ product: 'Chela', client: 'desktop', buildVersion: '1.2.3' }))],
+    'client-identity:script': [clientIdentity.installation(clientIdentity.identityOf({ product: 'Núcleo', client: 'desktop', buildVersion: '1.2.3' }))],
     'outbox:reconcile-script': [outboxReconcile.reconcileScript()],
     'prompt-metadata:script': [promptMetadata.clientScript({ enabled: true, block: 'Desktop context' })],
     'attention:script': [attention.shimScript()],

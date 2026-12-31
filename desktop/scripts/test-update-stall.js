@@ -1,6 +1,6 @@
 // Prove the update download card is HONEST and CLEARABLE, on the real app.
 //
-// Reported 2026-09-17, on the macOS desktop: a banner reading "Downloading Chela
+// Reported 2026-09-17, on the macOS desktop: a banner reading "Downloading Núcleo
 // Control UI <version>. Starting the download." with the bar stuck at 0% and no
 // way to clear it. Two faults in one card, and this harness is the behavioural
 // proof of both, driven through the real UI:
@@ -79,7 +79,7 @@ fakeUpdater.checkForUpdates = async () => {
   await new Promise((r) => setTimeout(r, 50));
   token = new FakeToken();
   record('check', 'the feed named ' + APP_VERSION_FROM_FEED);
-  fakeUpdater.emit('update-available', { version: APP_VERSION_FROM_FEED, releaseName: 'Chela ' + APP_VERSION_FROM_FEED });
+  fakeUpdater.emit('update-available', { version: APP_VERSION_FROM_FEED, releaseName: 'Núcleo ' + APP_VERSION_FROM_FEED });
   // ★ The library starts the download ITSELF here when autoDownload is set --
   // `doCheckForUpdates` returns `downloadPromise: this.autoDownload ?
   // this.downloadUpdate(cancellationToken) : null` -- and hands it the same token
@@ -284,7 +284,7 @@ async function waitFor(predicate, timeoutMs, label) {
 app.whenReady().then(async () => {
   await delay(6000);
 
-  const aboutItem = menuItem('About Chela');
+  const aboutItem = menuItem('About Núcleo');
   check('the About menu item exists', Boolean(aboutItem), 'no About menu item');
   if (!aboutItem) { app.exit(1); return; }
   aboutItem.click();

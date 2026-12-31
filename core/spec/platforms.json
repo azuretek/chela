@@ -21,8 +21,8 @@
     },
     "ios": {
       "tests": [
-        "mobile/ChelaTests",
-        "mobile/ChelaUITests"
+        "mobile/NucleoTests",
+        "mobile/NucleoUITests"
       ]
     },
     "android": {
@@ -52,13 +52,13 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AppFrameInsetTests.swift",
+          "file": "mobile/NucleoTests/AppFrameInsetTests.swift",
           "test": "testTheSpecWasBundledAndRead",
           "loads": [
             "core/spec/app-frame-inset.json"
           ],
           "through": {
-            "file": "mobile/Chela/AppFrameInset.swift",
+            "file": "mobile/Nucleo/AppFrameInset.swift",
             "symbol": "AppFrameInset"
           }
         }
@@ -103,7 +103,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AppIconsTests.swift",
+          "file": "mobile/NucleoTests/AppIconsTests.swift",
           "test": "testEverySampleChoosesTheBucketTheDesktopChose",
           "loads": [
             "core/spec/app-icons.json"
@@ -152,7 +152,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AppSettingsAffordanceParityTests.swift",
+          "file": "mobile/NucleoTests/AppSettingsAffordanceParityTests.swift",
           "test": "testTheInstalledScriptIsTheFileTheDesktopReads",
           "loads": [
             "core/spec/app-settings-affordance.json"
@@ -199,7 +199,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "file": "mobile/NucleoTests/AttentionParityTests.swift",
           "test": "testRule1ViewingASessionAtItsLatestShowsNothingAndClearsIt",
           "loads": [
             "core/fixtures/attention.json"
@@ -233,7 +233,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "file": "mobile/NucleoTests/AttentionParityTests.swift",
           "test": "testRule2ViewingASessionScrolledUpShowsNothingAndClearsIt",
           "loads": [
             "core/fixtures/attention.json"
@@ -267,7 +267,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "file": "mobile/NucleoTests/AttentionParityTests.swift",
           "test": "testRule3AnotherSessionInFrontShowsNothingAndClearsOnlyItsOwn",
           "loads": [
             "core/fixtures/attention.json"
@@ -301,7 +301,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "file": "mobile/NucleoTests/AttentionParityTests.swift",
           "test": "testRule4TheAppNotInFrontShowsTheNotificationAndClearsNothing",
           "loads": [
             "core/fixtures/attention.json"
@@ -335,7 +335,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AttentionParityTests.swift",
+          "file": "mobile/NucleoTests/AttentionParityTests.swift",
           "test": "testRule5OneThreadPerSessionReplacedAndBlockingAlertsTimeSensitive",
           "loads": [
             "core/fixtures/attention.json"
@@ -369,7 +369,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AppearanceParityTests.swift",
+          "file": "mobile/NucleoTests/AppearanceParityTests.swift",
           "test": "testPageColorSchemeReproducesEveryFixture",
           "loads": [
             "core/fixtures/appearance.json"
@@ -412,7 +412,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/BannerSpecParityTests.swift",
+          "file": "mobile/NucleoTests/BannerSpecParityTests.swift",
           "test": "testTheControlsAndTheirWordsAreTheSpecs",
           "loads": [
             "core/spec/banner.json"
@@ -475,7 +475,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/BootstrapHealthParityTests.swift",
+          "file": "mobile/NucleoTests/BootstrapHealthParityTests.swift",
           "test": "testEveryCaseIsTheDecisionTheDesktopMakes",
           "loads": [
             "core/fixtures/bootstrap-health.json",
@@ -485,13 +485,13 @@
         {
           "kind": "equivalent",
           "substitutes": "TestFlight, which lists a build's earlier versions and which the broken-build banner opens, for the automatic rollback iOS cannot perform because it cannot install a build of its own",
-          "file": "mobile/ChelaTests/BootstrapHealthParityTests.swift",
+          "file": "mobile/NucleoTests/BootstrapHealthParityTests.swift",
           "test": "testACrashLoopingBuildIsSentToTestFlightAndNeverRolledBack",
           "loads": [
             "core/spec/bootstrap-health.json"
           ],
           "through": {
-            "file": "mobile/Chela/BootstrapHealth.swift",
+            "file": "mobile/Nucleo/BootstrapHealth.swift",
             "symbol": "BootHealthStore"
           }
         }
@@ -552,7 +552,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ClientIdentityParityTests.swift",
+          "file": "mobile/NucleoTests/ClientIdentityParityTests.swift",
           "test": "testTheBuildVersionSplitsTheWayTheDesktopSplitsIt",
           "loads": [
             "core/fixtures/client-identity.json"
@@ -560,13 +560,13 @@
         },
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ClientIdentityParityTests.swift",
+          "file": "mobile/NucleoTests/ClientIdentityParityTests.swift",
           "test": "testThePublishedObjectCarriesTheSpecFields",
           "loads": [
             "core/spec/client-identity.json"
           ],
           "through": {
-            "file": "mobile/Chela/ClientIdentity.swift",
+            "file": "mobile/Nucleo/ClientIdentity.swift",
             "symbol": "ClientIdentity"
           }
         }
@@ -606,7 +606,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ConfigModelParityTests.swift",
+          "file": "mobile/NucleoTests/ConfigModelParityTests.swift",
           "test": "testTheModelReproducesEveryFixture",
           "loads": [
             "core/fixtures/config-model.json"
@@ -648,7 +648,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ConnectionStateTests.swift",
+          "file": "mobile/NucleoTests/ConnectionStateTests.swift",
           "test": "testNextPhaseReproducesEveryFixture",
           "loads": [
             "core/fixtures/connection.json"
@@ -656,7 +656,7 @@
         },
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ConnectionStateTests.swift",
+          "file": "mobile/NucleoTests/ConnectionStateTests.swift",
           "test": "testThePendingCopyMirrorsTheSpec",
           "loads": [
             "core/spec/connection.json"
@@ -715,7 +715,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/DeviceIdentityParityTests.swift",
+          "file": "mobile/NucleoTests/DeviceIdentityParityTests.swift",
           "test": "testSeedInstallationReproducesEveryFixture",
           "loads": [
             "core/fixtures/device-identity.json"
@@ -758,7 +758,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/UpdateFeedParityTests.swift",
+          "file": "mobile/NucleoTests/UpdateFeedParityTests.swift",
           "test": "testNewerVersionReproducesEveryFixture",
           "loads": [
             "core/fixtures/feed.json"
@@ -792,7 +792,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/GatewayIdentityParityTests.swift",
+          "file": "mobile/NucleoTests/GatewayIdentityParityTests.swift",
           "test": "testThePortReachesTheSameVerdictOnEveryFixture",
           "loads": [
             "core/fixtures/gateway-identity.json"
@@ -826,7 +826,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/GatewayURLParityTests.swift",
+          "file": "mobile/NucleoTests/GatewayURLParityTests.swift",
           "test": "testWithTokenHandoffReproducesEveryFixture",
           "loads": [
             "core/fixtures/gateway-url.json"
@@ -872,7 +872,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/IssueReportParityTests.swift",
+          "file": "mobile/NucleoTests/IssueReportParityTests.swift",
           "test": "testEveryCaseIsTheReportTheDesktopBuilds",
           "loads": [
             "core/fixtures/issue-report.json",
@@ -881,13 +881,13 @@
         },
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/IssueReportParityTests.swift",
+          "file": "mobile/NucleoTests/IssueReportParityTests.swift",
           "test": "testTheReporterQueuesOnlyWhatTheAllowlistNames",
           "loads": [
             "core/spec/issue-report.json"
           ],
           "through": {
-            "file": "mobile/Chela/IssueReport.swift",
+            "file": "mobile/Nucleo/IssueReport.swift",
             "symbol": "IssueReporter"
           }
         }
@@ -932,7 +932,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/LoginGateConnectParityTests.swift",
+          "file": "mobile/NucleoTests/LoginGateConnectParityTests.swift",
           "test": "testTheScriptIsReadAndPostsOnThePairingChannel",
           "loads": [
             "core/spec/login-gate-connect.json"
@@ -974,7 +974,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/NamingParityTests.swift",
+          "file": "mobile/NucleoTests/NamingParityTests.swift",
           "test": "testTheProductNameMirrorsTheSpec",
           "loads": [
             "core/spec/naming.json"
@@ -1009,7 +1009,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/NativeControlAuthParityTests.swift",
+          "file": "mobile/NucleoTests/NativeControlAuthParityTests.swift",
           "test": "testInstallationReproducesEveryFixture",
           "loads": [
             "core/fixtures/native-control-auth.json"
@@ -1052,7 +1052,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/NoticesParityTests.swift",
+          "file": "mobile/NucleoTests/NoticesParityTests.swift",
           "test": "testStoreReproducesEveryFixture",
           "loads": [
             "core/fixtures/notices.json"
@@ -1111,7 +1111,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/OutboxReconcileParityTests.swift",
+          "file": "mobile/NucleoTests/OutboxReconcileParityTests.swift",
           "test": "testTheInstalledScriptIsTheFileTheDesktopReads",
           "loads": [
             "core/spec/outbox-reconcile.json"
@@ -1153,7 +1153,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/PairingParityTests.swift",
+          "file": "mobile/NucleoTests/PairingParityTests.swift",
           "test": "testNextPhaseReproducesEveryFixture",
           "loads": [
             "core/fixtures/pairing.json"
@@ -1204,7 +1204,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ProgressParityTests.swift",
+          "file": "mobile/NucleoTests/ProgressParityTests.swift",
           "test": "testPercentReproducesEveryFixture",
           "loads": [
             "core/fixtures/progress.json"
@@ -1251,7 +1251,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/PromptMetadataParityTests.swift",
+          "file": "mobile/NucleoTests/PromptMetadataParityTests.swift",
           "test": "testFormatBlockReproducesEveryFixture",
           "loads": [
             "core/fixtures/prompt-metadata.json"
@@ -1306,7 +1306,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/PushClearParityTests.swift",
+          "file": "mobile/NucleoTests/PushClearParityTests.swift",
           "test": "testEveryClearRemovesItsThreadAndNothingElse",
           "loads": [
             "core/fixtures/push-clear.json"
@@ -1340,7 +1340,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/SealedNoticeParityTests.swift",
+          "file": "mobile/NucleoTests/SealedNoticeParityTests.swift",
           "test": "testEverySealedCaseOpensToItsNotice",
           "loads": [
             "core/fixtures/push-notice.json"
@@ -1377,7 +1377,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/QuipsParityTests.swift",
+          "file": "mobile/NucleoTests/QuipsParityTests.swift",
           "test": "testQuipAtWrapsBothWaysLikeTheJS",
           "loads": [
             "core/spec/quips.json"
@@ -1424,7 +1424,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ReconnectResumeShimParityTests.swift",
+          "file": "mobile/NucleoTests/ReconnectResumeShimParityTests.swift",
           "test": "testTheInstalledScriptIsTheFileTheOtherClientsRead",
           "loads": [
             "core/spec/reconnect-resume-shim.json"
@@ -1483,7 +1483,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/ReleaseTests.swift",
+          "file": "mobile/NucleoTests/ReleaseTests.swift",
           "test": "testTheAssetNamesComeFromTheSpecWithTheVersionSubstituted",
           "loads": [
             "core/spec/release.json"
@@ -1527,7 +1527,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/RenderReadyParityTests.swift",
+          "file": "mobile/NucleoTests/RenderReadyParityTests.swift",
           "test": "testTheProbeIsReadAndWaitsForAPaint",
           "loads": [
             "core/spec/render-ready.json"
@@ -1574,7 +1574,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/SelectionMenuParityTests.swift",
+          "file": "mobile/NucleoTests/SelectionMenuParityTests.swift",
           "test": "testEveryCaseIsAnsweredTheWayTheSpecSays",
           "loads": [
             "core/spec/selection-menu.json"
@@ -1620,7 +1620,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/SettingsSpecTests.swift",
+          "file": "mobile/NucleoTests/SettingsSpecTests.swift",
           "test": "testThisClientsCommandsAreExactlyWhatTheHostImplements",
           "loads": [
             "core/spec/settings.json"
@@ -1671,7 +1671,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/NoticeTokensParityTests.swift",
+          "file": "mobile/NucleoTests/NoticeTokensParityTests.swift",
           "test": "testThePaletteMirrorsTheSpecInBothModes",
           "loads": [
             "core/spec/tokens.json"
@@ -1713,7 +1713,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/UpdatePolicyParityTests.swift",
+          "file": "mobile/NucleoTests/UpdatePolicyParityTests.swift",
           "test": "testPolicyReproducesEveryFixture",
           "loads": [
             "core/fixtures/updates.json"
@@ -1746,7 +1746,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/AboutHostTests.swift",
+          "file": "mobile/NucleoTests/AboutHostTests.swift",
           "test": "testTheBundleCarriesNoPinForAboutToFallBackOn",
           "loads": [
             "core/spec/upstream-reference.json"
@@ -1788,7 +1788,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/VersionParityTests.swift",
+          "file": "mobile/NucleoTests/VersionParityTests.swift",
           "test": "testCompareReproducesEveryFixtureInBothDirections",
           "loads": [
             "core/fixtures/version.json"
@@ -1825,13 +1825,13 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/WakeRuleTests.swift",
+          "file": "mobile/NucleoTests/WakeRuleTests.swift",
           "test": "testBackgroundThenActiveReconnectsOnce",
           "loads": [
             "core/spec/wake.json"
           ],
           "through": {
-            "file": "mobile/Chela/WakeRule.swift",
+            "file": "mobile/Nucleo/WakeRule.swift",
             "symbol": "WakeMonitor"
           }
         }
@@ -1893,7 +1893,7 @@
       "ios": [
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/WithdrawalsParityTests.swift",
+          "file": "mobile/NucleoTests/WithdrawalsParityTests.swift",
           "test": "testEveryCatchUpPagesThroughKeepsOneCallInFlightAndFollowsTheSignedInProfile",
           "loads": [
             "core/fixtures/withdrawals.json"
@@ -1901,7 +1901,7 @@
         },
         {
           "kind": "equal",
-          "file": "mobile/ChelaTests/WithdrawalsParityTests.swift",
+          "file": "mobile/NucleoTests/WithdrawalsParityTests.swift",
           "test": "testANotificationGoesWhenItsThreadOrItsTagWasWithdrawnNoEarlierThanItWasSent",
           "loads": [
             "core/fixtures/withdrawals.json"

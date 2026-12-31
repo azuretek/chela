@@ -1218,7 +1218,7 @@ ipcMain.on('outbox:injected', (_event, report) => {
 /**
  * This client's identity, read by the preload at document start and installed in
  * the gateway page as a read-only global (core/spec/client-identity.json), so the
- * Control UI can name Chela first. Synchronous for the observer's reason: the page
+ * Control UI can name Núcleo first. Synchronous for the observer's reason: the page
  * reads it as its own script runs.
  */
 ipcMain.on('client-identity:script', (event) => {

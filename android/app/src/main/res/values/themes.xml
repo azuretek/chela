@@ -7,7 +7,7 @@
       device theme, because a themed splash would flash a colour the design
       language does not use.
     -->
-    <style name="Theme.Chela" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <style name="Theme.Nucleo" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@android:color/white</item>
     </style>
 </resources>

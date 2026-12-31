@@ -169,7 +169,7 @@ class ApkUpdater(
 
     private fun spec(path: String): String = BundledSpec.text(context.assets, path)
 
-    private fun product(): String = Naming.product(context.assets).ifEmpty { "Chela" }
+    private fun product(): String = Naming.product(context.assets).ifEmpty { "Núcleo" }
 
     /**
      * Reads the feed and, when it names a newer build, offers it. [asked] is a press of

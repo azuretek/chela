@@ -1,4 +1,4 @@
-# Chela
+# Núcleo
 
 A standalone desktop window for the OpenClaw Control UI: its own icon, its own
 Dock/taskbar entry, a tray icon and a global shortcut. Electron, one codebase,
@@ -61,7 +61,7 @@ reason. Both architectures of a given platform do cross-build fine.
 
 - **Windows.** SmartScreen will warn, because Windows builds are still
   unsigned. *More info, Run anyway.* Installs to
-  `%LOCALAPPDATA%\Programs\Chela`.
+  `%LOCALAPPDATA%\Programs\Núcleo`.
 
 - **Linux.** Nothing to do, and nothing installed. An AppImage is one
   self-contained executable; it appears in the applications menu only if you add
@@ -76,7 +76,7 @@ reason. Both architectures of a given platform do cross-build fine.
   through. Click **Always Allow** once. Later signed releases share the same
   identity and never ask again.
 
-  That item keeps the *Claw Desktop* name, in a build called Chela and
+  That item keeps the *Claw Desktop* name, in a build called Núcleo and
   under any later name too, and that is deliberate. `safeStorage` finds its key
   by the item's **name**, so renaming the app does not move the item: it looks up
   a different one, gets a fresh random password, and can read none of the
@@ -88,10 +88,17 @@ reason. Both architectures of a given platform do cross-build fine.
   profile, credentials and paired device identity move across automatically on
   first launch ([src/profile.js](src/profile.js)).
 
+- **Upgrading from a *Chela* build.** Nothing to do: the app updates in place, since
+  the `appId` is unchanged. On first launch the profile directory moves from
+  `…/Chela` to `…/Núcleo`, settings, notice log, paired device and stored
+  credentials included, the same way the move below works. On macOS an app that
+  updated itself keeps its old `Chela.app` file name until you reinstall it from a
+  release; it is the same app either way.
+
 - **Upgrading from a *Claw Desktop* build.** Install over it as usual; the
   `appId` is unchanged, so the installer replaces it rather than adding a second
   copy. On first launch the profile directory moves to its new name,
-  `…/Application Support/Chela`, carrying `config.json`, the notice log
+  `…/Application Support/Núcleo`, carrying `config.json`, the notice log
   and the paired device identity with it, and stored credentials keep working
   because the Keychain item they were sealed under is pinned, as the note above
   explains.
@@ -150,7 +157,7 @@ otherwise.
   not install one anyway.
 - **Include this computer's context in prompts** is off by default. When enabled,
   ordinary chat prompts include the hostname, operating system and architecture,
-  user, home folder, locale, time zone, and Chela version. It never sends
+  user, home folder, locale, time zone, and Núcleo version. It never sends
   network addresses, environment variables, credentials, or device identifiers.
 - **Global shortcut.** `CommandOrControl+Shift+O` by default, shows or hides
   the window from anywhere. Clear the field to disable.
@@ -161,9 +168,9 @@ otherwise.
 
 | Platform | Directory |
 |---|---|
-| macOS | `~/Library/Application Support/Chela/` |
-| Windows | `%APPDATA%\Chela\` |
-| Linux | `~/.config/Chela/` |
+| macOS | `~/Library/Application Support/Núcleo/` |
+| Windows | `%APPDATA%\Núcleo\` |
+| Linux | `~/.config/Núcleo/` |
 
 - `config.json`: gateway list, window bounds, preferences, pinned certificate
   fingerprints. Written atomically, and **holds no secrets**, so it is safe to
@@ -198,14 +205,14 @@ become a disclosure.
 
 When an agent needs an approval, asks a question or finishes a reply while the
 window is hidden in the tray, minimised, unfocused or showing another session, the
-OS shows a notification from **Chela**, with Chela's icon. Clicking it brings the
+OS shows a notification from **Núcleo**, with Núcleo's icon. Clicking it brings the
 window back and opens that approval, question or reply. Which categories notify,
 and how much they say, is set in the Control UI under **Settings, Notifications**.
 
 How it is wired, so the next change does not have to rediscover it:
 
-- **The Control UI decides, Chela shows.** The gateway page is told it runs inside
-  Chela through `window.openclawShell`: `capabilities` carries
+- **The Control UI decides, Núcleo shows.** The gateway page is told it runs inside
+  Núcleo through `window.openclawShell`: `capabilities` carries
   `notifications.local`, which the page declares to the gateway so that it is sent
   live attention alerts, and `focusWindow()` is the hook a notification's click
   calls. Whether to raise an alert at all (the category, the session on screen,
@@ -340,7 +347,7 @@ The line at the bottom of Settings names the version this build is, during
 first-run setup as well as afterwards:
 
 ```
-About Chela 0.0.1-dev
+About Núcleo 0.0.1-dev
 ```
 
 The commit and the build number are on **About**, as rows of their own, because
@@ -386,7 +393,7 @@ reads as `0.0.1-dev`, with `383` and `59f34d85a8` as the `Build` and
 
 The app checks for a new release a minute after launch and every six hours
 after, and on demand from **Check for updates…** in **Help**, on the tray
-menu, and on macOS in the application menu as well. **About Chela**, in
+menu, and on macOS in the application menu as well. **About Núcleo**, in
 those same places, says which channel this build follows, what it does about a
 new version, and when it last looked. Updating is otherwise invisible, which is
 a fair reason to doubt it is happening at all.

@@ -10,7 +10,7 @@ import org.json.JSONObject
 
 /**
  * The page's half of native push: the hooks the Control UI calls on
- * `window.openclawShell`, answered here, the Android side of mobile/Chela/PushBridge.swift.
+ * `window.openclawShell`, answered here, the Android side of mobile/Nucleo/PushBridge.swift.
  *
  * - `pushRegistration()` resolves with this device's push token, platform and key
  *   ([Push.registration]), or null, and the page registers them with the gateway for
@@ -181,7 +181,7 @@ class PushBridge(
 /**
  * The app's word to the page on whether anyone can see it, so the gateway alerts this
  * device through native push while nobody is looking: the same event and answer as
- * mobile/Chela/ShellVisibility.swift, `openclaw:shell-visibility` on the page's window
+ * mobile/Nucleo/ShellVisibility.swift, `openclaw:shell-visibility` on the page's window
  * with `detail: { visible }`. A page that does not listen (an older Control UI) ignores it.
  */
 object ShellVisibility {

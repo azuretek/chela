@@ -1,5 +1,5 @@
 {
-  "description": "sentence() and the keyed notice store as golden pairs. Both clients reproduce these: core/test/fixtures.test.js asserts them against core/notices.js, and mobile/ChelaTests/NoticesParityTests.swift asserts them against the Swift port. Regenerate is manual; this pins the four tones, their rank, the replace-don't-stack rule and the read/clear split.",
+  "description": "sentence() and the keyed notice store as golden pairs. Both clients reproduce these: core/test/fixtures.test.js asserts them against core/notices.js, and mobile/NucleoTests/NoticesParityTests.swift asserts them against the Swift port. Regenerate is manual; this pins the four tones, their rank, the replace-don't-stack rule and the read/clear split.",
   "tones": {
     "error": "error",
     "warn": "warn",
@@ -818,7 +818,7 @@
           "id": "download",
           "notice": {
             "tone": "info",
-            "message": "Downloading Chela 1.0.2.",
+            "message": "Downloading Núcleo 1.0.2.",
             "dismissible": true,
             "dismissClears": true,
             "progress": 0.4
@@ -888,7 +888,7 @@
           "id": "download",
           "notice": {
             "tone": "info",
-            "message": "Downloading Chela 1.0.2.",
+            "message": "Downloading Núcleo 1.0.2.",
             "dismissible": true,
             "dismissClears": true,
             "progress": 0
@@ -911,7 +911,7 @@
         "notice": {
           "download": {
             "tone": "info",
-            "message": "Downloading Chela 1.0.2.",
+            "message": "Downloading Núcleo 1.0.2.",
             "detail": null,
             "dismissible": true,
             "progress": 0,
@@ -929,7 +929,7 @@
           "id": "update-available",
           "notice": {
             "tone": "info",
-            "message": "Downloading Chela 1.0.2.",
+            "message": "Downloading Núcleo 1.0.2.",
             "detail": "25 MB of 130 MB.",
             "progress": 0.2
           }
@@ -943,7 +943,7 @@
           "id": "update-available",
           "notice": {
             "tone": "info",
-            "message": "Downloading Chela 1.0.2.",
+            "message": "Downloading Núcleo 1.0.2.",
             "detail": "60 MB of 130 MB.",
             "progress": 0.46
           }
@@ -963,7 +963,7 @@
         "notice": {
           "update-available": {
             "tone": "info",
-            "message": "Downloading Chela 1.0.2.",
+            "message": "Downloading Núcleo 1.0.2.",
             "detail": "60 MB of 130 MB.",
             "dismissible": true,
             "progress": 0.46,
@@ -981,7 +981,7 @@
           "id": "update-available",
           "notice": {
             "tone": "info",
-            "message": "Chela 1.0.2 is available.",
+            "message": "Núcleo 1.0.2 is available.",
             "detail": "You are on 1.0.1."
           }
         },
@@ -994,7 +994,7 @@
           "id": "update-available",
           "notice": {
             "tone": "info",
-            "message": "Chela 1.0.2 is available.",
+            "message": "Núcleo 1.0.2 is available.",
             "detail": "You are on 1.0.1."
           }
         },
@@ -1004,7 +1004,7 @@
           "announce": true,
           "notice": {
             "tone": "info",
-            "message": "Chela 1.0.2 is available.",
+            "message": "Núcleo 1.0.2 is available.",
             "detail": "You are on 1.0.1."
           }
         }
@@ -1026,7 +1026,7 @@
         "notice": {
           "update-available": {
             "tone": "info",
-            "message": "Chela 1.0.2 is available.",
+            "message": "Núcleo 1.0.2 is available.",
             "detail": "You are on 1.0.1.",
             "dismissible": true,
             "progress": null,

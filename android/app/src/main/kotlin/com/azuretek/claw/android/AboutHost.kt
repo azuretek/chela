@@ -15,7 +15,7 @@ import org.json.JSONObject
  * and the page reads `window.clawDesktop` and no other door: `about()` for the state it
  * draws, `checkUpdates`, `openReleases` and `closeOverlay`, and one event,
  * `onAboutChanged`. The desktop builds that object over IPC and the iPhone over a
- * WKScriptMessageHandler (mobile/Chela/AboutHost.swift); this builds it over a
+ * WKScriptMessageHandler (mobile/Nucleo/AboutHost.swift); this builds it over a
  * JavascriptInterface, installed at document start by [script] before about.js runs,
  * because about.js throws when it finds no host.
  *
