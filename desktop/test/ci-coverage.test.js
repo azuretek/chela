@@ -79,6 +79,27 @@ test('the desktop job runs the smoke, measure, the packed audit and every group'
   assert.deepEqual(unguarded.map((s) => s.split('\n')[0]), [], 'these steps are skipped whenever an earlier one fails');
 });
 
+// #242: the hosted macos-26 runner is often not acquired at all ("The job was not
+// acquired by Runner of type hosted"), so the ios job was cancelled and the merge
+// gate red with nothing wrong. This repository's own changes run it on the
+// self-hosted Mac the iOS UI tests use; a pull request from a fork never gets the
+// self-hosted labels and builds on the hosted runner, as in mobile-pipeline.yml.
+test('the ios job runs on the self-hosted Mac for this repository and never for a fork', () => {
+  const job = ci.slice(ci.indexOf('\n  ios:\n'), ci.indexOf('\n  mobile:\n'));
+  assert.ok(job.length > 100, 'ci.yml has no ios job before the iOS suites');
+  const runsOn = (job.match(/\n    runs-on: ([^\n]+)/) || [])[1] || '';
+  const fork = "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository";
+  assert.ok(runsOn.includes(fork), 'the ios job does not pick its runner by whether the change comes from a fork: ' + runsOn);
+  assert.match(runsOn, /'macos-26'/, 'a fork no longer builds on the hosted runner: ' + runsOn);
+  assert.match(runsOn, /fromJSON\('\["self-hosted","macOS","chela-ios"\]'\)/, 'this repository\'s changes do not run on the self-hosted Mac: ' + runsOn);
+  // The fork branch must be the one that yields the hosted runner, so a fork can
+  // never fall through to the self-hosted labels.
+  assert.ok(runsOn.indexOf(fork) < runsOn.indexOf("'macos-26'") && runsOn.indexOf("'macos-26'") < runsOn.indexOf('self-hosted'),
+    'the expression must read <fork> && hosted || self-hosted: ' + runsOn);
+  const pipeline = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'mobile-pipeline.yml'), 'utf8');
+  assert.match(pipeline, /ui-tests:[\s\S]*?runs-on: \[self-hosted, macOS, chela-ios\]/, 'the labels no longer match the ui-tests job in mobile-pipeline.yml');
+});
+
 test('the merge gate needs the desktop job and the iOS suites, read at the head commit', () => {
   // ★ The gate must need EVERY job. Issue #167 added a title job to the gate and
   // a list pinned here went stale without it, so derive the job ids from ci.yml
