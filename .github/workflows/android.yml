@@ -49,6 +49,10 @@ jobs:
     name: build and boot (emulator)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        repeat: [1, 2, 3, 4, 5, 6, 7, 8]
     defaults:
       run:
         working-directory: android
@@ -100,11 +104,17 @@ jobs:
       - name: Keep the debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: nucleo-android-debug-apk
+          name: nucleo-android-debug-apk-${{ matrix.repeat }}
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
       # The emulator needs the KVM device the runner exposes.
+      - name: Sample the runner (experiment)
+        run: |
+          mkdir -p diagnostics
+          nohup bash scripts/host-samples.sh > diagnostics/host-samples.txt 2>&1 &
+          nproc; free -m; df -h /
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -154,8 +164,17 @@ jobs:
       # the test results the connected task wrote.
       - name: Gather what the device and the runner said
         if: failure()
+        working-directory: .
         run: |
           mkdir -p android/diagnostics
+          pgrep -af qemu > android/diagnostics/qemu-after.txt 2>&1 || echo "no qemu process" >> android/diagnostics/qemu-after.txt
+          sudo journalctl -k --no-pager 2>&1 | tail -200 > android/diagnostics/runner-journal-k.txt || true
+          ls -laR ~/.android/avd /tmp/android-runner /tmp/android-$USER 2>&1 | head -200 > android/diagnostics/emulator-dirs.txt || true
+          cp ~/.android/avd/test.avd/config.ini android/diagnostics/avd-config.ini 2>/dev/null || true
+          find / -xdev -name 'emu-crash*' -maxdepth 4 2>/dev/null > android/diagnostics/crash-dbs.txt || true
+          while IFS= read -r d; do cp -r "$d" android/diagnostics/ 2>/dev/null || true; done < android/diagnostics/crash-dbs.txt
+          df -h > android/diagnostics/runner-df.txt 2>&1 || true
+          ps aux --sort=-rss | head -25 > android/diagnostics/runner-ps.txt 2>&1 || true
           sudo dmesg -T 2>&1 | tail -400 > android/diagnostics/runner-dmesg.txt || true
           free -m > android/diagnostics/runner-memory.txt 2>&1 || true
           ls -la /tmp/android-runner > android/diagnostics/emulator-crash-dir.txt 2>&1 || true
@@ -163,10 +182,10 @@ jobs:
           cp -r android/app/build/outputs/androidTest-results android/diagnostics/ 2>/dev/null || true
 
       - name: Keep the diagnostics
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-diagnostics
+          name: android-diagnostics-${{ matrix.repeat }}
           path: android/diagnostics
           if-no-files-found: warn
 
@@ -174,6 +193,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: android-boot-proof
+          name: android-boot-proof-${{ matrix.repeat }}
           path: android/proof
           if-no-files-found: warn
