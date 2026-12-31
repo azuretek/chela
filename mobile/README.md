@@ -1,4 +1,4 @@
-# Núcleo (chela-mobile)
+# Núcleo (nucleo-mobile)
 
 The native iOS client for the OpenClaw Control UI. SwiftUI wrapping the Control
 UI in a `WKWebView`, signed with an Apple Developer account and delivered via
@@ -217,7 +217,7 @@ rasterised from, and `desktop/scripts/make-icons.mjs` emits every platform's
 icon from it with one command, from the repo root:
 
 ```
-pnpm --filter chela-desktop run icons
+pnpm --filter nucleo-desktop run icons
 ```
 
 The icon follows the Control UI's theme without knowing any theme. `core/app-icons.js` owns the design's two palettes (neon for dark, paper for light) and one rule that recolours them for any accent: the accent's hue first, a near-complement 130 degrees round the wheel as a small second accent. The app ships one pair per hue step round the wheel plus a neutral pair, and each half of a pair is its own alternate icon set with a single rendition: paper for light and neon for dark. They are separate sets, not one set with a dark-appearance rendition, because iOS picks a set's rendition by the home screen's icon appearance rather than the app's theme, so with the interface in one mode and the phone in the other, switching to a two-rendition set changes nothing visible. The primary `AppIcon`, the one the App Store and a fresh install show, keeps both renditions. `AppIcons.swift` sets the icon for the live accent in the mode the Control UI resolved (the device's, when the page resolved none), whenever the theme changes and when the app returns to the foreground, and iOS confirms each change with its own alert. The buckets it reads come from `core/spec/app-icons.json`, which is generated.

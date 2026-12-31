@@ -1,4 +1,4 @@
-# Núcleo for Android (chela-android)
+# Núcleo for Android (nucleo-android)
 
 The native Android shell for the OpenClaw Control UI: a Kotlin app hosting
 core's own pages in a `WebView`, with the shared rules carried rather than

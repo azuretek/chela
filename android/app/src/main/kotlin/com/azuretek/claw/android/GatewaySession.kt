@@ -122,7 +122,7 @@ class GatewaySession(
 
     /** This device's block, built once from its own facts, never read back off a stored message. */
     val promptBlock: String = promptMetadata.formatBlock(
-        promptMetadata.collect(activity, product + " (" + Naming.client(assets).ifEmpty { "chela-android" } + ")", versionName()),
+        promptMetadata.collect(activity, product + " (" + Naming.client(assets).ifEmpty { "nucleo-android" } + ")", versionName()),
     )
     private var promptEnabled: Boolean = store.config.promptMetadata
     private var promptScript: ScriptHandler? = null

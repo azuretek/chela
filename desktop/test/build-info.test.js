@@ -135,7 +135,7 @@ test('a missing build date or count drops that row instead of printing a broken 
 /* ----------------------------------------------------------------------- read */
 
 test('a missing build-info.json is the source-build shape, not a crash', () => {
-  const missing = path.join(os.tmpdir(), 'chela-desktop-no-such-build-info.json');
+  const missing = path.join(os.tmpdir(), 'nucleo-desktop-no-such-build-info.json');
   fs.rmSync(missing, { force: true });
   assert.equal(buildInfo.read(missing).commit, null);
 });

@@ -29,9 +29,9 @@ away.
 **From a release.** Take the installer for your platform from
 [Releases](https://github.com/azuretek/nucleo-client/releases):
 
-- **Windows.** `chela-desktop-Setup-<version>-<arch>.exe`. Per-user, no admin.
+- **Windows.** `nucleo-desktop-Setup-<version>-<arch>.exe`. Per-user, no admin.
 - **macOS.** Open the `.dmg` and drag to Applications.
-- **Linux.** `chela-desktop-<version>-<arch>.AppImage`. `chmod +x` it and run it;
+- **Linux.** `nucleo-desktop-<version>-<arch>.AppImage`. `chmod +x` it and run it;
   there is nothing to install. Keep it somewhere writable, because that file is
   what an update replaces in place.
 
@@ -42,7 +42,7 @@ kept current on a machine you already develop on:
 git clone https://github.com/azuretek/nucleo-client.git
 cd claw-control-ui
 pnpm install             # the workspace install, at the repo root
-pnpm --filter chela-desktop run build:mac   # or build:win / build:linux
+pnpm --filter nucleo-desktop run build:mac   # or build:win / build:linux
 ```
 
 The installer lands in `dist/`. Build on the platform you are targeting. Windows
@@ -484,18 +484,18 @@ still builds.
 # Contributing
 
 The desktop is a package in the workspace, so every command is either a root
-script or a `pnpm --filter chela-desktop run` of this package's script. Install
+script or a `pnpm --filter nucleo-desktop run` of this package's script. Install
 once at the repo root, then:
 
 ```sh
 pnpm install                                # at the repo root, once
-pnpm --filter chela-desktop run test          # unit tests, no Electron needed
-pnpm --filter chela-desktop run start         # run from source
-pnpm --filter chela-desktop run pack          # unpacked build into dist/, no installer
-pnpm --filter chela-desktop run build:mac     # dmg + zip (arm64, x64)
-pnpm --filter chela-desktop run build:win     # nsis installer (x64, arm64)
-pnpm --filter chela-desktop run icons         # regenerate every platform's icon from src/assets/claw*.svg
-pnpm --filter chela-desktop run release       # bump, tag, push; CI publishes (see .release-it.cjs)
+pnpm --filter nucleo-desktop run test          # unit tests, no Electron needed
+pnpm --filter nucleo-desktop run start         # run from source
+pnpm --filter nucleo-desktop run pack          # unpacked build into dist/, no installer
+pnpm --filter nucleo-desktop run build:mac     # dmg + zip (arm64, x64)
+pnpm --filter nucleo-desktop run build:win     # nsis installer (x64, arm64)
+pnpm --filter nucleo-desktop run icons         # regenerate every platform's icon from src/assets/claw*.svg
+pnpm --filter nucleo-desktop run release       # bump, tag, push; CI publishes (see .release-it.cjs)
 ```
 
 From the root, `pnpm run lint`, `pnpm run test` and `pnpm run build` fan out to

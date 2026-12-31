@@ -32,6 +32,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { desktop as desktopClient } from '../../core/naming.js';
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DESKTOP = path.join(HERE, '..');
 
@@ -84,12 +86,13 @@ function locate() {
         // Electron's own helpers are executable too, so name them out rather
         // than pick whichever the directory happens to list first.
         if (/^(chrome-sandbox|chrome_crashpad_handler)$/.test(f)) return false;
-        if (/\.(so|pak|bin|dat|json|html|png)$/i.test(f)) return false;
+        if (/\.(so|pak|bin|dat|json|html|png)$/i.test(f) || /\.so(\.\d+)+$/i.test(f)) return false;
         return true;
       });
-      // Prefer the file named after the app, which is what electron-builder
-      // produces; fall back to whatever executable is left.
-      files.sort((a, b) => Number(/claw/i.test(b)) - Number(/claw/i.test(a)));
+      // Prefer the file electron-builder names the Linux executable, which is the
+      // package name and so the desktop shorthand; fall back to whatever executable
+      // is left. Matching a guessed word picked the right file only by listing order.
+      files.sort((a, b) => Number(b === desktopClient.shorthand) - Number(a === desktopClient.shorthand));
       for (const f of files) candidates.push(path.join(dir, f));
     }
   }

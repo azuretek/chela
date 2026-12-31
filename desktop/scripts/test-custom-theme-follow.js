@@ -333,7 +333,7 @@ app.whenReady().then(async () => {
     'the received accent reads as bucket ' + (reported ? appIcons.choose(reported, APPEARANCE).bucket.id : '(none)') + ', and ' + wanted + ' reads as ' + appIcons.choose(wanted, APPEARANCE).bucket.id);
 
   check('the app adopted a palette from the page',
-    lines.some((l) => /^\[chela-desktop\] theme: (light|dark) .*\(\d+ tokens\)$/.test(l)),
+    lines.some((l) => /^\[nucleo-desktop\] theme: (light|dark) .*\(\d+ tokens\)$/.test(l)),
     JSON.stringify(lines.filter((l) => /theme/.test(l))));
 
   await grab('custom-theme-' + APPEARANCE + '-02-after');

@@ -107,7 +107,7 @@ mac:
   category: public.app-category.productivity
   icon: build/icon.png
   notarize: false
-  artifactName: chela-desktop-${version}-${arch}.${ext}
+  artifactName: nucleo-desktop-${version}-${arch}.${ext}
   target:
     - target: dmg
       arch: [arm64, x64]
@@ -159,7 +159,7 @@ win:
   # Default is "${productName} Setup ${version}.exe". Spaces make the file painful
   # to script against, notably over the Windows node exec, which splits argv
   # without honouring quotes.
-  artifactName: chela-desktop-Setup-${version}-${arch}.${ext}
+  artifactName: nucleo-desktop-Setup-${version}-${arch}.${ext}
 
 nsis:
   # Without this every release carried THREE installers: one per architecture,
@@ -211,7 +211,7 @@ linux:
   # The edge-to-edge icon: see desktop/scripts/make-icons.mjs, icon-full.png.
   icon: build/icon-full.png
   category: Utility
-  artifactName: chela-desktop-${version}-${arch}.${ext}
+  artifactName: nucleo-desktop-${version}-${arch}.${ext}
   synopsis: Desktop shell for the OpenClaw Control UI
   syncDesktopName: true
   target:

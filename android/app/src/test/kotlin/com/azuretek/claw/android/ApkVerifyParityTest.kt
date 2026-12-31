@@ -26,16 +26,16 @@ class ApkVerifyParityTest {
             val name = c.getString("name")
             val version = c.getString("version")
             val manifest = ApkManifest.parse(c.getJSONObject("manifest").toString())
-            val problem = ApkVerify.manifestProblem(manifest, version, "chela-android-$version.apk")
+            val problem = ApkVerify.manifestProblem(manifest, version, "nucleo-android-$version.apk")
             if (c.isNull("problem")) assertNull(name, problem) else assertNotNull("$name: expected a refusal", problem)
         }
-        assertNotNull("a manifest that is not JSON is refused", ApkVerify.manifestProblem(ApkManifest.parse("not json"), "1.0.2", "chela-android-1.0.2.apk"))
+        assertNotNull("a manifest that is not JSON is refused", ApkVerify.manifestProblem(ApkManifest.parse("not json"), "1.0.2", "nucleo-android-1.0.2.apk"))
     }
 
     @Test
     fun aDownloadMustBeTheBytesTheManifestDescribes() {
         val bytes = "an apk".toByteArray()
-        val manifest = ApkManifest("1.0.2", "a".repeat(40), "chela-android-1.0.2.apk", bytes.size.toLong(), ApkVerify.sha256(bytes), "b".repeat(64))
+        val manifest = ApkManifest("1.0.2", "a".repeat(40), "nucleo-android-1.0.2.apk", bytes.size.toLong(), ApkVerify.sha256(bytes), "b".repeat(64))
         assertNull(ApkVerify.digestProblem(manifest, bytes.size.toLong(), ApkVerify.sha256(bytes)))
         assertNotNull("a short download is refused", ApkVerify.digestProblem(manifest, bytes.size - 1L, ApkVerify.sha256(bytes)))
         assertNotNull("other bytes are refused", ApkVerify.digestProblem(manifest, bytes.size.toLong(), ApkVerify.sha256("other".toByteArray())))

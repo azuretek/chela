@@ -20,7 +20,7 @@ import { readFileSync, writeFileSync, copyFileSync, mkdirSync, statSync } from '
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { androidAssets, androidManifestProblem } from '../../core/release.js';
+import { androidAssets, androidManifestProblem, legacyAndroidAssets } from '../../core/release.js';
 
 // apksigner prints a certificate digest as hex, keytool prints it with colons and in
 // upper case; the manifest carries it plain and lower case, so both are compared in
@@ -51,11 +51,27 @@ export function buildAndroidAssets({ apk, signer, version, commit, out }) {
   const problem = androidManifestProblem(manifest, version);
   if (problem) throw new Error('Android manifest: ' + problem);
   writeFileSync(path.join(out, names.manifest), JSON.stringify(manifest, null, 2) + '\n');
+  // The same APK under each previous name, with a manifest that names that file, so an
+  // installed build from before the shorthand rename finds its update (legacyWhy in
+  // core/spec/release.json).
+  for (const legacy of legacyAndroidAssets(version)) {
+    copyFileSync(apk, path.join(out, legacy.apk));
+    const named = { ...manifest, file: legacy.apk };
+    const legacyProblem = androidManifestProblem(named, version, { file: legacy.apk });
+    if (legacyProblem) throw new Error('Android manifest for ' + legacy.apk + ': ' + legacyProblem);
+    writeFileSync(path.join(out, legacy.manifest), JSON.stringify(named, null, 2) + '\n');
+  }
   return { names, manifest };
 }
 
 export function verifyAndroidAssets(dir, version, { commit } = {}) {
   const names = androidAssets(version);
+  const result = verifyPair(dir, version, names, { commit });
+  for (const legacy of legacyAndroidAssets(version)) verifyPair(dir, version, legacy, { commit });
+  return result;
+}
+
+function verifyPair(dir, version, names, { commit } = {}) {
   for (const name of [names.apk, names.manifest]) {
     let size = 0;
     try { size = statSync(path.join(dir, name)).size; } catch { size = 0; }
@@ -67,8 +83,8 @@ export function verifyAndroidAssets(dir, version, { commit } = {}) {
   } catch {
     throw new Error('the Android manifest is not JSON');
   }
-  const problem = androidManifestProblem(manifest, version);
-  if (problem) throw new Error('Android manifest: ' + problem);
+  const problem = androidManifestProblem(manifest, version, { file: names.apk });
+  if (problem) throw new Error('Android manifest ' + names.manifest + ': ' + problem);
   if (commit && manifest.commit !== commit) throw new Error('the Android manifest names commit ' + manifest.commit + ', not ' + commit);
   const bytes = readFileSync(path.join(dir, names.apk));
   if (bytes.length !== manifest.size) throw new Error('the APK is ' + bytes.length + ' bytes, the manifest says ' + manifest.size);

@@ -435,7 +435,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/platforms-gate.yml
     with:
-      platform: chela-mobile pipeline
+      platform: nucleo-mobile pipeline
       exempt: '^version$|^release$|^every platform must be green'
       sha: ${{ github.event.pull_request.head.sha }}
       purpose: merge
@@ -453,7 +453,7 @@ jobs:
       contents: read
     uses: ./.github/workflows/platforms-gate.yml
     with:
-      platform: chela-android pipeline
+      platform: nucleo-android pipeline
       exempt: ''
       sha: ${{ github.event.pull_request.head.sha }}
       purpose: merge
@@ -548,8 +548,8 @@ jobs:
           check "js"  "$JS_NEEDED"  "$JS"
           check "ios" "$IOS_NEEDED" "$IOS"
           check "desktop (Linux, xvfb)" "$JS_NEEDED" "$DESKTOP"
-          check "iOS suites (chela-mobile pipeline)" "$MOBILE_NEEDED" "$MOBILE"
-          check "Android suites (chela-android pipeline)" "$ANDROID_NEEDED" "$ANDROID"
+          check "iOS suites (nucleo-mobile pipeline)" "$MOBILE_NEEDED" "$MOBILE"
+          check "Android suites (nucleo-android pipeline)" "$ANDROID_NEEDED" "$ANDROID"
           check "PR title reads as a sentence" "$TITLE_NEEDED" "$TITLE"
           if [ "$fail" -ne 0 ]; then
             echo "::error::refusing the merge: a needed job is not green (see above)."

@@ -414,8 +414,8 @@ test('every pipeline is gated on the other two, and every publish job asserts bo
   // the desktop release job, so it is inside both. A gate a publish job does not
   // assert in its own `if` is a gate it can publish past.
   const pipelines = {
-    'release.yml': ['chela-mobile pipeline', 'chela-android pipeline'],
-    'mobile-pipeline.yml': ['chela-desktop release', 'chela-android pipeline'],
+    'release.yml': ['nucleo-mobile pipeline', 'nucleo-android pipeline'],
+    'mobile-pipeline.yml': ['nucleo-desktop release', 'nucleo-android pipeline'],
   };
   for (const [file, others] of Object.entries(pipelines)) {
     const yml = read(file);

@@ -1,11 +1,11 @@
 {
-  "name": "chela-desktop",
+  "name": "nucleo-desktop",
   "productName": "Núcleo",
   "version": "0.0.0",
   "description": "Núcleo - a desktop shell for the OpenClaw Control UI",
   "type": "module",
   "main": "src/main.js",
-  "desktopName": "chela-desktop.desktop",
+  "desktopName": "nucleo-desktop.desktop",
   "author": "Abi Renhart",
   "license": "MIT",
   "private": true,

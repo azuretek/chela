@@ -23,7 +23,18 @@ import spec from './spec/release.json' with { type: 'json' };
 import feedSpec from './spec/feed.json' with { type: 'json' };
 import { DEV_CHANNEL, IOS_MARKER } from './feed.js';
 import { parse } from './version.js';
-import { product, mobile, repo } from './naming.js';
+import { product, mobile, repo, desktop, android } from './naming.js';
+
+const CLIENTS = { desktop, mobile, android };
+
+// The names a child's release carries for builds that still know it by a previous
+// shorthand: each `legacyAssets` pattern once per name in that client's
+// previousShorthands, with `{previous}` filled. See legacyWhy in spec/release.json.
+function legacyPatterns(child) {
+  const patterns = spec.children[child].legacyAssets || [];
+  const previous = (CLIENTS[child] && CLIENTS[child].previousShorthands) || [];
+  return previous.flatMap((name) => patterns.map((pattern) => pattern.replaceAll('{previous}', name)));
+}
 
 export const tagPrefix = spec.tagPrefix;
 export const ota = spec.ota;
@@ -87,7 +98,7 @@ export function requiredAssetsFor(child, version, options) {
   const group = spec.children[child];
   if (!group) throw new Error('no such child client: ' + child);
   const channel = (options && options.channel) || DEV_CHANNEL;
-  return group.assets.map((pattern) => fill(pattern, version, channel));
+  return [...group.assets, ...legacyPatterns(child)].map((pattern) => fill(pattern, version, channel));
 }
 
 // Which child an asset belongs to, by an exact required pattern first and by the
@@ -95,7 +106,7 @@ export function requiredAssetsFor(child, version, options) {
 // attributed. Null means the release carries something no child claims.
 export function childOf(asset) {
   for (const child of childNames()) {
-    for (const pattern of spec.children[child].assets) {
+    for (const pattern of [...spec.children[child].assets, ...legacyPatterns(child)]) {
       if (patternToRegExp(pattern).test(asset)) return child;
     }
   }
@@ -174,6 +185,14 @@ export function androidAssets(version) {
   return { apk, manifest };
 }
 
+/** The same pair under each previous shorthand, newest first, for builds that look an old name up. */
+export function legacyAndroidAssets(version) {
+  const names = legacyPatterns('android').map((pattern) => fill(pattern, version, DEV_CHANNEL));
+  const pairs = [];
+  for (let i = 0; i + 1 < names.length; i += 2) pairs.push({ apk: names[i], manifest: names[i + 1] });
+  return pairs;
+}
+
 const HEX64 = /^[a-f0-9]{64}$/;
 const COMMIT = /^[a-f0-9]{40}$/;
 
@@ -186,7 +205,7 @@ const COMMIT = /^[a-f0-9]{40}$/;
 // A dev version names its commit (`0.0.1-dev.<count>.<sha>`, ten characters of it),
 // so the manifest's commit must be the one the version names; a stable version names
 // none, so there is nothing to compare there beyond the commit's shape.
-export function androidManifestProblem(manifest, version) {
+export function androidManifestProblem(manifest, version, { file = androidAssets(version).apk } = {}) {
   if (!manifest || typeof manifest !== 'object' || Array.isArray(manifest)) return 'the manifest is not an object';
   if (manifest.version !== version) return 'the manifest names another version: ' + String(manifest.version);
   const parsed = parse(version);
@@ -196,7 +215,7 @@ export function androidManifestProblem(manifest, version) {
   if (parsed.prerelease !== null && !version.endsWith('.' + commit.slice(0, 10))) {
     return 'the manifest\'s commit is not the one the version names';
   }
-  if (manifest.file !== androidAssets(version).apk) return 'the manifest names an unexpected file: ' + String(manifest.file);
+  if (manifest.file !== file) return 'the manifest names an unexpected file: ' + String(manifest.file);
   if (!Number.isSafeInteger(manifest.size) || manifest.size <= 0) return 'the manifest carries no size';
   if (typeof manifest.sha256 !== 'string' || !HEX64.test(manifest.sha256)) return 'the manifest carries no SHA-256 digest';
   if (typeof manifest.signer !== 'string' || !HEX64.test(manifest.signer)) return 'the manifest names no signer certificate';

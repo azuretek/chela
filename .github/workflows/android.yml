@@ -1,4 +1,4 @@
-name: chela-android pipeline
+name: nucleo-android pipeline
 
 # The Android half: build the debug app on every commit, boot it in an emulator,
 # capture the proof and run the instrumented tests.
@@ -100,7 +100,7 @@ jobs:
       - name: Keep the debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: chela-android-debug-apk
+          name: nucleo-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 

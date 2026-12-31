@@ -26,18 +26,22 @@
     }
   },
   "clients": {
+    "why": "`previousShorthands` are the names a client used before, newest first, and they are kept for one reason: an installed older build still looks them up. An Android build or an iOS OTA install fetches its update by file name (the legacy assets in core/spec/release.json are built from this list), and an older desktop left a Linux autostart entry named after its shorthand, which src/autostart.js removes so a login does not start the app twice. desktop/test/naming.test.js sweeps the tree for these names and allows them only where an older build is answered.",
     "desktop": {
-      "shorthand": "chela-desktop",
+      "shorthand": "nucleo-desktop",
+      "previousShorthands": ["chela-desktop"],
       "bundleId": "com.azuretek.claw-desktop",
       "profileNames": ["Chela", "Claw Control UI", "Claw Desktop", "OpenClaw"],
       "keychainItem": "Claw Desktop"
     },
     "mobile": {
-      "shorthand": "chela-mobile",
+      "shorthand": "nucleo-mobile",
+      "previousShorthands": ["chela-mobile"],
       "bundleId": "com.azuretek.claw-mobile"
     },
     "android": {
-      "shorthand": "chela-android",
+      "shorthand": "nucleo-android",
+      "previousShorthands": ["chela-android"],
       "applicationId": "com.azuretek.claw.android"
     }
   },

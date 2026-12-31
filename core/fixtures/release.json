@@ -1,5 +1,5 @@
 {
-  "description": "Golden cases for core/release.js. 'published' is the real asset list of v1.0.1-dev.215.583ac26c1f, read with gh on 2026-09-17: a desktop-complete release with no iOS or Android package, which the check must call incomplete. Adding published.assets and published.missing gives the complete set the same release would need.",
+  "description": "Golden cases for core/release.js. 'published' is the real asset list of v1.0.1-dev.215.583ac26c1f, read with gh on 2026-09-17: a desktop-complete release with no iOS or Android package, which the check must call incomplete. Adding published.assets and published.missing gives the complete set the same release would need. The file names carry today's shorthands, and missing ends with the Android pair under the previous shorthand, which every release also carries for builds that still look the old name up (legacyWhy in core/spec/release.json).",
   "version": "1.0.1-dev.215.583ac26c1f",
   "channel": "dev",
   "marketing": "1.0.1",
@@ -7,18 +7,18 @@
   "published": {
     "tag": "v1.0.1-dev.215.583ac26c1f",
     "assets": [
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-arm64.AppImage",
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-arm64.dmg",
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-arm64.zip",
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-arm64.zip.blockmap",
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-x64.dmg",
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-x64.zip",
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-x64.zip.blockmap",
-      "chela-desktop-1.0.1-dev.215.583ac26c1f-x86_64.AppImage",
-      "chela-desktop-Setup-1.0.1-dev.215.583ac26c1f-arm64.exe",
-      "chela-desktop-Setup-1.0.1-dev.215.583ac26c1f-arm64.exe.blockmap",
-      "chela-desktop-Setup-1.0.1-dev.215.583ac26c1f-x64.exe",
-      "chela-desktop-Setup-1.0.1-dev.215.583ac26c1f-x64.exe.blockmap",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-arm64.AppImage",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-arm64.dmg",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-arm64.zip",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-arm64.zip.blockmap",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-x64.dmg",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-x64.zip",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-x64.zip.blockmap",
+      "nucleo-desktop-1.0.1-dev.215.583ac26c1f-x86_64.AppImage",
+      "nucleo-desktop-Setup-1.0.1-dev.215.583ac26c1f-arm64.exe",
+      "nucleo-desktop-Setup-1.0.1-dev.215.583ac26c1f-arm64.exe.blockmap",
+      "nucleo-desktop-Setup-1.0.1-dev.215.583ac26c1f-x64.exe",
+      "nucleo-desktop-Setup-1.0.1-dev.215.583ac26c1f-x64.exe.blockmap",
       "dev-linux-arm64.yml",
       "dev-linux.yml",
       "dev-mac.yml",
@@ -26,21 +26,23 @@
     ],
     "complete": false,
     "missing": [
-      "chela-mobile-1.0.1-dev.215.583ac26c1f.ipa",
-      "chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
+      "nucleo-mobile-1.0.1-dev.215.583ac26c1f.ipa",
+      "nucleo-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
+      "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
+      "nucleo-android-1.0.1-dev.215.583ac26c1f.manifest.json",
       "chela-android-1.0.1-dev.215.583ac26c1f.apk",
       "chela-android-1.0.1-dev.215.583ac26c1f.manifest.json"
     ]
   },
   "manifest": {
-    "softwarePackage": "https://github.com/azuretek/nucleo-client/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.ipa",
+    "softwarePackage": "https://github.com/azuretek/nucleo-client/releases/download/v1.0.1-dev.215.583ac26c1f/nucleo-mobile-1.0.1-dev.215.583ac26c1f.ipa",
     "bundleIdentifier": "com.azuretek.claw-mobile",
     "bundleVersion": "1.0.1",
     "title": "Núcleo",
     "kind": "software-package",
     "metadataKind": "software"
   },
-  "installUrl": "itms-services://?action=download-manifest&url=https://github.com/azuretek/nucleo-client/releases/download/v1.0.1-dev.215.583ac26c1f/chela-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
+  "installUrl": "itms-services://?action=download-manifest&url=https://github.com/azuretek/nucleo-client/releases/download/v1.0.1-dev.215.583ac26c1f/nucleo-mobile-1.0.1-dev.215.583ac26c1f.manifest.plist",
   "androidManifest": {
     "description": "The manifest rule, androidManifestProblem(manifest, version) in core/release.js and ApkVerify.manifestProblem in the Android app (ApkVerifyParityTest), held to the same answers. A case with problem null is a manifest the phone may install from; any other names the refusal, and the two implementations must agree on WHICH cases refuse (the wording is each side's own).",
     "cases": [
@@ -50,7 +52,7 @@
         "manifest": {
           "version": "1.0.1-dev.215.583ac26c1f",
           "commit": "583ac26c1f0123456789abcdef0123456789abcd",
-          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "file": "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
           "size": 5242880,
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
@@ -63,7 +65,7 @@
         "manifest": {
           "version": "1.0.2",
           "commit": "583ac26c1f0123456789abcdef0123456789abcd",
-          "file": "chela-android-1.0.2.apk",
+          "file": "nucleo-android-1.0.2.apk",
           "size": 5242880,
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
@@ -76,7 +78,7 @@
         "manifest": {
           "version": "1.0.1-dev.216.583ac26c1f",
           "commit": "583ac26c1f0123456789abcdef0123456789abcd",
-          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "file": "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
           "size": 5242880,
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
@@ -89,7 +91,7 @@
         "manifest": {
           "version": "1.0.1-dev.215.583ac26c1f",
           "commit": "ffffffffffffffffffffffffffffffffffffffff",
-          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "file": "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
           "size": 5242880,
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
@@ -102,7 +104,7 @@
         "manifest": {
           "version": "1.0.1-dev.215.583ac26c1f",
           "commit": "583ac26c1f",
-          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "file": "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
           "size": 5242880,
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
@@ -128,7 +130,7 @@
         "manifest": {
           "version": "1.0.1-dev.215.583ac26c1f",
           "commit": "583ac26c1f0123456789abcdef0123456789abcd",
-          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "file": "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
           "size": 0,
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
@@ -141,7 +143,7 @@
         "manifest": {
           "version": "1.0.1-dev.215.583ac26c1f",
           "commit": "583ac26c1f0123456789abcdef0123456789abcd",
-          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "file": "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
           "size": 5242880,
           "sha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
           "signer": "d754a80673bb113cc7e097716df761344e4986aea1b5a73c0f190f76f73562ba"
@@ -154,7 +156,7 @@
         "manifest": {
           "version": "1.0.1-dev.215.583ac26c1f",
           "commit": "583ac26c1f0123456789abcdef0123456789abcd",
-          "file": "chela-android-1.0.1-dev.215.583ac26c1f.apk",
+          "file": "nucleo-android-1.0.1-dev.215.583ac26c1f.apk",
           "size": 5242880,
           "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "signer": "D7:54:A8:06"

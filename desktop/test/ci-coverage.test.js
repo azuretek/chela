@@ -138,13 +138,13 @@ test('the merge gate needs the desktop job and the iOS suites, read at the head 
   assert.deepEqual(needs.slice().sort(), jobIds.slice().sort(), 'the merge gate does not need every job');
   const mobile = ci.slice(ci.indexOf('\n  mobile:\n'), ci.indexOf('\n  gate:\n'));
   assert.match(mobile, /uses: \.\/\.github\/workflows\/platforms-gate\.yml/);
-  assert.match(mobile, /platform: chela-mobile pipeline/);
+  assert.match(mobile, /platform: nucleo-mobile pipeline/);
   assert.match(mobile, /sha: \$\{\{ github\.event\.pull_request\.head\.sha \}\}/, 'the iOS suites must be read at the head commit: github.sha on a pull request is the merge commit, which no mobile run carries');
   // Only the publish half, which a pull request skips by design, is exempt.
   assert.match(mobile, /exempt: '\^version\$\|\^release\$\|\^every platform must be green'/);
   const gate = ci.slice(ci.indexOf('\n  gate:\n'));
   assert.match(gate, /check "desktop \(Linux, xvfb\)" "\$JS_NEEDED" "\$DESKTOP"/);
-  assert.match(gate, /check "iOS suites \(chela-mobile pipeline\)" "\$MOBILE_NEEDED" "\$MOBILE"/);
+  assert.match(gate, /check "iOS suites \(nucleo-mobile pipeline\)" "\$MOBILE_NEEDED" "\$MOBILE"/);
   assert.match(gate, /MOBILE_NEEDED: \$\{\{ github\.event_name == 'pull_request' \}\}/);
 });
 
