@@ -868,7 +868,36 @@ jobs:
           done
           echo "simulator settled $(( SECONDS - t1 )) s after its boot"
 
+      # KeyboardSendUITests presses the composer's Send with the keyboard up, and
+      # is opt-in because it needs a page. Its fixture page, which docks a composer
+      # on the keyboard the way the Control UI does, is served on loopback for this
+      # run only, so the press is tested on every run (mobile/README.md, Keyboard
+      # send). Bound to 127.0.0.1 on a free port; the wait ends when the page answers.
+      - name: Serve the keyboard send fixture
+        run: |
+          set -eo pipefail
+          port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+          nohup python3 -m http.server "$port" --bind 127.0.0.1 --directory NucleoUITests/Fixtures \
+            > "$RUNNER_TEMP/fixture-server.log" 2>&1 &
+          echo "FIXTURE_SERVER_PID=$!" >> "$GITHUB_ENV"
+          url="http://127.0.0.1:$port/keyboard-send.html"
+          deadline=$(( SECONDS + 30 ))
+          until curl -fsS -o /dev/null "$url"; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::the fixture server never answered on $url"
+              cat "$RUNNER_TEMP/fixture-server.log" || true
+              exit 1
+            fi
+            sleep 1
+          done
+          echo "KEYBOARD_FIXTURE=$url" >> "$GITHUB_ENV"
+
       - name: Test on the resolved simulator
+        env:
+          TEST_RUNNER_CLAW_KEYBOARD_GATEWAY: ${{ env.KEYBOARD_FIXTURE }}
+          # A placeholder the fixture never reads, not a credential: the app shows
+          # a gateway's page only once it holds a credential for it.
+          TEST_RUNNER_OPENCLAW_SEED_TOKEN: fixture-placeholder-not-a-credential
         run: |
           set -eo pipefail
 
@@ -891,6 +920,9 @@ jobs:
         run: |
           if [ -n "${SIMULATOR_UDID:-}" ]; then
             xcrun simctl shutdown "$SIMULATOR_UDID" || true
+          fi
+          if [ -n "${FIXTURE_SERVER_PID:-}" ]; then
+            kill "$FIXTURE_SERVER_PID" || true
           fi
 
   # The publish half: the iOS client, built for a real device, signed with the
