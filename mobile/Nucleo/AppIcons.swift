@@ -117,16 +117,19 @@ enum AppIconFollower {
     }
 
     /// The name last asked for, so a refresh that lands while iOS is still
-    /// answering does not ask again.
+    /// answering neither asks again nor reads the current name.
     private static var inFlight: String?
 
     /// Sets the icon the tokens call for, when it is not the one showing.
     /// Returns the name it asked for, or nil when it asked for nothing.
     @discardableResult
     static func follow(tokens: [String: String], deviceIsDark: Bool, app: AlternateIconSetting = UIApplication.shared) -> String? {
-        guard app.supportsAlternateIcons, app.isActive,
+        // Nothing is read while a change is in flight: iOS holds the icon name's
+        // queue until its confirmation alert is answered, so reading
+        // alternateIconName here would freeze the main actor behind that alert.
+        guard inFlight == nil, app.supportsAlternateIcons, app.isActive,
               let name = target(tokens: tokens, deviceIsDark: deviceIsDark),
-              name != app.alternateIconName, name != inFlight else { return nil }
+              name != app.alternateIconName else { return nil }
         inFlight = name
         Task { @MainActor in
             defer { if inFlight == name { inFlight = nil } }
