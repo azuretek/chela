@@ -131,6 +131,7 @@ final class AppIconsTests: XCTestCase {
         app.release()
         await app.settled()
         XCTAssertEqual(AppIconFollower.follow(tokens: ["--accent": green.accent, ThemeTokens.schemeKey: "dark"], deviceIsDark: true, app: app), "AppIcon-h142-dark")
+        await app.settled()
         app.release()
         await app.settled()
         XCTAssertEqual(app.requests, ["AppIcon-h232-dark", "AppIcon-h142-dark"])
