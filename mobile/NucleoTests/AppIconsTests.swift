@@ -110,6 +110,32 @@ final class AppIconsTests: XCTestCase {
         await app.settled()
         XCTAssertEqual(app.requests, [])
     }
+    /// While iOS is still answering a change (its own "You have changed the icon"
+    /// alert is up), reading UIApplication.alternateIconName waits on the same
+    /// LaunchServices queue the change holds, so a read on the main actor freezes
+    /// the app until the alert is dismissed: every page refresh and every UI query
+    /// stalls behind it. A refresh that lands then must ask for nothing and read
+    /// nothing; the next refresh after the change settles picks up any new theme.
+    @MainActor
+    func testARefreshWhileAChangeIsInFlightReadsNothing() async throws {
+        AppIconFollower.reset()
+        let app = HeldIcons()
+        let blue = try XCTUnwrap(AppIcons.spec?.samples.first { $0.bucket == "h232" })
+        let green = try XCTUnwrap(AppIcons.spec?.samples.first { $0.bucket == "h142" })
+        XCTAssertEqual(AppIconFollower.follow(tokens: ["--accent": blue.accent, ThemeTokens.schemeKey: "dark"], deviceIsDark: true, app: app), "AppIcon-h232-dark")
+        await app.settled()
+        let readsBefore = app.reads
+        XCTAssertNil(AppIconFollower.follow(tokens: ["--accent": blue.accent, ThemeTokens.schemeKey: "dark"], deviceIsDark: true, app: app))
+        XCTAssertNil(AppIconFollower.follow(tokens: ["--accent": green.accent, ThemeTokens.schemeKey: "dark"], deviceIsDark: true, app: app))
+        XCTAssertEqual(app.reads, readsBefore, "the icon name was read while a change was still in flight")
+        app.release()
+        await app.settled()
+        XCTAssertEqual(AppIconFollower.follow(tokens: ["--accent": green.accent, ThemeTokens.schemeKey: "dark"], deviceIsDark: true, app: app), "AppIcon-h142-dark")
+        await app.settled()
+        app.release()
+        await app.settled()
+        XCTAssertEqual(app.requests, ["AppIcon-h232-dark", "AppIcon-h142-dark"])
+    }
 }
 
 @MainActor
@@ -125,5 +151,25 @@ private final class FakeIcons: AlternateIconSetting {
         current = name
     }
     /// Lets the follower's Task run.
+    func settled() async { for _ in 0..<5 { await Task.yield() } }
+}
+
+/// An icon setting whose change stays in flight until released, the way iOS holds
+/// it while its confirmation alert is up, and which counts reads of the name.
+@MainActor
+private final class HeldIcons: AlternateIconSetting {
+    var supportsAlternateIcons = true
+    var current: String?
+    var isActive: Bool { true }
+    var requests: [String] = []
+    var reads = 0
+    private var held: CheckedContinuation<Void, Never>?
+    var alternateIconName: String? { reads += 1; return current }
+    func setAlternateIconName(_ name: String?) async throws {
+        requests.append(name ?? "")
+        await withCheckedContinuation { held = $0 }
+        current = name
+    }
+    func release() { held?.resume(); held = nil }
     func settled() async { for _ in 0..<5 { await Task.yield() } }
 }
