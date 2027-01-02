@@ -91,7 +91,18 @@ final class PairingCodeLiveUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@", "menu", "sidebar", "navigation")
         ).firstMatch
         if menu.exists, hasFrame(menu) { menu.tap() }
-        return offer.waitForExistence(timeout: 10) && hasFrame(offer) ? offer : nil
+        let identity = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Identity and app menu for ")).firstMatch
+        guard identity.waitForExistence(timeout: 10), hasFrame(identity) else { return nil }
+        identity.tap()
+        let profile = app.webViews.descendants(matching: .menuItem).firstMatch
+        guard profile.waitForExistence(timeout: 10) else { return nil }
+        profile.tap()
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline {
+            if offer.exists, offer.isHittable { return offer }
+            app.webViews.firstMatch.swipeUp()
+        }
+        return nil
     }
 
     private func waitForFile(_ url: URL, within seconds: TimeInterval) -> Bool {
@@ -144,7 +155,8 @@ final class PairingCodeLiveUITests: XCTestCase {
         again.terminate()
         let upgraded = XCUIApplication()
         upgraded.launch()
-        XCTAssertTrue(composerAppears(upgraded, within: 180), "after the approved upgrade the device was not signed in")
+        acceptIconAlerts()
+        XCTAssertTrue(upgraded.webViews.staticTexts["Access"].firstMatch.waitForExistence(timeout: 180), "after the approved upgrade the signed-in Profile did not return")
         let stillOffered = upgraded.webViews.buttons["Request admin"].firstMatch.waitForExistence(timeout: 10)
         keep(upgraded, "live-upgraded")
         XCTAssertFalse(stillOffered, "after the approved upgrade the page still offers Request admin")
