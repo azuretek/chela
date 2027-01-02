@@ -159,7 +159,12 @@ final class KeyboardSendUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 30), "the keyboard never came up")
         acceptIconAlerts(app)
         app.typeText(text)
-        XCTAssertTrue(draft(app).contains(marker(text)), "the text did not land in the composer")
+        // The page reports the draft a beat after the keystrokes on a loaded host,
+        // so the composer is read until it holds the message, within a bound.
+        let typed = Date().addingTimeInterval(15)
+        while Date() < typed && !draft(app).contains(marker(text)) { usleep(250_000) }
+        let landed = draft(app)
+        XCTAssertTrue(landed.contains(marker(text)), "the text did not land in the composer; it holds \"\(landed)\"")
         return text
     }
 
