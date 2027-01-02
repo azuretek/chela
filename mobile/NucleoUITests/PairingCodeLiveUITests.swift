@@ -91,18 +91,31 @@ final class PairingCodeLiveUITests: XCTestCase {
             NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@ OR label CONTAINS[c] %@", "menu", "sidebar", "navigation")
         ).firstMatch
         if menu.exists, hasFrame(menu) { menu.tap() }
-        let identity = app.webViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Identity and app menu for ")).firstMatch
+        // The footer identity control: a button in the open sidebar, an element of
+        // another type on the collapsed phone rail, so it is found by its label.
+        let prefix = "Identity and app menu for "
+        let identity = app.webViews.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
         guard identity.waitForExistence(timeout: 10), hasFrame(identity) else { return nil }
-        identity.tap()
-        let profile = app.webViews.descendants(matching: .menuItem).firstMatch
-        guard profile.waitForExistence(timeout: 10) else { return nil }
-        profile.tap()
+        // The menu's first row is the profile, labelled with the signed-in name the
+        // control's own label carries before its status details.
+        let name = String(identity.label.dropFirst(prefix.count).prefix { $0 != ":" })
+        identity.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let rows = app.webViews.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND NOT (label BEGINSWITH %@)", name, prefix))
+        let opened = Date().addingTimeInterval(10)
+        while Date() < opened, rows.count == 0 { sleep(1) }
+        guard rows.count > 0 else { return nil }
+        rows.element(boundBy: rows.count - 1).tap()
+        // The offer sits low on the Profile page, where the docked composer can
+        // cover it, so it is scrolled into the upper part of the screen first.
+        let limit = app.windows.firstMatch.frame.height * 0.7
         let deadline = Date().addingTimeInterval(30)
         while Date() < deadline {
-            if offer.exists, offer.isHittable { return offer }
-            app.webViews.firstMatch.swipeUp()
+            if offer.exists, offer.isHittable, offer.frame.maxY < limit { return offer }
+            app.webViews.firstMatch.swipeUp(velocity: .slow)
         }
-        return nil
+        return offer.exists && offer.isHittable ? offer : nil
     }
 
     private func waitForFile(_ url: URL, within seconds: TimeInterval) -> Bool {
@@ -156,7 +169,12 @@ final class PairingCodeLiveUITests: XCTestCase {
         let upgraded = XCUIApplication()
         upgraded.launch()
         acceptIconAlerts()
-        XCTAssertTrue(upgraded.webViews.staticTexts["Access"].firstMatch.waitForExistence(timeout: 180), "after the approved upgrade the signed-in Profile did not return")
+        // The relaunch may reopen chat or the Profile page the test left: either is
+        // the Control UI signed in, which is what the wider device token must give.
+        let admin = upgraded.webViews.staticTexts["You have admin access."].firstMatch
+        let signedInAgain = composerAppears(upgraded, within: 180) || admin.exists
+        keep(upgraded, "live-upgraded-relaunched")
+        XCTAssertTrue(signedInAgain, "after the approved upgrade the relaunched page was not signed in")
         let stillOffered = upgraded.webViews.buttons["Request admin"].firstMatch.waitForExistence(timeout: 10)
         keep(upgraded, "live-upgraded")
         XCTAssertFalse(stillOffered, "after the approved upgrade the page still offers Request admin")
