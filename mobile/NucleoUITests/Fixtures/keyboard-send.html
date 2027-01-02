@@ -1,0 +1,69 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Keyboard send fixture</title>
+<!--
+  A stand-in for the Control UI's chat composer for KeyboardSendUITests. The page
+  is laid out edge to edge like the Control UI and docks its composer on the
+  keyboard the same way: the shell's height follows the visual viewport (height
+  plus offset), which is what the Control UI's shell viewport publishes as
+  --shell-viewport-height. The composer is a text area labelled "Chat composer"
+  with a round 36 pt button labelled "Send message" under it, as on the phone.
+  Send moves the draft into the thread as "Sent: <text>" and empties the
+  composer, so a test can tell that a press reached the page. Nothing here talks
+  to a gateway.
+-->
+<style>
+  html, body { margin: 0; height: 100%; font: 16px -apple-system; background: #f1eeeb; }
+  .shell {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: var(--shell-viewport-height, 100dvh);
+    display: flex; flex-direction: column;
+  }
+  .thread { flex: 1; overflow: auto; margin: 0; padding: calc(16px + env(safe-area-inset-top)) 24px 16px; list-style: none; }
+  .composer {
+    margin: 0 16px calc(12px + var(--shell-safe-area-bottom, env(safe-area-inset-bottom)));
+    padding: 12px 16px; border: 1px solid #d8d2cc; border-radius: 24px; background: #fff;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  textarea { font: inherit; min-height: 48px; border: 0; resize: none; outline: none; background: transparent; }
+  .actions { display: flex; justify-content: flex-end; }
+  button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #a34d66; color: #fff; font: 18px -apple-system; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <ol class="thread" id="thread" aria-label="Thread"></ol>
+  <form class="composer" onsubmit="return false">
+    <textarea aria-label="Chat composer" placeholder="Message" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="actions"><button type="button" id="send" aria-label="Send message">&#8593;</button></div>
+  </form>
+</div>
+<script>
+  const root = document.documentElement;
+  const viewport = window.visualViewport;
+  const dock = () => {
+    if (!viewport) return;
+    root.style.setProperty("--shell-viewport-height", (viewport.height + viewport.offsetTop) + "px");
+    const keyboard = window.innerHeight - viewport.height >= 80;
+    root.style.setProperty("--shell-safe-area-bottom", keyboard ? "0px" : "env(safe-area-inset-bottom)");
+  };
+  if (viewport) {
+    viewport.addEventListener("resize", dock);
+    viewport.addEventListener("scroll", dock);
+  }
+  dock();
+  const box = document.querySelector("textarea");
+  document.getElementById("send").addEventListener("click", () => {
+    const text = box.value.trim();
+    if (!text) return;
+    const row = document.createElement("li");
+    row.textContent = "Sent: " + text;
+    document.getElementById("thread").appendChild(row);
+    box.value = "";
+  });
+</script>
+</body>
+</html>
