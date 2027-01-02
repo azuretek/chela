@@ -15,7 +15,7 @@
       "mode": "The coarse client category. Native UI clients use ui.",
       "platform": "The runtime platform string, such as ios or android. Per-client.",
       "deviceFamily": "The device family used for display and routing hints, such as iPhone or iPad. Per-client.",
-      "scopes": "The operator scopes this connection requests, which must be non-empty for the Control UI to build the native client descriptor at all."
+      "scopes": "The operator scopes this connection asks for at most, which must be non-empty for the Control UI to build the native client descriptor at all. A connect with the gateway token gets them all; on a device paired with a pairing code the Control UI asks for no more than that device holds, so the bounded grant a code gives is enough to stay signed in, and an upgrade the owner approves on the Devices page widens it."
     }
   },
   "mode": "ui",
