@@ -32,23 +32,20 @@ import XCTest
 /// phone's own iOS point release.
 @MainActor
 final class KeyboardSendUITests: XCTestCase {
-    private var gateway: String!
-    private var run: String!
-    private var shots: URL?
+    /// Read from the runner's environment on use rather than stored in setUp, which
+    /// XCTest calls off the main actor this class is isolated to.
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+    private var gateway: String { env["CLAW_KEYBOARD_GATEWAY"] ?? "" }
+    private var run: String { env["CLAW_KEYBOARD_RUN"] ?? "local" }
+    private var shots: URL? { env["CLAW_KEYBOARD_SHOTS"].map { URL(fileURLWithPath: $0) } }
 
     override func setUpWithError() throws {
         continueAfterFailure = true
         let env = ProcessInfo.processInfo.environment
         let bootstrap = env["OPENCLAW_SEED_BOOTSTRAP_TOKEN"] ?? ""
         let token = env["OPENCLAW_SEED_TOKEN"] ?? ""
-        guard let gateway = env["CLAW_KEYBOARD_GATEWAY"], !gateway.isEmpty, !(bootstrap.isEmpty && token.isEmpty) else {
+        guard !(env["CLAW_KEYBOARD_GATEWAY"] ?? "").isEmpty, !(bootstrap.isEmpty && token.isEmpty) else {
             throw XCTSkip("keyboard send: needs CLAW_KEYBOARD_GATEWAY and OPENCLAW_SEED_BOOTSTRAP_TOKEN or OPENCLAW_SEED_TOKEN")
-        }
-        self.gateway = gateway
-        run = env["CLAW_KEYBOARD_RUN"] ?? String(Int(Date().timeIntervalSince1970), radix: 36)
-        if let dir = env["CLAW_KEYBOARD_SHOTS"] {
-            shots = URL(fileURLWithPath: dir)
-            try? FileManager.default.createDirectory(at: shots!, withIntermediateDirectories: true)
         }
     }
 
@@ -75,6 +72,7 @@ final class KeyboardSendUITests: XCTestCase {
         text.lifetime = .keepAlways
         add(text)
         if let shots {
+            try? FileManager.default.createDirectory(at: shots, withIntermediateDirectories: true)
             try? image.pngRepresentation.write(to: shots.appendingPathComponent(name + ".png"))
             try? tree.write(to: shots.appendingPathComponent(name + "-tree.txt"), atomically: true, encoding: .utf8)
         }
@@ -202,7 +200,7 @@ final class KeyboardSendUITests: XCTestCase {
 
     func testSendPressedByItsElementWithTheKeyboardUp() throws {
         let app = launch()
-        let text = try typeWithKeyboardUp(app, "Reply with exactly ok. Keyboard send element \(run!)")
+        let text = try typeWithKeyboardUp(app, "Reply with exactly ok. Keyboard send element \(run)")
         let send = sendButton(app)
         XCTAssertTrue(send.waitForExistence(timeout: 10), "no Send button on the page")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard went down before the press")
@@ -218,7 +216,7 @@ final class KeyboardSendUITests: XCTestCase {
 
     func testSendPressedAtItsScreenPointWithTheKeyboardUp() throws {
         let app = launch()
-        let text = try typeWithKeyboardUp(app, "Reply with exactly ok. Keyboard send point \(run!)")
+        let text = try typeWithKeyboardUp(app, "Reply with exactly ok. Keyboard send point \(run)")
         let send = sendButton(app)
         XCTAssertTrue(send.waitForExistence(timeout: 10), "no Send button on the page")
         XCTAssertTrue(app.keyboards.firstMatch.exists, "the keyboard went down before the press")

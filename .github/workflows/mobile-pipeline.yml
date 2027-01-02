@@ -877,8 +877,10 @@ jobs:
         run: |
           set -eo pipefail
           port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
-          nohup python3 -m http.server "$port" --bind 127.0.0.1 --directory NucleoUITests/Fixtures \
-            > "$RUNNER_TEMP/fixture-server.log" 2>&1 &
+          # Not under nohup: on this runner nohup cannot detach from the console and
+          # the server never started. A plain background job outlives the step here.
+          python3 -m http.server "$port" --bind 127.0.0.1 --directory NucleoUITests/Fixtures \
+            > "$RUNNER_TEMP/fixture-server.log" 2>&1 < /dev/null &
           echo "FIXTURE_SERVER_PID=$!" >> "$GITHUB_ENV"
           url="http://127.0.0.1:$port/keyboard-send.html"
           deadline=$(( SECONDS + 30 ))
